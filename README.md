@@ -480,9 +480,9 @@ checked-in git hooks, the testing philosophy, and the pull request process.
 CI runs the test suite on Python 3.14 on Linux for every pull request. A nightly workflow repeats
 the suite on macOS and Windows and checks external documentation links; it is not part of the merge
 gate. The remaining checks run on Linux: formatting, linting, the SPDX header check, workflow
-linting, pyright, coverage, a wheel build with a CLI smoke test, dependency review on pull
-requests, CodeQL code scanning, and a `pip-audit` scan. Documentation links are checked offline on
-pull requests. Releases are cut by release-please from Conventional Commits.
+linting and security scanning, pyright, coverage, a wheel build with a CLI smoke test, dependency
+review on pull requests, CodeQL code scanning, and a `pip-audit` scan. Documentation links are
+checked offline on pull requests. Releases are cut by release-please from Conventional Commits.
 
 ## Licence
 
