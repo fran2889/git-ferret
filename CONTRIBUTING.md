@@ -41,22 +41,10 @@ $ uv sync --all-extras --locked
 
 ## Make targets
 
-`make help` lists every target, and the `Makefile` is authoritative. The ones you will use most:
+`make help` lists every target, and the `Makefile` is authoritative. The two gates are:
 
-| Target | What it does |
-|---|---|
-| `make check` | The fast local gate: format check, lint, SPDX headers, types, tests |
-| `make test` | The pytest suite |
-| `make typecheck` | pyright in strict mode over the package, tests, and scripts |
-| `make coverage` | The suite plus terminal, XML, and HTML coverage reports |
-| `make build` | Build the sdist and wheel, then run `twine check` |
-| `make audit` | Scan dependencies with `pip-audit` |
-| `make workflow-lint` | Lint the workflow files with actionlint |
-| `make workflow-security` | Audit the workflows with zizmor, offline |
-| `make doc-links` | Check documentation links with lychee |
-| `make ci` | The full local gate: format check, lint, SPDX, workflow checks, doc links, types, coverage, build, and audit |
-| `make hooks` | Point this repository at `.githooks` |
-| `make clean` | Remove build artifacts and caches |
+- `make check`: the fast local gate.
+- `make check-full`: the full local CI gate, including the workflow and link checks.
 
 Every Python target runs `python -m ...`, so `PYTHON` selects the interpreter. When the environment
 is not active:
