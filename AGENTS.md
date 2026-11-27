@@ -24,30 +24,18 @@ system interpreter and will not find ruff or pyright; run `uv run --no-sync make
 |---|---|
 | `uv sync --all-extras --locked` | Install the project and every dev extra from `uv.lock` |
 | `make install` | The pip equivalent, installing all extras |
-| `make sync` | `uv sync --all-extras --locked` |
 | `make hooks` | Set this repository's `core.hooksPath` to `.githooks` |
-| `make format` / `make format-check` | Format, or check formatting, with ruff |
-| `make lint` / `make lint-fix` | Lint, or lint and apply safe fixes |
-| `make check-spdx` | Check the SPDX header on every Python source file |
-| `make typecheck` | Run pyright in strict mode |
-| `make test` | Run the pytest suite |
-| `make coverage` | Run the suite with terminal, XML, and HTML coverage reports |
-| `make build` | Build the sdist and wheel, then run `twine check` |
-| `make audit` | Scan dependencies with `pip-audit` |
-| `make check` | format-check, lint, check-spdx, typecheck, and test |
-| `make workflow-lint` | Lint the workflow files with actionlint |
-| `make workflow-security` | Audit the workflows with zizmor, offline |
-| `make doc-links` | Check documentation links with lychee |
+| `make help` | List every target; the `Makefile` is authoritative |
+| `make check` | The fast local gate |
 | `make ci` | The CI checks that can run locally |
-| `make help` | List the targets |
 
-`make check` is the fast gate and is what a pull request must pass; `make ci` is the full local
-gate and adds coverage, build, audit, workflow linting and security, and documentation links. Run
-`make check` before claiming a change is complete, and `make ci` when you touched dependencies,
-packaging, workflows, documentation, or code whose coverage matters. The workflow tools are
-installed separately: actionlint 1.7.12, zizmor 1.33 or newer, and lychee 0.24 or newer. The
-nightly macOS and Windows runs and the GitHub dependency review are CI-only. The pre-push hook runs
-`make typecheck test`, and the pre-commit hook formats and lints staged Python files.
+`make check` is the fast gate and is what a pull request must pass; `make ci` runs every CI check
+that can run locally. Run `make check` before claiming a change is complete, and `make ci` when you
+touched dependencies, packaging, workflows, documentation, or code whose coverage matters. The
+workflow tools are installed separately: actionlint 1.7.12, zizmor 1.33 or newer, and lychee 0.24
+or newer. The nightly macOS and Windows runs and the GitHub dependency review are CI-only. The
+pre-push hook runs `make typecheck test`, and the pre-commit hook formats and lints staged Python
+files.
 
 ## Hard constraints
 
@@ -125,10 +113,9 @@ are Markdown; `gh` can start from one with `--template`, but that flag cannot co
 - Branches: `type/kebab-case-slug`, with the same type as the PR title.
 - PR titles are squash-merged and parsed by release-please, so they use Conventional Commits.
 - The `merge-gate` job in `.github/workflows/ci.yml` aggregates the required CI jobs;
-  `dependency-review` and `CodeQL` are required separately. Its `needs` list covers lint,
-  doc-links, type-check, the test job, coverage, build, and audit. The test job runs on Linux; the
-  nightly workflow repeats it on macOS and Windows and checks external documentation links, and it
-  is not part of the gate.
+  `dependency-review` and `CodeQL` are required separately. Its `needs` list is the authoritative
+  set of required jobs. The test job runs on Linux; the nightly workflow repeats it on macOS and
+  Windows and checks external documentation links, and it is not part of the gate.
 - Issue titles: imperative, descriptive, no trailing period. Issue templates apply `bug` and
   `enhancement`; add other labels deliberately, and never apply Dependabot's automation labels by
   hand.
@@ -136,7 +123,6 @@ are Markdown; `gh` can start from one with `--template`, but that flag cannot co
   `pyproject.toml`.
 
 ### Releases
-
 - release-please is the only release path. Do not hand-edit versions, tags, or the release manifest;
   it opens the release pull request and the release workflow publishes the draft. The release flow
   and the recovery procedure for a failed build are in `docs/releasing.md`.
