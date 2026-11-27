@@ -37,9 +37,10 @@ documentation changes, `make check-repo` runs the workflow and link checks witho
 workflow tools are installed separately; `.github/workflows/ci.yml` pins the versions. Install
 shellcheck to match CI's shellcheck pass: actionlint skips it when it is absent.
 `make workflow-security` runs zizmor online when `GH_TOKEN` or `GITHUB_TOKEN` is set, and offline
-otherwise. The nightly macOS and Windows runs, dependency review, and CodeQL are CI-only. The
-pre-push hook runs `make typecheck test`, and the pre-commit hook formats and lints staged Python
-files.
+otherwise. `make check-full` also installs the built wheel in a temporary environment and reaches
+the network for the audit. The nightly macOS and Windows runs, dependency review, and CodeQL are
+CI-only. The pre-push hook runs `make typecheck test`, and the pre-commit hook formats and lints
+staged Python files.
 
 ## Hard constraints
 

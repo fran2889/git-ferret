@@ -53,6 +53,9 @@ build: ## Build the sdist and wheel
 	$(PYTHON) -m build
 	$(PYTHON) -m twine check dist/*
 
+smoke: build ## Install the built wheel in a fresh environment and run it
+	$(PYTHON) scripts/smoke_wheel.py
+
 # Two passes, because neither alone is enough. Given a project path, pip-audit
 # resolves `[project.dependencies]` only, so every tool installed from the extras
 # is invisible to it. `--local` audits what is actually installed, which in CI
@@ -77,14 +80,8 @@ doc-links: ## Check documentation links with lychee
 
 check-repo: workflow-lint workflow-security doc-links ## Run the workflow and link checks
 
-smoke: build ## Install the built wheel in a throwaway environment
-	uv venv --clear .wheel-smoke
-	uv pip install --python .wheel-smoke/bin/python dist/*.whl
-	.wheel-smoke/bin/git-ferret --version
-	.wheel-smoke/bin/git-ferret --help
-
 clean: ## Remove build artifacts and caches
-	rm -rf build dist .wheel-smoke .pytest_cache .ruff_cache htmlcov .coverage coverage.xml
+	rm -rf build dist .pytest_cache .ruff_cache htmlcov .coverage coverage.xml
 
 check: format-check lint check-spdx typecheck test ## Run the fast local checks
 
