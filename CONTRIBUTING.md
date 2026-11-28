@@ -83,21 +83,18 @@ on every commit, so its edge cases are worth covering.
 
 ## Issue and PR bodies
 
-Every issue and pull request template under [`.github/`](.github/) follows these
-rules.
+Every issue and pull request template under [`.github/`](.github/) follows these rules.
 
-- Reference related issues and pull requests by number, for example `#123`. Write
-  `Resolves #123` so the issue closes when the pull request merges. Do not point at
-  "previous work" or "remaining changes", and give the context in the body instead
-  of naming another document.
-- Keep the body short. Roughly 30 lines is plenty for an issue and 20 for a pull
-  request; write at length only when the problem is genuinely complex. Pasted
-  diagnostics, headings, and the bug form's fixed fields do not count.
-- In a Markdown template, omit a section that does not apply instead of leaving it
-  empty.
-- Issues state acceptance criteria as plain `-` bullets: what must be true, not
-  which file changes. Do not add checkbox items (`- [ ]`) to a body; they belong to
-  a pull request Test Plan, where each box records a check that was run.
+- Reference related issues and pull requests by number, for example `#123`. Write `Resolves #123`
+  so the issue closes when the pull request merges. Do not point at "previous work" or "remaining
+  changes", and give the context in the body instead of naming another document.
+- Keep the body short. Stay under roughly 1500 characters for an issue and 1000 for a pull request,
+  about 15 and 10 wrapped lines. Pasted diagnostics, headings, and the bug form's fixed fields do
+  not count.
+- In a Markdown template, omit a section that does not apply instead of leaving it empty.
+- Issues state acceptance criteria as plain `-` bullets: what must be true, not which file changes.
+  Do not add checkbox items (`- [ ]`) to a body; they belong to a pull request Test Plan, where each
+  box records a check that was run.
 
 ## Branches, commits, and pull requests
 
@@ -112,13 +109,12 @@ rules.
   Conventional Commit.
 - Run `make check` before pushing. `make ci` adds coverage, the build, and the dependency audit, but
   reaches the network and is slower.
-- Follow the shared body rules above and the templates in `.github/`.
-  `gh pr create` does not apply the pull request template automatically; pass a
-  filled copy with `--body-file`.
+- Follow the shared body rules above and the templates in `.github/`. `gh pr create` does not apply
+  the pull request template automatically; pass a filled copy with `--body-file`.
 - Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
-  [enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in
-  `.github/ISSUE_TEMPLATE/`. They apply the `bug` and `enhancement` labels. Add any
-  other label deliberately. Do not hand-apply Dependabot's automation labels.
+  [enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in `.github/ISSUE_TEMPLATE/`. They
+  apply the `bug` and `enhancement` labels. Add any other label deliberately. Do not hand-apply
+  Dependabot's automation labels.
 
 ## Tests
 

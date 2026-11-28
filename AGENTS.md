@@ -109,8 +109,7 @@ are Markdown; `gh` can start from one with `--template`, but that flag cannot co
 
 - Do not cite a plan, review, scratch note, or committed design spec as context; restate the
   relevant point in the body.
-- Hard cap on top of the shared line budget: 1500 characters for an issue, 1000 for a pull request,
-  excluding headings, the bug form's fields, and pasted diagnostics.
+- Respect the character caps in `CONTRIBUTING.md`; do not pad a body to reach them.
 - An acceptance criterion never says "CI passes": the CI jobs below are the merge gate.
 
 ### Branches, titles, and CI
