@@ -16,4 +16,4 @@ Add "## Breaking Changes" or "## Notes" only when needed.
 
 ## Test Plan
 
-- [ ] Manual: <behavior to verify> with <command on fixture>
+- [ ] Manual: `behavior to verify` with `command on fixture`
