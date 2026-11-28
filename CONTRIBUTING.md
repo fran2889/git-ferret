@@ -81,6 +81,24 @@ hides the hooks a person already had. The global hook must succeed before the lo
 The commit-message checker has unit tests in `tests/test_check_commit_msg.py`. It is code that runs
 on every commit, so its edge cases are worth covering.
 
+## Issue and PR bodies
+
+Every issue and pull request template under [`.github/`](.github/) follows these
+rules.
+
+- Reference related issues and pull requests by number, for example `#123`. Write
+  `Resolves #123` so the issue closes when the pull request merges. Do not point at
+  "previous work" or "remaining changes", and give the context in the body instead
+  of naming another document.
+- Keep the body short. Roughly 30 lines is plenty for an issue and 20 for a pull
+  request; write at length only when the problem is genuinely complex. Pasted
+  diagnostics, headings, and the bug form's fixed fields do not count.
+- In a Markdown template, omit a section that does not apply instead of leaving it
+  empty.
+- Issues state acceptance criteria as plain `-` bullets: what must be true, not
+  which file changes. Do not add checkbox items (`- [ ]`) to a body; they belong to
+  a pull request Test Plan, where each box records a check that was run.
+
 ## Branches, commits, and pull requests
 
 - Branch names are `type/kebab-case-slug`, where `type` is the Conventional Commits type used in
@@ -94,11 +112,13 @@ on every commit, so its edge cases are worth covering.
   Conventional Commit.
 - Run `make check` before pushing. `make ci` adds coverage, the build, and the dependency audit, but
   reaches the network and is slower.
-- Fill in `.github/PULL_REQUEST_TEMPLATE.md`. `gh pr create` does not apply the template
-  automatically; pass a filled copy with `--body-file`. Keep the Summary to one to three bullets,
-  one behaviour change each, and name the automated check plus any manual command in the Test Plan.
-- The templates in `.github/ISSUE_TEMPLATE/` apply the `bug` and `enhancement` labels. Add any other
-  label deliberately. Do not hand-apply Dependabot's automation labels.
+- Follow the shared body rules above and the templates in `.github/`.
+  `gh pr create` does not apply the pull request template automatically; pass a
+  filled copy with `--body-file`.
+- Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
+  [enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in
+  `.github/ISSUE_TEMPLATE/`. They apply the `bug` and `enhancement` labels. Add any
+  other label deliberately. Do not hand-apply Dependabot's automation labels.
 
 ## Tests
 
