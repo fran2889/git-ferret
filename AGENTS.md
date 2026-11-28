@@ -117,9 +117,9 @@ are Markdown; `gh` can start from one with `--template`, but that flag cannot co
 
 - Branches: `type/kebab-case-slug`, with the same type as the PR title.
 - PR titles are squash-merged and parsed by release-please, so they use Conventional Commits.
-- The merge gate in `.github/workflows/ci.yml` requires lint, type-check, the cross-platform test
-  job, coverage, build, and audit. Dependency review is a separate check, and its
-  `dependency-review` context must also be required in the `Protect main` ruleset.
+- The `merge-gate` job in `.github/workflows/ci.yml` aggregates the required CI jobs;
+  `dependency-review` and `CodeQL` are required separately. Its `needs` list covers lint,
+  type-check, the cross-platform test job, coverage, build, and audit.
 - Issue titles: imperative, descriptive, no trailing period. Issue templates apply `bug` and
   `enhancement`; add other labels deliberately, and never apply Dependabot's automation labels by
   hand.
