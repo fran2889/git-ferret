@@ -5,8 +5,9 @@ More than three, split the pull request.
 CI owns formatting, lint, SPDX headers, type-check, audit, CodeQL security
 scanning, build, and the test suite with coverage: leave them out of the body.
 Run `make check` or `make ci` locally instead.
-Test Plan: one box per manual check, written as the behavior to verify. Tick a
-box after that check passes; delete the section when no manual check applies.
+Test Plan: one box per manual check, written as the behavior to verify. Name the
+command and fixture when the check runs them. Tick a box after that check
+passes; delete the section when no manual check applies.
 Add "## Breaking Changes" or "## Notes" only when needed.
 -->
 
@@ -16,4 +17,4 @@ Add "## Breaking Changes" or "## Notes" only when needed.
 
 ## Test Plan
 
-- [ ] Manual: `behavior to verify` with `command on fixture`
+- [ ] Manual: <behavior to verify>
