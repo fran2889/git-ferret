@@ -109,7 +109,7 @@ are Markdown; `gh` can start from one with `--template`, but that flag cannot co
 
 - Do not cite a plan, review, scratch note, or committed design spec as context; restate the
   relevant point in the body.
-- Respect the character caps in `CONTRIBUTING.md`; do not pad a body to reach them.
+- Respect the body length guidance in `CONTRIBUTING.md`; a short body is correct, so do not pad it.
 - An acceptance criterion never says "CI passes": the CI jobs below are the merge gate.
 
 ### Branches, titles, and CI

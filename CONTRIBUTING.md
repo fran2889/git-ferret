@@ -88,9 +88,9 @@ Every issue and pull request template under [`.github/`](.github/) follows these
 - Reference related issues and pull requests by number, for example `#123`. Write `Resolves #123`
   so the issue closes when the pull request merges. Do not point at "previous work" or "remaining
   changes", and give the context in the body instead of naming another document.
-- Keep the body short. Stay under roughly 1500 characters for an issue and 1000 for a pull request,
-  about 15 and 10 wrapped lines. Pasted diagnostics, headings, and the bug form's fixed fields do
-  not count.
+- Keep the body short. Stay under roughly 1500 characters for an issue and 1000 for a pull request;
+  write at length only when the problem is genuinely complex. Pasted diagnostics, headings, and the
+  bug form's fixed fields do not count.
 - In a Markdown template, omit a section that does not apply instead of leaving it empty.
 - Issues state acceptance criteria as plain `-` bullets: what must be true, not which file changes.
   Do not add checkbox items (`- [ ]`) to a body; they belong to a pull request Test Plan, where each
