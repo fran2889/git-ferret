@@ -11,14 +11,11 @@ inputs:
         required: false
         default: ''
 
-# The checkout stays in the calling job. A local action is read from the
-# workspace, so it cannot be the step that populates it.
+# A local action is read from the workspace; the checkout stays in the calling job.
 runs:
     using: composite
     steps:
-        # Activate the venv so every later step uses it directly: `python`,
-        # `make`, and the project's console scripts resolve inside `.venv`
-        # without a `uv run` prefix, including steps in the calling job.
+        # Activate the venv so later steps run python, make, and console scripts directly.
         - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
           with:
               version: '0.9.26'
