@@ -52,7 +52,7 @@ jobs:
                       exit 1
                   fi
 
-            - uses: ./.github/actions/setup
+            - uses: $/.github/actions/setup
               if: ${{ steps.release.outputs.release_created }}
               with:
                   extras: build
