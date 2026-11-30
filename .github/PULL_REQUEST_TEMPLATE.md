@@ -1,38 +1,20 @@
 <!--
-How to use this template
-
-- Automated checks are enforced by CI: formatting, lint, the SPDX header check,
-  type-check, the test suite with coverage, a build, and a dependency audit.
-  Run `make check` locally for faster feedback.
-- Tick the manual box only after performing the check. If someone else did, say
-  who.
-- Delete a heading that does not apply rather than leaving it empty.
-- Summary is 1-3 bullets, one sentence each, naming one behaviour change and,
-  where it is not obvious, why the old behaviour was wrong. If it needs more
-  than three bullets, consider splitting into two pull requests.
-- Keep the body under roughly 1000 characters and 20 lines.
-- Replace the "Manual:" line with the commands this PR needs, or delete it.
-  Never leave a generic "manual testing" placeholder.
-- `make audit` must pass. Fix the dependency rather than lowering the level.
-- Dependency review runs on every pull request and fails one that adds a
-  dependency with a known vulnerability at moderate severity or higher.
-
-Use `Resolves #123` or `Resolves #123, #456` for closing links. If no related
-issue exists, omit the line and say what the PR implements in Summary.
-
-Add a "## Breaking Changes" section only if something genuinely breaks for a
-user.
-
-Add a "## Notes" section only for context the diff cannot give: something
-unverified, a non-obvious decision, or a constraint a follow-up must respect. At
-most 3 bullets; omit analysis process and rejected alternatives.
+Shared body rules: CONTRIBUTING.md, Issue and PR bodies.
+Summary: 1-3 bullets, one behavior change each and why the old one was wrong.
+More than three, split the pull request.
+CI owns formatting, lint, SPDX headers, type-check, audit, CodeQL security
+scanning, build, and the test suite with coverage: leave them out of the body.
+Run `make check` or `make ci` locally instead.
+Test Plan: one box per manual check, written as the behavior to verify. Name the
+command and fixture when the check runs them. Tick a box after that check
+passes; delete the section when no manual check applies.
+Add "## Breaking Changes" or "## Notes" only when needed.
 -->
 
 ## Summary
 
-- What this PR changes, one bullet per behaviour change
-- Why the previous behaviour was wrong, where it was wrong
+-
 
 ## Test Plan
 
-- [ ] Manual: `git-ferret local <fixture>` reports the expected marker and the run exits 0
+- [ ] Manual: <behavior to verify>
