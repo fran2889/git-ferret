@@ -175,6 +175,9 @@ Changes landed after this comparison:
   a run on `main`.
 - The distribution upload and the custom coverage summary script were removed. Coverage is
   reported by pytest-cov in the job log and by the uploaded `coverage.xml` and `htmlcov/` artifact.
+- Dependabot auto-merge was removed. Dependabot pull requests are reviewed and merged by a person
+  like every other change, so the "Allow GitHub Actions to create and approve pull requests"
+  repository setting is no longer needed.
 - Still open in git-ferret: a nightly run against a newer git or Python, and PR-title validation.
 - flix-monkey is unchanged.
 
