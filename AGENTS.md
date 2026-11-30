@@ -29,13 +29,14 @@ system interpreter and will not find ruff or pyright; run `uv run --no-sync make
 | `make check` | The fast local gate |
 | `make check-full` | The full local CI gate |
 
-`make check` is the fast gate and is what a pull request must pass; `make check-full` runs every CI check
-that can run locally. Run `make check` before claiming a change is complete, and `make check-full` when you
-touched dependencies, packaging, workflows, documentation, or code whose coverage matters. The
-workflow tools are installed separately: actionlint 1.7.12, zizmor 1.33 or newer, and lychee 0.24
-or newer. The nightly macOS and Windows runs and the GitHub dependency review are CI-only. The
-pre-push hook runs `make typecheck test`, and the pre-commit hook formats and lints staged Python
-files.
+`make check` is the fast local gate to run before pushing; `make check-full` mirrors the Linux CI
+jobs. Run `make check` before claiming a change is complete, and `make check-full` when you touched
+dependencies, packaging, workflows, documentation, or code whose coverage matters. The workflow
+tools are installed separately; `.github/workflows/ci.yml` pins the versions. Install shellcheck to
+match CI's shellcheck pass: actionlint skips it when it is absent. `make workflow-security` runs
+zizmor online when `GH_TOKEN` or `GITHUB_TOKEN` is set, and offline otherwise. The nightly macOS and
+Windows runs, dependency review, and CodeQL are CI-only. The pre-push hook runs `make typecheck
+test`, and the pre-commit hook formats and lints staged Python files.
 
 ## Hard constraints
 
@@ -123,6 +124,7 @@ are Markdown; `gh` can start from one with `--template`, but that flag cannot co
   `pyproject.toml`.
 
 ### Releases
+
 - release-please is the only release path. Do not hand-edit versions, tags, or the release manifest;
   it opens the release pull request and the release workflow publishes the draft. The release flow
   and the recovery procedure for a failed build are in `docs/releasing.md`.
@@ -136,8 +138,8 @@ are Markdown; `gh` can start from one with `--template`, but that flag cannot co
 - `tests/`: the suite plus `tests/helpers.py`, the real-repository fixture builders.
 - `scripts/`: `check_commit_msg.py` and `check_spdx.py`.
 - `.githooks/`: `commit-msg`, `pre-commit`, and `pre-push`, which chain to any global hooks.
-- `.github/`: workflows, the composite setup action, the zizmor config, issue and pull request
-  templates, and Dependabot configuration.
+- `.github/`: workflows, the composite setup action, the actionlint and zizmor configs, issue and
+  pull request templates, and Dependabot configuration.
 - `docs/releasing.md`: the release flow, the tag check, and the failed-build recovery procedure.
 - `docs/superpowers/specs/`: design notes. They record decisions at the time; do not rewrite them
   to match later code.
