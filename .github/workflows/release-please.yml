@@ -38,10 +38,18 @@ jobs:
                   manifest-file: .release-please-manifest.json
                   token: ${{ steps.app-token.outputs.token }}
 
-            # `release_created` is true only in the run that creates the
-            # release, and the workspace is already the tagged merge commit, so
-            # no second checkout is needed. A failed build leaves the draft
-            # unpublished and re-running does nothing: repair it by hand.
+            # release_created is true only in the creating run; the tag must
+            # name this commit.
+            - name: Verify the release commit
+              if: ${{ steps.release.outputs.release_created }}
+              env:
+                  RELEASE_SHA: ${{ steps.release.outputs.sha }}
+              run: |
+                  if [ "$RELEASE_SHA" != "$GITHUB_SHA" ]; then
+                      echo "Tag points at $RELEASE_SHA, checkout is $GITHUB_SHA" >&2
+                      exit 1
+                  fi
+
             - uses: ./.github/actions/setup
               if: ${{ steps.release.outputs.release_created }}
               with:
