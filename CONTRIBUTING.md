@@ -161,7 +161,8 @@ doc-links, type-check, test, coverage, build, and audit. Dependency review and C
 checks; both must also be required in the `Protect main` ruleset. The test job runs on Linux on
 every pull request; the nightly workflow repeats it on macOS and Windows and also checks external
 documentation links, and it is not part of the gate. release-please is the only release path; do
-not hand-edit versions or tags.
+not hand-edit versions or tags. The release flow and the recovery procedure for a failed build are
+in [docs/releasing.md](docs/releasing.md).
 
 ## Licensing
 

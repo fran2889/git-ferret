@@ -132,7 +132,8 @@ are Markdown; `gh` can start from one with `--template`, but that flag cannot co
 ### Releases
 
 - release-please is the only release path. Do not hand-edit versions, tags, or the release manifest;
-  it opens the release pull request and the release workflow publishes the draft.
+  it opens the release pull request and the release workflow publishes the draft. The release flow
+  and the recovery procedure for a failed build are in `docs/releasing.md`.
 
 ## Where to look
 
@@ -145,5 +146,6 @@ are Markdown; `gh` can start from one with `--template`, but that flag cannot co
 - `.githooks/`: `commit-msg`, `pre-commit`, and `pre-push`, which chain to any global hooks.
 - `.github/`: workflows, the composite setup action, issue and pull request templates, and
   Dependabot configuration.
+- `docs/releasing.md`: the release flow, the tag check, and the failed-build recovery procedure.
 - `docs/superpowers/specs/`: design notes. They record decisions at the time; do not rewrite them
   to match later code.
