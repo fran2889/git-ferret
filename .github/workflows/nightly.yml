@@ -13,8 +13,7 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
-    # Linux runs in ci.yml, so the nightly only adds the two operating systems
-    # the merge gate does not touch.
+    # Linux runs in ci.yml; this adds macOS and Windows.
     test:
         runs-on: ${{ matrix.os }}
         timeout-minutes: 20
@@ -27,8 +26,7 @@ jobs:
             - uses: ./.github/actions/setup
               with:
                   extras: test
-            # pytest directly rather than `make test`: GNU make is not part of
-            # the Windows image.
+            # No make on the Windows image.
             - run: python -m pytest
 
     external-doc-links:
