@@ -8,7 +8,7 @@ SOURCES := git_ferret tests scripts
 # group cannot be added to pyproject.toml and forgotten here.
 EXTRAS := audit,build,lint,test,type
 
-.PHONY: help install sync hooks format format-check lint lint-fix check-spdx typecheck test coverage build audit workflow-lint workflow-security doc-links smoke clean check check-full
+.PHONY: help install sync hooks format format-check lint lint-fix check-spdx typecheck test coverage build audit workflow-lint workflow-security doc-links check-repo smoke clean check check-full
 
 help: ## Show this help
 	@echo "Usage: make <target>"
@@ -64,11 +64,10 @@ audit: ## Audit dependencies for known vulnerabilities
 	$(PYTHON) -m pip_audit . --skip-editable --strict --progress-spinner off
 	$(PYTHON) -m pip_audit --local --skip-editable --progress-spinner off
 
-# CI disables pyflakes, so disable it here too: a local pyflakes install must
-# not fail a check CI does not run. Shellcheck stays auto-detected. Install it
-# to match CI's shellcheck pass; without it actionlint skips that pass.
+# actionlint uses shellcheck when it is installed. CI always installs it, so
+# install shellcheck to get the same workflow lint locally.
 workflow-lint: ## Lint the workflow files with actionlint (shellcheck when installed)
-	$(ACTIONLINT) -pyflakes=
+	$(ACTIONLINT)
 
 # zizmor runs online when GH_TOKEN or GITHUB_TOKEN is set, offline otherwise.
 # CI always has a token, so this matches the CI run whenever a token is present.
@@ -77,6 +76,8 @@ workflow-security: ## Audit the workflows with zizmor (online when a token is se
 
 doc-links: ## Check documentation links with lychee
 	$(LYCHEE) --config .lychee.toml '*.md' docs .github
+
+check-repo: workflow-lint workflow-security doc-links ## Run the workflow and link checks
 
 smoke: build ## Install the built wheel in a throwaway environment
 	uv venv --clear .wheel-smoke
@@ -89,4 +90,4 @@ clean: ## Remove build artifacts and caches
 
 check: format-check lint check-spdx typecheck test ## Run the fast local checks
 
-check-full: format-check lint check-spdx workflow-lint workflow-security doc-links typecheck coverage smoke audit ## Run the full local CI gate
+check-full: format-check lint check-spdx check-repo typecheck coverage smoke audit ## Run the full local CI gate

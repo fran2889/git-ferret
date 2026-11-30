@@ -41,9 +41,10 @@ $ uv sync --all-extras --locked
 
 ## Make targets
 
-`make help` lists every target, and the `Makefile` is authoritative. The two gates are:
+`make help` lists every target, and the `Makefile` is authoritative. The gates are:
 
 - `make check`: the fast local gate.
+- `make check-repo`: the workflow and link checks alone, for workflow or documentation changes.
 - `make check-full`: the full local CI gate, including the workflow, link, and wheel smoke checks.
 
 Every Python target runs `python -m ...`, so `PYTHON` selects the interpreter. When the environment
@@ -102,6 +103,7 @@ Every issue and pull request template under [`.github/`](.github/) follows these
   the dependency audit, workflow linting and security, and documentation links; it needs actionlint,
   zizmor, lychee, and optionally shellcheck on `PATH`, and is slower. Without shellcheck the local
   workflow lint skips the pass CI runs. See `.github/workflows/ci.yml` for the pinned tool versions.
+  For workflow or documentation changes only, `make check-repo` runs the workflow and link checks.
 - Follow the shared body rules above and the templates in `.github/`. `gh pr create` does not apply
   the pull request template automatically; pass a filled copy with `--body-file`.
 - Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
