@@ -55,6 +55,8 @@ jobs:
             - uses: $/.github/actions/setup
               if: ${{ steps.release.outputs.release_created }}
               with:
+                  # A release build must not read a cache a pull request can write.
+                  cache: 'false'
                   extras: build
 
             - name: Build artifacts

@@ -10,6 +10,10 @@ inputs:
         description: One optional-dependency group from pyproject.toml, empty for a runtime install
         required: false
         default: ''
+    cache:
+        description: Whether to enable the uv cache
+        required: false
+        default: 'true'
 
 # The checkout stays in the calling job. A local action is read from the
 # workspace, so it cannot be the step that populates it.
@@ -23,7 +27,7 @@ runs:
           with:
               version: '0.9.26'
               python-version: ${{ inputs.python-version }}
-              enable-cache: true
+              enable-cache: ${{ inputs.cache }}
               cache-dependency-glob: uv.lock
               activate-environment: true
         - name: Install git-ferret from uv.lock
