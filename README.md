@@ -477,9 +477,10 @@ $ diff ~/reports/yesterday.md ~/reports/today.md
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup with the development extras, the Make targets, the
 checked-in git hooks, the testing philosophy, and the pull request process.
 
-CI is defined in `.github/workflows/ci.yml`; `make check-full` runs the Linux checks locally, and
-CONTRIBUTING.md explains the workflow. A nightly workflow runs the tests on macOS and Windows and
-checks external documentation links. Releases are cut by release-please from Conventional Commits.
+The merge gate is defined in `.github/workflows/ci.yml`; `make check-full` runs the local
+equivalents of the Linux checks, and CONTRIBUTING.md explains the workflow. Dependency review,
+CodeQL, and a nightly macOS and Windows run are separate checks. Releases are cut by release-please
+from Conventional Commits.
 
 ## Licence
 

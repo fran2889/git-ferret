@@ -53,9 +53,6 @@ build: ## Build the sdist and wheel
 	$(PYTHON) -m build
 	$(PYTHON) -m twine check dist/*
 
-smoke: build ## Install the built wheel in a fresh environment and run it
-	$(PYTHON) scripts/smoke_wheel.py
-
 # Two passes, because neither alone is enough. Given a project path, pip-audit
 # resolves `[project.dependencies]` only, so every tool installed from the extras
 # is invisible to it. `--local` audits what is actually installed, which in CI
@@ -79,6 +76,9 @@ doc-links: ## Check documentation links with lychee
 	$(LYCHEE) --config .lychee.toml '*.md' docs .github
 
 check-repo: workflow-lint workflow-security doc-links ## Run the workflow and link checks
+
+smoke: build ## Install the built wheel in a fresh environment and run it
+	$(PYTHON) scripts/smoke_wheel.py
 
 clean: ## Remove build artifacts and caches
 	rm -rf build dist .pytest_cache .ruff_cache htmlcov .coverage coverage.xml
