@@ -64,13 +64,11 @@ audit: ## Audit dependencies for known vulnerabilities
 	$(PYTHON) -m pip_audit . --skip-editable --strict --progress-spinner off
 	$(PYTHON) -m pip_audit --local --skip-editable --progress-spinner off
 
-# actionlint uses shellcheck when it is installed. CI always installs it, so
-# install shellcheck to get the same workflow lint locally.
+# Install shellcheck to match CI's actionlint pass.
 workflow-lint: ## Lint the workflow files with actionlint (shellcheck when installed)
 	$(ACTIONLINT)
 
-# zizmor runs online when GH_TOKEN or GITHUB_TOKEN is set, offline otherwise.
-# CI always has a token, so this matches the CI run whenever a token is present.
+# CI always runs online; pass a token to match it.
 workflow-security: ## Audit the workflows with zizmor (online when a token is set)
 	$(ZIZMOR) .
 
