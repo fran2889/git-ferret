@@ -77,8 +77,9 @@ doc-links: ## Check documentation links with lychee
 
 check-repo: workflow-lint workflow-security doc-links ## Run the workflow and link checks
 
-# --no-project keeps uv from installing the checkout over the wheel, and
-# --python pins the interpreter the wheel was built for.
+# Without --no-project, uv syncs this checkout and the console script can come
+# from the source tree, so the wheel would not be exercised. --python matches
+# the interpreter that built it.
 smoke: build ## Run the built wheel's console script in a fresh environment
 	uv run --no-project --python $(PYTHON) --with dist/*.whl git-ferret --version
 	uv run --no-project --python $(PYTHON) --with dist/*.whl git-ferret --help

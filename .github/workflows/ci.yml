@@ -111,7 +111,7 @@ jobs:
                   extras: build
             - run: make build PYTHON=python
             - name: Smoke-test the wheel
-              # --no-project keeps uv from installing the checkout over the wheel.
+              # Without --no-project, uv syncs this checkout instead of exercising the wheel.
               run: |
                   uv run --no-project --python python --with dist/*.whl git-ferret --version
                   uv run --no-project --python python --with dist/*.whl git-ferret --help
