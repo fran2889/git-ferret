@@ -25,21 +25,22 @@ system interpreter and will not find ruff or pyright; run `uv run --no-sync make
 | `uv sync --all-extras --locked` | Install the project and every dev extra from `uv.lock` |
 | `make install` | The pip equivalent, installing all extras |
 | `make hooks` | Set this repository's `core.hooksPath` to `.githooks` |
-| `make help` | List every target; the `Makefile` is authoritative |
-| `make check` | The fast local gate |
+| `make help` | List every target |
+| `make check` | The fast local check |
 | `make check-repo` | The workflow and link checks alone |
-| `make check-full` | The full local CI gate |
+| `make check-full` | The full local check before a PR |
 
-`make check` is the fast local gate to run before pushing; `make check-full` mirrors the Linux CI
-jobs. Run `make check` before claiming a change is complete, and `make check-full` when you touched
-dependencies, packaging, workflows, documentation, or code whose coverage matters. For workflow or
-documentation changes, `make check-repo` runs the workflow and link checks without the rest. The
-workflow tools are installed separately; `.github/workflows/ci.yml` pins the versions. Install
-shellcheck to match CI's shellcheck pass: actionlint skips it when it is absent.
-`make workflow-security` runs zizmor online when `GH_TOKEN` or `GITHUB_TOKEN` is set, and offline
-otherwise. The nightly macOS and Windows runs, dependency review, and CodeQL are CI-only. The
-pre-push hook runs `make typecheck test`, and the pre-commit hook formats and lints staged Python
-files.
+Every target and its exact definition lives in the `Makefile`. Read it rather than trusting a copy.
+
+`make check` runs the fast checks while you iterate. `make check-full` is the full local check to
+run before opening or updating a pull request; it adds coverage, the build, the wheel smoke test,
+the dependency audit, workflow linting and security, and documentation links. It needs actionlint,
+zizmor, lychee, and optionally shellcheck on `PATH`, plus network for the audit and zizmor's online
+audits; the CI workflow pins the versions. zizmor runs online when `GH_TOKEN` or `GITHUB_TOKEN` is
+set, offline otherwise. For workflow or documentation changes only, `make check-repo` runs the
+workflow and link checks. The nightly macOS and Windows runs, dependency review, and CodeQL are
+CI-only. The pre-push hook runs `make typecheck test`, and the pre-commit hook formats and lints
+staged Python files.
 
 ## Hard constraints
 
@@ -119,7 +120,8 @@ are Markdown; `gh` can start from one with `--template`, but that flag cannot co
 - The `merge-gate` job in `.github/workflows/ci.yml` aggregates the required CI jobs;
   `dependency-review` and `CodeQL` are required separately. Its `needs` list is the authoritative
   set of required jobs. The test job runs on Linux; the nightly workflow repeats it on macOS and
-  Windows and checks external documentation links, and it is not part of the gate.
+  Windows and checks external documentation links, and it is not part of the gate. Run
+  `make check-full` locally.
 - Issue titles: imperative, descriptive, no trailing period. Issue templates apply `bug` and
   `enhancement`; add other labels deliberately, and never apply Dependabot's automation labels by
   hand.
@@ -134,7 +136,7 @@ are Markdown; `gh` can start from one with `--template`, but that flag cannot co
 
 ## Where to look
 
-- `Makefile`: every local command and what `make check` includes.
+- `Makefile`: every local command and what each gate includes.
 - `pyproject.toml`: dependencies, extras, ruff, pyright, pytest, and the coverage floor.
 - `git_ferret/`: the package. `cli.py` is the entry point, `gitcmd.py` is the only module that
   shells out to git, `report.py` renders the markdown, and `analysis/` holds the verdicts.
