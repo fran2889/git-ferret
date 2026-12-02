@@ -77,8 +77,11 @@ doc-links: ## Check documentation links with lychee
 
 check-repo: workflow-lint workflow-security doc-links ## Run the workflow and link checks
 
-smoke: build ## Install the built wheel in a fresh environment and run it
-	$(PYTHON) scripts/smoke_wheel.py
+# --no-project keeps uv from installing the checkout over the wheel, and
+# --python pins the interpreter the wheel was built for.
+smoke: build ## Run the built wheel's console script in a fresh environment
+	uv run --no-project --python $(PYTHON) --with dist/*.whl git-ferret --version
+	uv run --no-project --python $(PYTHON) --with dist/*.whl git-ferret --help
 
 clean: ## Remove build artifacts and caches
 	rm -rf build dist .pytest_cache .ruff_cache htmlcov .coverage coverage.xml

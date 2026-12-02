@@ -111,7 +111,10 @@ jobs:
                   extras: build
             - run: make build PYTHON=python
             - name: Smoke-test the wheel
-              run: python scripts/smoke_wheel.py
+              # --no-project keeps uv from installing the checkout over the wheel.
+              run: |
+                  uv run --no-project --python python --with dist/*.whl git-ferret --version
+                  uv run --no-project --python python --with dist/*.whl git-ferret --help
 
     audit:
         runs-on: ubuntu-latest

@@ -141,7 +141,7 @@ are Markdown; `gh` can start from one with `--template`, but that flag cannot co
 - `git_ferret/`: the package. `cli.py` is the entry point, `gitcmd.py` is the only module that
   shells out to git, `report.py` renders the markdown, and `analysis/` holds the verdicts.
 - `tests/`: the suite plus `tests/helpers.py`, the real-repository fixture builders.
-- `scripts/`: `check_commit_msg.py`, `check_spdx.py`, and `smoke_wheel.py`.
+- `scripts/`: `check_commit_msg.py` and `check_spdx.py`.
 - `.githooks/`: `commit-msg`, `pre-commit`, and `pre-push`, which chain to any global hooks.
 - `.github/`: workflows, the composite setup action, the actionlint and zizmor configs, issue and
   pull request templates, and Dependabot configuration.
