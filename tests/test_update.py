@@ -202,6 +202,18 @@ def test_a_missing_branch_is_not_recreated(tmp_path: Path):
     assert run(repo, "branch", "--list", "gone").stdout.strip() == ""
 
 
+def test_a_branch_deleted_before_the_ref_write_is_not_recreated(tmp_path: Path):
+    # `for-each-ref` listed it, but it was gone by the time the ref pass read it.
+    repo = make_repo(tmp_path / "repo")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "branch", "gone")
+    run(repo, "branch", "-D", "gone")
+
+    assert _fast_forward_ref(repo, "gone", "refs/heads/main") is False
+    assert run(repo, "branch", "--list", "gone").stdout.strip() == ""
+
+
 def test_move_ref_does_not_follow_a_ref_that_became_symbolic(tmp_path: Path):
     # `_fast_forward_ref` refuses a symbolic ref, but it can become symbolic
     # between that check and the write. The write itself must not dereference.
