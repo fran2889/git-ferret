@@ -109,13 +109,8 @@ jobs:
             - uses: $/.github/actions/setup
               with:
                   extras: build
-            - run: make build PYTHON=python
-            - name: Smoke-test the wheel
-              run: |
-                  uv venv .wheel-smoke
-                  uv pip install --python .wheel-smoke/bin/python dist/*.whl
-                  .wheel-smoke/bin/git-ferret --version
-                  .wheel-smoke/bin/git-ferret --help
+            - name: Build and smoke-test the wheel
+              run: make smoke PYTHON=python
 
     audit:
         runs-on: ubuntu-latest

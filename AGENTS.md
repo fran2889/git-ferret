@@ -6,7 +6,9 @@ contributor guidance lives in [CONTRIBUTING.md](./CONTRIBUTING.md); if the two d
 
 **git-ferret** is a read-only reporting tool for auditing many local git repositories at once. It
 finds branches that are merged, unpushed, diverged, or safe to delete, and it never deletes anything
-itself. The only write path is an explicit `local --update`, which fast-forwards clean worktrees.
+itself. The only write path is an explicit `local --update`, which fast-forwards a clean worktree or
+a clean unchecked-out branch behind its upstream; the unchecked-out path is skipped while a rebase,
+am, or bisect is in progress in the repository.
 
 Stack: Python 3.14, typer and rich for the CLI, pytest for tests, ruff for formatting and linting,
 pyright in strict mode for types, and uv for the locked environment. uv installs Python 3.14 when it
@@ -24,8 +26,8 @@ Run these from the repository root.
 - Full local check before a PR: `uv run --no-sync make check-full`
 - Install hooks: `make hooks`
 - List targets: `make help`
-- Try the released build: `uvx --from git+https://github.com/fran2889/git-ferret git-ferret ...`
-- Install the released build: `uv tool install git+https://github.com/fran2889/git-ferret`
+- Try the latest commit: `uvx --from git+https://github.com/fran2889/git-ferret git-ferret ...`
+- Install the latest commit: `uv tool install git+https://github.com/fran2889/git-ferret`
 
 Every target and its exact definition lives in the `Makefile`. Read it rather than trusting a copy.
 
@@ -50,8 +52,9 @@ staged Python files.
 
 ## Hard constraints
 
-- Read-only by default. `local --update` is the only write path, and only for a clean worktree
-  behind its upstream. Do not add another write.
+- Read-only by default. `local --update` is the only write path, and only for a clean worktree or
+  a clean unchecked-out branch behind its upstream. The unchecked-out path is skipped while a
+  rebase, am, or bisect is in progress in the repository. Do not add another write.
 - Python 3.14 or newer, and git 2.38 or newer because the merge test uses `merge-tree --write-tree`.
 - Existing README promises must keep holding: read-only behaviour, exit codes, and markdown output.
 - No product feature should arrive without tests. No new dependency without a reason.
@@ -75,9 +78,10 @@ staged Python files.
 
 ### Exit codes
 
-- Findings never change the exit code. `0` means the run completed; `1` is a usage error; `2` is a
-  run that could not start or finish, for example because `git` cannot be executed or a config file
-  cannot be read. Do not turn a finding into a failing exit code.
+- Findings never change the exit code. `0` means the run completed; `1` is a usage error, including
+  an unusable config file; `2` is a run that could not start or finish, for example because `git`
+  cannot be executed or an unexpected error stopped it. Do not turn a finding into a failing exit
+  code.
 
 ## Superpowers plans
 

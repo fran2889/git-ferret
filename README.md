@@ -12,7 +12,8 @@ months back. Nothing surfaces it. Auditing repo by repo is too slow to do regula
 
 git-ferret answers *what is lying around, and what is safe to remove?* and never removes anything
 itself. You delete; it reports and explains. The only write is an explicit `local --update`, which
-fast-forwards clean worktrees. Without that flag, every command is read-only.
+fast-forwards clean worktrees and clean unchecked-out branches that are behind their upstream.
+Without that flag, every command is read-only.
 
 ```console
 $ git-ferret merged ~/src
@@ -103,11 +104,16 @@ $ uv tool install --editable .
 
 ### Check Your Install
 
+If you installed with `uv tool install`, run:
+
 ```console
 $ git-ferret --version
 git-ferret 0.1.0
 $ git-ferret local ~/src --no-fetch | head
 ```
+
+From a checkout, use `uv run git-ferret ...`; with `uvx`, use the
+`uvx --from git+https://github.com/fran2889/git-ferret git-ferret ...` prefix.
 
 A run over a directory of real repositories prints a report and exits 0.
 
@@ -116,8 +122,8 @@ A run over a directory of real repositories prints a report and exits 0.
 ## Features
 
 - **Read-only by default**: the only write is an explicit `local --update`, and it only
-  fast-forwards clean worktrees behind their upstream. There is no code path that deletes, stashes,
-  commits, resets, or rewrites anything.
+  fast-forwards clean worktrees and clean unchecked-out branches that are behind their upstream.
+  There is no code path that deletes, stashes, commits, resets, or rewrites anything.
 - **Sees squash merges**: `merged` performs a real three-way merge in memory instead of asking
   whether a branch is an ancestor of main.
 - **Deletion candidates you can trust**: a branch is `[SAFE TO DELETE]` only when it is merged and
@@ -169,8 +175,8 @@ contents were not inspected. The reference is the worktree's checked-out branch,
 path when HEAD is detached. IntelliJ's auto-generated `Uncommitted_changes_before_*` shelf
 directories are churn rather than parked work, so they are skipped.
 
-`local --update` fast-forwards worktrees that are clean and behind their upstream, and reports what
-it did:
+`--update` fast-forwards clean worktrees and clean unchecked-out branches that are behind their
+upstream, and reports what it did:
 
 ```markdown
 ## fast-forwarded
@@ -179,7 +185,8 @@ it did:
 - web-app: `main` fast-forwarded
 ```
 
-Only what was updated. A worktree that was left alone is not an update, so it does not appear here:
+Only what was updated. A worktree or branch that was left alone is not an update, so it does not
+appear here:
 its state is already reported in that repository's own section, where `[DIRTY]`, `[DETACHED]`,
 `[NOT PUSHED] no upstream configured` and `[DIVERGED]` sit among the other findings. Nothing is lost
 by not repeating it, and the block stays the short record of what this run wrote.
@@ -187,6 +194,15 @@ by not repeating it, and the block stays the short record of what this run wrote
 A worktree with uncommitted changes is skipped rather than updated. Git would in fact allow that
 when the incoming changes touch different files, as it refuses only when they would overwrite your
 edits, but skipping keeps this tool from moving a working tree that has unsaved work.
+
+A branch that no worktree has checked out has no working tree to protect. When it is behind its
+upstream, the branch ref is moved by compare-and-swap from its own tip: `git update-ref` only
+succeeds if the branch still points where it did when it was read, so a branch that moved in the
+meantime is refused rather than forced. An ahead or diverged branch is left alone and reported as
+before.
+
+A repository with a rebase, `git am`, or bisect in progress is skipped by the ref-only pass: those
+operations detach HEAD, so the branch they are working on would otherwise look unchecked-out.
 
 ### `remote`: Which Remote Branches Can Go?
 
@@ -232,14 +248,12 @@ of prose you have to read. A branch that is merged but must be kept comes out as
 
 ### Options and Arguments
 
-Every command accepts a directory argument, and all of them default to the current directory.
-
 | Option / argument | Commands | Meaning |
 |---|---|---|
 | `PATH` | `local`, `remote`, `merged` | Directory to scan recursively. Defaults to `.`. |
 | `--no-fetch` | `local`, `remote`, `merged` | Skip `git fetch --all --prune` and read the existing refs. |
 | `--quiet`, `-q` | `local`, `remote`, `merged` | Hide clean repositories; `merged` also hides unmerged branches. |
-| `--update` | `local` | Fast-forward clean worktrees behind their upstream. The only write path. |
+| `--update` | `local` | Fast-forward clean worktrees and unchecked-out branches behind their upstream. The only write path. |
 | `--author SUBSTR` | `remote`, `merged` | Substring of `Name <email>`. Repeatable, or comma-separated. |
 | `--branch SUBSTR` | `remote`, `merged` | Substring of the branch name. Repeatable, or comma-separated. |
 | `--help` | every command | Show help and exit 0. |
@@ -503,8 +517,8 @@ bracketed marker carries the meaning either way.
 Open an issue with the bug report template:
 https://github.com/fran2889/git-ferret/issues
 
-Include the output of `git-ferret --version`, `uv --version`, and `git --version`, the exact
-command you ran, and the full report or the error and exit code.
+Include the output of `git-ferret --version`, `python --version`, `uv --version`, and
+`git --version`, the exact command you ran, and the full report or the error and exit code.
 
 ---
 
