@@ -67,7 +67,7 @@ class Status(StrEnum):
 # Keyed by the enum rather than by its string, so a status added above without
 # a glyph here fails at import rather than quietly rendering nothing.
 EMOJI_FOR: dict[Status, str] = {
-    Status.OK: "✓",
+    Status.OK: "🟢",
     Status.NOT_PUSHED: "⬆️",
     Status.NOT_MERGED: "🔀",
     Status.DIVERGED: "↔️",
