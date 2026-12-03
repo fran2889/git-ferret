@@ -19,7 +19,7 @@
 - Prose is ASCII and avoids em dashes. Use a hyphen or a comma.
 - Commits use Conventional Commits, lowercase imperative, no trailing period, no `Co-Authored-By`.
 - No new dependencies.
-- The coverage floor is 95 in `pyproject.toml`; `make check` is the fast gate.
+- The coverage floor set in `pyproject.toml`; `make check` is the fast gate.
 - Work on branch `feat/fast-forward-unchecked-branches`, already based on `main`.
 
 ## Review Focus
