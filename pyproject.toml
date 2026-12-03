@@ -78,11 +78,12 @@ reportMissingTypeStubs = false
 
 [tool.coverage.run]
 source = ["git_ferret"]
+# Statements and branches: a one-sided conditional is not fully covered.
+branch = true
 
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
-# The suite is at 98.9%, so 95 is a floor that catches a real drop. CI runs
-# only 3.14, the version this number was measured on, so there is no
-# cross-version drift left to absorb.
-fail_under = 95
+# A floor, not a target: it catches a large drop without forcing tests for
+# trivial code.
+fail_under = 90

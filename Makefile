@@ -1,16 +1,22 @@
 .DEFAULT_GOAL := help
 PYTHON ?= python3
+# uv resolves a bare --python name itself and may pick its own managed Python,
+# so resolve the path and keep the smoke on the build interpreter.
+PYTHON_EXE = $(shell $(PYTHON) -c 'import sys; print(sys.executable)')
+ACTIONLINT ?= actionlint
+LYCHEE ?= lychee
+ZIZMOR ?= zizmor
 SOURCES := git_ferret tests scripts
 # Every optional-dependency group in pyproject.toml. Kept in one place so a new
 # group cannot be added to pyproject.toml and forgotten here.
 EXTRAS := audit,build,lint,test,type
 
-.PHONY: help install sync hooks format format-check lint lint-fix check-spdx typecheck test coverage build audit clean check ci
+.PHONY: help install sync hooks format format-check lint lint-fix check-spdx typecheck test coverage build audit workflow-lint workflow-security doc-links check-repo smoke clean check check-full
 
 help: ## Show this help
 	@echo "Usage: make <target>"
 	@echo
-	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
 
 install: ## Install the package and dev tools (editable, with pip)
 	$(PYTHON) -m pip install -e ".[$(EXTRAS)]"
@@ -37,7 +43,7 @@ check-spdx: ## Check that every Python source file names its licence
 	$(PYTHON) scripts/check_spdx.py $(SOURCES)
 
 typecheck: ## Type check with pyright (strict)
-	$(PYTHON) -m pyright --pythonpath "$$($(PYTHON) -c 'import sys; print(sys.executable)')"
+	$(PYTHON) -m pyright --pythonpath "$(PYTHON_EXE)"
 
 test: ## Run the test suite
 	$(PYTHON) -m pytest
@@ -61,9 +67,28 @@ audit: ## Audit dependencies for known vulnerabilities
 	$(PYTHON) -m pip_audit . --skip-editable --strict --progress-spinner off
 	$(PYTHON) -m pip_audit --local --skip-editable --progress-spinner off
 
+# Install shellcheck to match CI's actionlint pass.
+workflow-lint: ## Lint the workflow files with actionlint (shellcheck when installed)
+	$(ACTIONLINT)
+
+# CI always runs online; pass a token to match it.
+workflow-security: ## Audit the workflows with zizmor (online when a token is set)
+	$(ZIZMOR) .
+
+doc-links: ## Check documentation links with lychee
+	$(LYCHEE) --config .lychee.toml '*.md' docs .github
+
+check-repo: workflow-lint workflow-security doc-links ## Run the workflow and link checks
+
+# --no-project stops uv from syncing this checkout, so the smoke installs and
+# runs only the built wheel and its declared dependencies.
+smoke: build ## Run the built wheel's console script in a fresh environment
+	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --version
+	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --help
+
 clean: ## Remove build artifacts and caches
 	rm -rf build dist .pytest_cache .ruff_cache htmlcov .coverage coverage.xml
 
 check: format-check lint check-spdx typecheck test ## Run the fast local checks
 
-ci: format-check lint check-spdx typecheck coverage build audit ## Run everything the CI pipeline checks
+check-full: format-check lint check-spdx check-repo typecheck coverage smoke audit ## Run the full local CI gate

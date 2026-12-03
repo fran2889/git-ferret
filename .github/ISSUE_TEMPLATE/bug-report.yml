@@ -1,0 +1,102 @@
+name: Bug Report
+description: Report a bug or unexpected behavior
+labels: ['bug']
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Wrong reports are usually the install or the fetch. Check the
+              [troubleshooting section](https://github.com/fran2889/git-ferret#troubleshooting) first.
+    - type: textarea
+      id: description
+      attributes:
+          label: Description
+          description: What goes wrong?
+      validations:
+          required: true
+    - type: textarea
+      id: steps
+      attributes:
+          label: Steps to Reproduce
+          description: Start from a fresh shell, then list each step in order, including the layout of the directory the command ran against.
+      validations:
+          required: true
+    - type: textarea
+      id: expected
+      attributes:
+          label: Expected Behavior
+    - type: textarea
+      id: actual
+      attributes:
+          label: Actual Behavior
+      validations:
+          required: true
+    - type: input
+      id: version
+      attributes:
+          label: Version
+          description: The output of `git-ferret --version`.
+          placeholder: '0.1.0'
+      validations:
+          required: true
+    - type: input
+      id: python
+      attributes:
+          label: Python version
+          placeholder: '3.14.0'
+      validations:
+          required: true
+    - type: input
+      id: git
+      attributes:
+          label: git version
+          placeholder: '2.47.0'
+      validations:
+          required: true
+    - type: input
+      id: os
+      attributes:
+          label: Operating System
+          placeholder: 'Ubuntu 24.04'
+      validations:
+          required: true
+    - type: input
+      id: command_run
+      attributes:
+          label: Command run
+          description: The exact command you ran, including any flags.
+          placeholder: 'git-ferret local ~/src --no-fetch'
+      validations:
+          required: true
+    - type: input
+      id: exit_code
+      attributes:
+          label: Exit code
+          description: The code from `echo $?` after the command.
+          placeholder: '0'
+      validations:
+          required: true
+    - type: textarea
+      id: output
+      attributes:
+          label: Report or Error Output
+          description: Paste the full report, warning, or traceback. Do not trim the header or the repository headings. If there was no report, paste the error.
+          render: shell
+      validations:
+          required: true
+    - type: upload
+      id: attachments
+      attributes:
+          label: Screenshots or recordings
+          description: Drag in a capture that shows the problem. Paste text output into Report or Error Output instead.
+      validations:
+          required: false
+    - type: checkboxes
+      id: preflight
+      attributes:
+          label: Before submitting
+          options:
+              - label: I checked the troubleshooting section and this is not a known issue
+                required: true
+              - label: I am on the latest version
+                required: true
