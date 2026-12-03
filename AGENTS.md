@@ -26,8 +26,8 @@ Run these from the repository root.
 - Full local check before a PR: `uv run --no-sync make check-full`
 - Install hooks: `make hooks`
 - List targets: `make help`
-- Try the released build: `uvx --from git+https://github.com/fran2889/git-ferret git-ferret ...`
-- Install the released build: `uv tool install git+https://github.com/fran2889/git-ferret`
+- Try the latest commit: `uvx --from git+https://github.com/fran2889/git-ferret git-ferret ...`
+- Install the latest commit: `uv tool install git+https://github.com/fran2889/git-ferret`
 
 Every target and its exact definition lives in the `Makefile`. Read it rather than trusting a copy.
 
@@ -78,9 +78,10 @@ staged Python files.
 
 ### Exit codes
 
-- Findings never change the exit code. `0` means the run completed; `1` is a usage error; `2` is a
-  run that could not start or finish, for example because `git` cannot be executed or a config file
-  cannot be read. Do not turn a finding into a failing exit code.
+- Findings never change the exit code. `0` means the run completed; `1` is a usage error, including
+  an unusable config file; `2` is a run that could not start or finish, for example because `git`
+  cannot be executed or an unexpected error stopped it. Do not turn a finding into a failing exit
+  code.
 
 ## Superpowers plans
 

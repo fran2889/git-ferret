@@ -12,7 +12,8 @@ months back. Nothing surfaces it. Auditing repo by repo is too slow to do regula
 
 git-ferret answers *what is lying around, and what is safe to remove?* and never removes anything
 itself. You delete; it reports and explains. The only write is an explicit `local --update`, which
-fast-forwards clean worktrees. Without that flag, every command is read-only.
+fast-forwards clean worktrees and clean unchecked-out branches that are behind their upstream.
+Without that flag, every command is read-only.
 
 ```console
 $ git-ferret merged ~/src
@@ -103,11 +104,16 @@ $ uv tool install --editable .
 
 ### Check Your Install
 
+If you installed with `uv tool install`, run:
+
 ```console
 $ git-ferret --version
 git-ferret 0.1.0
 $ git-ferret local ~/src --no-fetch | head
 ```
+
+From a checkout, use `uv run git-ferret ...`; with `uvx`, use the
+`uvx --from git+https://github.com/fran2889/git-ferret git-ferret ...` prefix.
 
 A run over a directory of real repositories prints a report and exits 0.
 
@@ -116,8 +122,8 @@ A run over a directory of real repositories prints a report and exits 0.
 ## Features
 
 - **Read-only by default**: the only write is an explicit `local --update`, and it only
-  fast-forwards clean worktrees behind their upstream. There is no code path that deletes, stashes,
-  commits, resets, or rewrites anything.
+  fast-forwards clean worktrees and clean unchecked-out branches that are behind their upstream.
+  There is no code path that deletes, stashes, commits, resets, or rewrites anything.
 - **Sees squash merges**: `merged` performs a real three-way merge in memory instead of asking
   whether a branch is an ancestor of main.
 - **Deletion candidates you can trust**: a branch is `[SAFE TO DELETE]` only when it is merged and
@@ -241,8 +247,6 @@ of prose you have to read. A branch that is merged but must be kept comes out as
 `[UNSAFE TO DELETE]`, never as `[OK]`.
 
 ### Options and Arguments
-
-Every command accepts a directory argument, and all of them default to the current directory.
 
 | Option / argument | Commands | Meaning |
 |---|---|---|
@@ -513,8 +517,8 @@ bracketed marker carries the meaning either way.
 Open an issue with the bug report template:
 https://github.com/fran2889/git-ferret/issues
 
-Include the output of `git-ferret --version`, `uv --version`, and `git --version`, the exact
-command you ran, and the full report or the error and exit code.
+Include the output of `git-ferret --version`, `python --version`, `uv --version`, and
+`git --version`, the exact command you ran, and the full report or the error and exit code.
 
 ---
 
