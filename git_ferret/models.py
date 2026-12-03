@@ -68,19 +68,19 @@ class Status(StrEnum):
 # a glyph here fails at import rather than quietly rendering nothing.
 EMOJI_FOR: dict[Status, str] = {
     Status.OK: "🟢",
-    Status.NOT_PUSHED: "⬆️",
-    Status.NOT_MERGED: "🔀",
-    Status.DIVERGED: "↔️",
+    Status.NOT_PUSHED: "⏫",
+    Status.NOT_MERGED: "🚧",
+    Status.DIVERGED: "🔀",
     Status.UPSTREAM_DELETED: "🧹",
     Status.CONFLICTS: "💥",
     Status.UNREACHABLE: "🔌",
     Status.UNKNOWN: "❓",
-    Status.DIRTY: "✏️",
+    Status.DIRTY: "📝",
     Status.STASH: "📦",
-    Status.SHELF: "🗄️",
+    Status.SHELF: "📚",
     Status.DETACHED: "📍",
     Status.NO_BASE: "🧭",
-    Status.SAFE_TO_DELETE: "🗑️",
+    Status.SAFE_TO_DELETE: "🪣",
     Status.UNSAFE_TO_DELETE: "🚫",
 }
 

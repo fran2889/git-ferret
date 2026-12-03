@@ -3,6 +3,7 @@
 
 """Tests for the shared finding and report models."""
 
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -72,6 +73,18 @@ def test_no_two_statuses_share_an_emoji():
     # sign look alike at a glance, which is the only glance there is.
     glyphs = [status.EMOJI for status in Status]
     assert len(set(glyphs)) == len(glyphs)
+
+
+def test_every_status_glyph_is_a_single_wide_codepoint():
+    # The report puts one space after the glyph and relies on it being two
+    # terminal cells wide. A text-presentation character promoted with U+FE0F
+    # is drawn two cells wide but advanced one on some terminals, which eats
+    # that space; single-codepoint East Asian Wide emoji advance two cells
+    # everywhere, so the gap stays identical across terminals.
+    for status in Status:
+        glyph = status.EMOJI
+        assert len(glyph) == 1, f"{status}: {glyph!r} is not one codepoint"
+        assert unicodedata.east_asian_width(glyph) == "W", f"{status}: {glyph!r} is not wide"
 
 
 def test_marker_and_emoji_are_separate_concerns():

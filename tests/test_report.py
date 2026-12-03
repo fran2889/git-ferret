@@ -5,12 +5,14 @@
 
 import io
 import re
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from git_ferret.models import Finding, RepoReport, Status
 from git_ferret.report import (
+    WARNING_EMOJI,
     emit,
     render_repo,
     render_report,
@@ -62,10 +64,15 @@ def test_render_uses_absolute_fetch_timestamp():
 def test_finding_line_puts_the_marker_straight_after_the_branch():
     rep = _repo()
     rep.findings.append(
-        Finding(branch="feat/x", status=Status.NOT_PUSHED, emoji="⬆️", detail="3 commits ahead")
+        Finding(
+            branch="feat/x",
+            status=Status.NOT_PUSHED,
+            emoji=Status.NOT_PUSHED.EMOJI,
+            detail="3 commits ahead",
+        )
     )
     out = render_report([rep], stale_count=0)
-    assert "- ⬆️  `feat/x` [NOT PUSHED] 3 commits ahead\n" in out
+    assert "- ⏫ `feat/x` [NOT PUSHED] 3 commits ahead\n" in out
 
 
 def test_render_contains_no_ansi_escapes():
@@ -79,6 +86,14 @@ def test_render_emits_stale_warning_once():
     out = render_report([_repo()], stale_count=2)
     assert "stale" in out.lower()
     assert out.lower().count("stale") == 1
+
+
+def test_stale_warning_glyph_is_a_single_wide_codepoint():
+    # Same rule as the status glyphs: the warning's one space is only reliable
+    # if the terminal advances the glyph two cells, which a wide single
+    # codepoint guarantees and a U+FE0F promotion does not.
+    assert len(WARNING_EMOJI) == 1
+    assert unicodedata.east_asian_width(WARNING_EMOJI) == "W"
 
 
 def test_render_omits_stale_warning_when_none():
@@ -107,7 +122,7 @@ def test_a_missing_emoji_falls_back_to_the_status_glyph():
     rep = _repo()
     rep.findings.append(Finding(branch="b", status=Status.DIRTY))
     out = render_report([rep], stale_count=0)
-    assert f"- {Status.DIRTY.EMOJI}  `b` [DIRTY]" in out
+    assert f"- {Status.DIRTY.EMOJI} `b` [DIRTY]" in out
 
 
 def test_render_survives_missing_emoji_entirely():
@@ -116,18 +131,18 @@ def test_render_survives_missing_emoji_entirely():
     rep = _repo()
     rep.findings.append(Finding(branch="b", status=Status.DIRTY, emoji=""))
     out = render_report([rep], stale_count=0)
-    assert f"- {Status.DIRTY.EMOJI}  `b` [DIRTY]" in out
+    assert f"- {Status.DIRTY.EMOJI} `b` [DIRTY]" in out
 
 
 def test_every_finding_separates_the_emoji_from_the_branch():
-    # Every status goes through the same formatter, so a glyph with a tight
-    # right-hand bearing cannot end up glued to the branch. Diverged and shelf
-    # are the ones that used to look cramped.
+    # Every status goes through the same formatter, so the one space after the
+    # glyph is always there; the glyph table itself is held to wide single
+    # codepoints in test_models.
     for status in Status:
         rep = _repo()
         rep.findings.append(Finding(branch="b", status=status))
         out = render_report([rep], stale_count=0)
-        assert f"- {status.EMOJI}  `b` {status.MARKER}" in out
+        assert f"- {status.EMOJI} `b` {status.MARKER}" in out
 
 
 def test_render_shows_base_ref():
@@ -168,7 +183,7 @@ def test_safe_to_delete_reason_is_shown():
     )
     out = render_report([rep], stale_count=0)
     assert "safe to delete" in out
-    assert "- 🗑️  `origin/done` [SAFE TO DELETE] safe to delete: merged into origin/main\n" in out
+    assert "- 🪣 `origin/done` [SAFE TO DELETE] safe to delete: merged into origin/main\n" in out
 
 
 def test_empty_report_list_renders_nothing():
@@ -331,14 +346,14 @@ def test_screen_separates_findings_from_the_line_above_them():
 
 def test_screen_keeps_the_gap_between_the_emoji_and_the_branch():
     # The gap is a terminal problem, so it has to survive rich's markdown
-    # rendering as well as the raw text. Diverged and shelf are the glyphs
-    # whose right-hand bearing used to swallow a single space.
+    # rendering as well as the raw text. Every glyph is a wide single
+    # codepoint, so one space is enough and lands in the same place.
     for status in (Status.DIVERGED, Status.SHELF):
         rep = _repo()
         rep.findings.append(Finding(branch="b", status=status))
         lines = _on_screen(render_repo(rep))
         finding = next(line for line in lines if status.MARKER in line)
-        assert f"{status.EMOJI}  b {status.MARKER}" in finding
+        assert f"{status.EMOJI} b {status.MARKER}" in finding
 
 
 def test_screen_shows_a_skip_reason_where_the_file_does():
@@ -384,7 +399,7 @@ def test_emit_leaves_utf8_output_untouched():
     # The entry point configures its streams as UTF-8, so emit writes text
     # unchanged rather than trying to encode it to the console's code page.
     stream, raw = _strict_stream("utf-8")
-    text = "⬆️ `b` [NOT PUSHED]\n"
+    text = "⏫ `b` [NOT PUSHED]\n"
     emit(text, stream)
     stream.flush()
     assert raw.getvalue() == text.encode()

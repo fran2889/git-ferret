@@ -25,7 +25,7 @@ from typing import TextIO
 from git_ferret.models import Finding, RepoReport
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
-WARNING_EMOJI = "⚠️"
+WARNING_EMOJI = "❗"
 
 
 def _line_for(finding: Finding) -> str:
@@ -40,13 +40,15 @@ def _line_for(finding: Finding) -> str:
     by shape rather than by which call sites remembered to pass one. An override
     is reserved for the one case where a status is not quite the verdict.
 
-    Two spaces separate the glyph from the branch, matching the stale warning.
-    A single space disappears into the right-hand bearing of some emoji glyphs,
-    so the text looks glued to the symbol in terminals that render those glyphs
-    narrowly.
+    One space separates the glyph from the branch, matching the stale warning.
+    Every glyph is a single-codepoint emoji with East Asian Width wide, so a
+    terminal advances it two cells and the space lands in the same place
+    everywhere. A text-presentation character promoted with U+FE0F breaks that:
+    some terminals advance it one cell while drawing it two cells wide, so the
+    glyph paints over the space after it.
     """
     emoji = finding.emoji or finding.status.EMOJI
-    parts = [f"{emoji}  `{finding.branch}` {finding.status.MARKER}"]
+    parts = [f"{emoji} `{finding.branch}` {finding.status.MARKER}"]
     if finding.detail:
         parts.append(finding.detail)
     return "- " + " ".join(parts)
@@ -144,7 +146,7 @@ def render_stale_warning(stale_count: int, total: int) -> str:
         return ""
     return _block(
         [
-            f"> {WARNING_EMOJI}  {stale_count} of {total} repositories "
+            f"> {WARNING_EMOJI} {stale_count} of {total} repositories "
             f"analysed from stale local state (no successful fetch this run)",
         ]
     )

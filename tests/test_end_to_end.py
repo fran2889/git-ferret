@@ -230,7 +230,7 @@ def test_merged_marks_the_deletion_candidate_in_the_marker(tmp_path: Path):
     res = runner.invoke(build_parser(), ["merged", str(root), "--no-fetch"])
     # The point of the command: which branch can go, readable from the marker
     # alone, without reading a line of detail.
-    assert "- 🗑️  `origin/already-done` [SAFE TO DELETE]" in res.stdout
+    assert "- 🪣 `origin/already-done` [SAFE TO DELETE]" in res.stdout
     assert "[OK]" not in res.stdout
 
 
