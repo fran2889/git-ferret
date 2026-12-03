@@ -329,6 +329,18 @@ def test_screen_separates_findings_from_the_line_above_them():
     assert "[OK]" in lines[3]
 
 
+def test_screen_keeps_the_gap_between_the_emoji_and_the_branch():
+    # The gap is a terminal problem, so it has to survive rich's markdown
+    # rendering as well as the raw text. Diverged and shelf are the glyphs
+    # whose right-hand bearing used to swallow a single space.
+    for status in (Status.DIVERGED, Status.SHELF):
+        rep = _repo()
+        rep.findings.append(Finding(branch="b", status=status))
+        lines = _on_screen(render_repo(rep))
+        finding = next(line for line in lines if status.MARKER in line)
+        assert f"{status.EMOJI}  b {status.MARKER}" in finding
+
+
 def test_screen_shows_a_skip_reason_where_the_file_does():
     rep = RepoReport(path=Path("/tmp/web"), base_ref=None, skipped_reason="no base branch")
     lines = _on_screen(render_repo(rep))
