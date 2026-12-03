@@ -4,9 +4,6 @@ ACTIONLINT ?= actionlint
 LYCHEE ?= lychee
 ZIZMOR ?= zizmor
 SOURCES := git_ferret tests scripts
-# Every optional-dependency group in pyproject.toml. Kept in one place so a new
-# group cannot be added to pyproject.toml and forgotten here.
-EXTRAS := audit,build,lint,test,type
 
 .PHONY: help install sync hooks format format-check lint lint-fix check-spdx typecheck test coverage build audit workflow-lint workflow-security doc-links check-repo smoke clean check check-full
 
@@ -15,8 +12,7 @@ help: ## Show this help
 	@echo
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
 
-install: ## Install the package and dev tools (editable, with pip)
-	$(PYTHON) -m pip install -e ".[$(EXTRAS)]"
+install: sync ## Install the package and dev tools with uv (alias for sync)
 
 sync: ## Install everything from uv.lock, failing if the lockfile is stale
 	uv sync --all-extras --locked
