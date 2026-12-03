@@ -1,14 +1,14 @@
 # Contributing to git-ferret
 
 Thanks for taking the time to improve the tool. This guide covers the local workflow, the checks,
-and what a pull request needs. If you are an AI agent, read [`AGENTS.md`](AGENTS.md) first: it is the
-agent-facing counterpart to this guide, and this file is authoritative if the two disagree.
+and what a pull request needs. If you are an AI agent, read [`AGENTS.md`](AGENTS.md) first: it is
+the agent-facing counterpart to this guide, and this file is authoritative if the two disagree.
 
 ## Development setup
 
-You need Python 3.14 or newer, git 2.38 or newer, GNU make, and
-[uv](https://docs.astral.sh/uv/) (recommended) or pip. On Windows, `make` is not installed by
-default; install it, or run the underlying `python -m ...` commands directly.
+You need git 2.38 or newer, GNU make, and [uv](https://docs.astral.sh/uv/). uv installs Python 3.14
+for you when it is missing. On Windows, `make` is not installed by default; install it, or run the
+underlying `python -m ...` commands through `uv run`.
 
 ```console
 $ git clone https://github.com/fran2889/git-ferret
@@ -18,18 +18,17 @@ $ make hooks
 $ uv run --no-sync make check
 ```
 
-`make install` is the pip route: it installs every optional-dependency group at once. `make sync`
-is the uv route. The lockfile is committed, and CI installs with `uv sync --locked`, so a dependency
-change has to update `uv.lock` in the same pull request. Dependabot uses the `uv` ecosystem for that
-reason.
+`make sync` installs every optional-dependency group from the lockfile. The lockfile is committed,
+and CI installs with `uv sync --locked`, so a dependency change has to update `uv.lock` in the same
+pull request. Dependabot uses the `uv` ecosystem for that reason.
 
 `make hooks` points this repository's `core.hooksPath` at the checked-in `.githooks/` directory,
 and the hooks chain to any global hooks you already have, so nothing is hidden. `make check` must
 pass before you open a pull request.
 
 The `uv run --no-sync` prefix uses the environment that `uv sync` just built, without resolving it
-again or requiring activation. If you would rather activate it, `source .venv/bin/activate`
-(`.venv\Scripts\activate` on Windows) and then plain `make check` works.
+again or requiring activation. Run every Python-backed Make target through it; do not activate
+`.venv`.
 
 If the environment breaks, rebuild it. Every script in `.venv/bin` records the absolute path of the
 interpreter that created it, so uninstalling or upgrading that Python makes all of them fail:
@@ -48,14 +47,14 @@ $ uv sync --all-extras --locked
 - `make check-full`: the full local check before a PR: `make check`, the workflow and link checks,
   coverage, the build, the wheel smoke test, and the dependency audit.
 
-Every Python target runs `python -m ...`, so `PYTHON` selects the interpreter. When the environment
-is not active:
+Every Python target runs `python -m ...`, so `PYTHON` selects the interpreter. Run targets through
+uv so they use the locked environment:
 
 ```console
-$ make check PYTHON=.venv/bin/python
+$ uv run --no-sync make check
 ```
 
-`uv run --no-sync make check` does the same thing from the locked environment without activating it.
+CI sets `PYTHON=python` because its interpreter is already prepared by the workflow.
 
 ## Git hooks
 
