@@ -1,36 +1,42 @@
 # AGENTS.md
 
-Instructions for AI agents working in this repository. Read this before changing code.
-`CONTRIBUTING.md` is the human-facing source for the same rules; if the two disagree, follow
+Instructions for AI agents working in this repository. Read this before changing code. Human
+contributor guidance lives in [CONTRIBUTING.md](./CONTRIBUTING.md); if the two disagree, follow
 `CONTRIBUTING.md` and fix this file.
 
-## What this project is
-
-git-ferret is a read-only reporting tool for auditing many local git repositories at once. It finds
-branches that are merged, unpushed, diverged, or safe to delete, and it never deletes anything
+**git-ferret** is a read-only reporting tool for auditing many local git repositories at once. It
+finds branches that are merged, unpushed, diverged, or safe to delete, and it never deletes anything
 itself. The only write path is an explicit `local --update`, which fast-forwards clean worktrees.
 
 Stack: Python 3.14, typer and rich for the CLI, pytest for tests, ruff for formatting and linting,
-pyright in strict mode for types, and uv for the locked environment. There is no Node.js toolchain
-and there must not be one.
+pyright in strict mode for types, and uv for the locked environment. uv installs Python 3.14 when it
+is missing. There is no Node.js toolchain and there must not be one.
 
 ## Commands
 
-Run these from the repository root. When `.venv` exists but is not active, plain `make` uses the
-system interpreter and will not find ruff or pyright; run `uv run --no-sync make <target>` or pass
-`PYTHON=.venv/bin/python`.
+Run these from the repository root.
 
-| Command | What it does |
-|---|---|
-| `uv sync --all-extras --locked` | Install the project and every dev extra from `uv.lock` |
-| `make install` | The pip equivalent, installing all extras |
-| `make hooks` | Set this repository's `core.hooksPath` to `.githooks` |
-| `make help` | List every target |
-| `make check` | The fast local check |
-| `make check-repo` | The workflow and link checks alone |
-| `make check-full` | The full local check before a PR |
+- Set up a checkout: `uv sync --all-extras --locked`
+- Run the CLI from the checkout: `uv run --no-sync git-ferret ...`
+- Run a Make target: `uv run --no-sync make <target>`
+- Fast local check: `uv run --no-sync make check`
+- Workflow and link checks alone: `uv run --no-sync make check-repo`
+- Full local check before a PR: `uv run --no-sync make check-full`
+- Install hooks: `make hooks`
+- List targets: `make help`
+- Try the released build: `uvx --from git+https://github.com/fran2889/git-ferret git-ferret ...`
+- Install the released build: `uv tool install git+https://github.com/fran2889/git-ferret`
 
 Every target and its exact definition lives in the `Makefile`. Read it rather than trusting a copy.
+
+### Interpreter and environment
+
+`uv sync` builds `.venv`; `uv run --no-sync` uses it without resolving the lockfile again. Do not
+activate the environment or pass `PYTHON`; plain `make` falls back to the system interpreter and
+will not find ruff or pyright.
+
+`uvx` and `uv tool install` resolve the GitHub repository, not the checkout. Use `uv run` to test
+local edits, and `uvx` only to reproduce the released command.
 
 `make check` runs the fast checks while you iterate. `make check-full` is the full local check to
 run before opening or updating a pull request; it adds coverage, the build, the wheel smoke test,
@@ -46,22 +52,46 @@ staged Python files.
 
 - Read-only by default. `local --update` is the only write path, and only for a clean worktree
   behind its upstream. Do not add another write.
-- Tests use real git repositories, never a mocked git. Fixtures are built with `tests.helpers`.
+- Python 3.14 or newer, and git 2.38 or newer because the merge test uses `merge-tree --write-tree`.
+- Existing README promises must keep holding: read-only behaviour, exit codes, and markdown output.
+- No product feature should arrive without tests. No new dependency without a reason.
+- Preserve unrelated working-tree changes in any file you edit.
+
+### Git boundary
+
+- In `git_ferret/`, every git invocation goes through `git_ferret/gitcmd.py`. It is the only module
+  that starts a process; keep it that way so the rest of the package stays testable.
+- Tests use real git repositories, never a mocked git. Fixtures are built with `tests.helpers`,
+  which goes through the same `gitcmd` seam.
+- Decode subprocess output as UTF-8 and build paths with `pathlib`, so the nightly macOS and Windows
+  runs stay honest.
+
+### Report output
+
 - The report is markdown with no ANSI escapes and no tables in the file. Terminal styling happens
   only in `report.emit` when stdout is a TTY.
 - Emoji are decorative. The bracketed marker (`[NOT PUSHED]`, `[SAFE TO DELETE]`) carries the
   meaning on its own. Never move information into the emoji.
+
+### Exit codes
+
 - Findings never change the exit code. `0` means the run completed; `1` is a usage error; `2` is a
   run that could not start or finish, for example because `git` cannot be executed or a config file
   cannot be read. Do not turn a finding into a failing exit code.
-- Python 3.14 or newer, and git 2.38 or newer because the merge test uses
-  `merge-tree --write-tree`.
-- Existing README promises must keep holding: read-only behaviour, exit codes, and markdown output.
-- No product feature should arrive without tests. No new dependency without a reason.
+
+## Superpowers plans
+
+Plans live in [`docs/superpowers/plans/`](docs/superpowers/plans/) and track work with `- [ ]`
+checkboxes. Tick a step only when it is complete: verification steps once they pass, and artifact
+steps once the file, commit, branch, or tag exists. Do not leave finished work unchecked or batch
+the updates at the end.
+
+Design notes live in [`docs/superpowers/specs/`](docs/superpowers/specs/). They record decisions at
+the time; do not rewrite them to match later code.
 
 ## Conventions
 
-- Every file under `git_ferret/`, `tests/`, and `scripts/` starts with:
+- Every Python file under `git_ferret/`, `tests/`, and `scripts/` starts with:
   ```python
   # SPDX-FileCopyrightText: 2026 Fran
   # SPDX-License-Identifier: GPL-3.0-only
@@ -78,8 +108,18 @@ staged Python files.
   `refactor`, `revert`, `style`, `test`. Merge, revert, fixup, and squash commits pass through.
 - Do not add `Generated by` or `Co-Authored-By` footers to commits.
 - Update `README.md` when behaviour is user-facing. Do not restate the Makefile targets or
-  `pyproject.toml` configuration in the README's prose; point at them. The command table above is
+  `pyproject.toml` configuration in the README's prose; point at them. The command list above is
   orientation, and the `Makefile` stays authoritative.
+
+### Code ordering
+
+- Imports are the enforced part: ruff sorts them (`I`) and `E402` keeps them above module code. In
+  `git_ferret/`, a function-level import is reserved for a deliberate lazy import or an import
+  cycle; the lazy `rich` imports in `report.emit` are the reference.
+- Within a class, put fields before methods and dunder methods before other methods. ruff has no
+  member-ordering rule, so this is review guidance, not a gate.
+- Do not alphabetize declarations or reorder untouched code. Keep a private helper next to its first
+  caller rather than imposing a caller-before-callee order.
 
 ## Testing
 
@@ -104,8 +144,8 @@ staged Python files.
 Shared with human contributors: [CONTRIBUTING.md](./CONTRIBUTING.md#issue-and-pr-bodies). The issue
 and pull request templates in [`.github/`](.github/) add the per-template shape. Bug reports use an
 issue form, which only renders on the web: `gh issue create --template` cannot read it, so write a
-body matching the form's fields and pass it with `--body-file`. The enhancement and PR templates
-are Markdown; `gh` can start from one with `--template`, but that flag cannot combine with
+body matching the form's fields and pass it with `--body-file`. The enhancement and PR templates are
+Markdown; `gh` can start from one with `--template`, but that flag cannot combine with
 `--body-file`, so write a filled copy to a file and pass `--body-file`.
 
 - Do not cite a plan, review, scratch note, or committed design spec as context; restate the
@@ -121,7 +161,7 @@ are Markdown; `gh` can start from one with `--template`, but that flag cannot co
   `dependency-review` and `CodeQL` are required separately. Its `needs` list is the authoritative
   set of required jobs. The test job runs on Linux; the nightly workflow repeats it on macOS and
   Windows and checks external documentation links, and it is not part of the gate. Run
-  `make check-full` locally.
+  `uv run --no-sync make check-full` locally.
 - Issue titles: imperative, descriptive, no trailing period. Issue templates apply `bug` and
   `enhancement`; add other labels deliberately, and never apply Dependabot's automation labels by
   hand.
@@ -136,15 +176,16 @@ are Markdown; `gh` can start from one with `--template`, but that flag cannot co
 
 ## Where to look
 
+Read these instead of a copy in this file:
+
 - `Makefile`: every local command and what each gate includes.
 - `pyproject.toml`: dependencies, extras, ruff, pyright, pytest, and the coverage floor.
-- `git_ferret/`: the package. `cli.py` is the entry point, `gitcmd.py` is the only module that
-  shells out to git, `report.py` renders the markdown, and `analysis/` holds the verdicts.
+- `git_ferret/`: the package. `cli.py` is the entry point, `config.py` reads user configuration,
+  `gitcmd.py` is the only module that shells out to git, `report.py` renders the markdown, and
+  `analysis/` holds the verdicts.
 - `tests/`: the suite plus `tests/helpers.py`, the real-repository fixture builders.
 - `scripts/`: `check_commit_msg.py` and `check_spdx.py`.
 - `.githooks/`: `commit-msg`, `pre-commit`, and `pre-push`, which chain to any global hooks.
 - `.github/`: workflows, the composite setup action, the actionlint and zizmor configs, issue and
   pull request templates, and Dependabot configuration.
 - `docs/releasing.md`: the release flow, the tag check, and the failed-build recovery procedure.
-- `docs/superpowers/specs/`: design notes. They record decisions at the time; do not rewrite them
-  to match later code.
