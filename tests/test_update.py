@@ -202,6 +202,26 @@ def test_a_missing_branch_is_not_recreated(tmp_path: Path):
     assert run(repo, "branch", "--list", "gone").stdout.strip() == ""
 
 
+def test_move_ref_does_not_follow_a_ref_that_became_symbolic(tmp_path: Path):
+    # `_fast_forward_ref` refuses a symbolic ref, but it can become symbolic
+    # between that check and the write. The write itself must not dereference.
+    repo = make_repo(tmp_path / "repo")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    old = _head(repo)
+    run(repo, "symbolic-ref", "refs/heads/alias", "refs/heads/main")
+    run(repo, "checkout", "-b", "other")
+    (repo / "f.txt").write_text("a\nother\n")
+    commit(repo, "other work")
+    new = _head(repo)
+    run(repo, "checkout", "main")
+
+    assert _move_ref(repo, "alias", new, old) is True
+    assert run(repo, "rev-parse", "main").stdout.strip() == old
+    assert run(repo, "rev-parse", "refs/heads/alias").stdout.strip() == new
+    assert run_git(repo, "symbolic-ref", "--quiet", "refs/heads/alias").returncode == 1
+
+
 def test_a_symbolic_branch_is_not_dereferenced_to_move_main(tmp_path: Path):
     clone = _symbolic_alias_to_main_clone(tmp_path)
     main_before = run(clone, "rev-parse", "main").stdout.strip()

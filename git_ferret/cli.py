@@ -503,7 +503,9 @@ def _fast_forward_ref(repo: Path, branch: str, upstream: str) -> bool:
     # move its target (a checked-out `main`, or a remote-tracking ref) rather
     # than the branch itself. Refuse anything symbolic, and fail closed when
     # the check cannot prove the ref is direct: `symbolic-ref --quiet` exits 0
-    # for a symbolic ref and 1 for a direct one.
+    # for a symbolic ref and 1 for a direct one. `_move_ref` passes
+    # `--no-deref` so the write itself cannot follow a ref that turns symbolic
+    # between this check and the compare-and-swap.
     symbolic = run_git(repo, "symbolic-ref", "--quiet", f"refs/heads/{branch}")
     if symbolic.returncode != 1:
         return False
@@ -520,10 +522,15 @@ def _fast_forward_ref(repo: Path, branch: str, upstream: str) -> bool:
 def _move_ref(repo: Path, branch: str, new: str, old: str) -> bool:
     """Compare-and-swap refs/heads/<branch> from *old* to *new*.
 
-    The expected-old value is mandatory: without it ``update-ref`` would
-    silently overwrite a branch that moved or was recreated after it was read.
+    ``--no-deref`` keeps the write on the named ref even if it has become
+    symbolic since the caller checked it; without it, ``update-ref`` would
+    follow the symref and move its target instead. If the ref did become
+    symbolic, the expected-old OID cannot match the symref's target string, so
+    the write is refused. The expected-old value is mandatory: without it
+    ``update-ref`` would silently overwrite a branch that moved or was
+    recreated after it was read.
     """
-    proc = run_git(repo, "update-ref", f"refs/heads/{branch}", new, old)
+    proc = run_git(repo, "update-ref", "--no-deref", f"refs/heads/{branch}", new, old)
     return proc.returncode == 0
 
 
