@@ -157,11 +157,11 @@ $ git-ferret local ~/src
 ## api-server
 fetched 2026-10-16 09:41:02 · base: origin/main
 
-- ⬆️  `feat/new-auth` [NOT PUSHED] 1 commits ahead · last commit 4 months ago
-- ✓  `feature/done` [OK] last commit 2 weeks ago
-- 🔌  `api-server` [UNREACHABLE] fetch failed for origin
-- 📦  `api-server` [STASH] stash@{0}: On main: refactor storage layer
-- 🗄️  `main` [SHELF] IntelliJ shelf "refactor-storage", modified 2026-10-14 18:30, contents not inspected
+- ⏫ `feat/new-auth` [NOT PUSHED] 1 commits ahead · last commit 4 months ago
+- 🟢 `feature/done` [OK] last commit 2 weeks ago
+- 🔌 `api-server` [UNREACHABLE] fetch failed for origin
+- 📦 `api-server` [STASH] stash@{0}: On main: refactor storage layer
+- 📚 `main` [SHELF] IntelliJ shelf "refactor-storage", modified 2026-10-14 18:30, contents not inspected
 ```
 
 IntelliJ shelves are listed with their name and modification time, and the finding says the
@@ -222,8 +222,8 @@ $ git-ferret merged ~/src
 ## web-app
 fetched 2026-10-16 09:41:05 · base: origin/main
 
-- 🔀  `origin/feat/new-auth` [NOT MERGED] not merged
-- 🗑️  `origin/fix/typo` [SAFE TO DELETE] merged into origin/main, no unpushed local changes
+- 🚧 `origin/feat/new-auth` [NOT MERGED] not merged
+- 🪣 `origin/fix/typo` [SAFE TO DELETE] merged into origin/main, no unpushed local changes
 ```
 
 `[SAFE TO DELETE]` is the answer this command exists to give, in the marker rather than in a line
