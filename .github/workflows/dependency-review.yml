@@ -11,8 +11,10 @@ jobs:
     dependency-review:
         runs-on: ubuntu-latest
         timeout-minutes: 10
+        # No checkout: the refs come from the event payload and the diff from the API.
         steps:
-            # This package runs git over the user's repositories; do not ignore moderate findings.
             - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
               with:
+                  # git-ferret shells out to git in the user's repositories, so a
+                  # moderate dependency finding is not cosmetic.
                   fail-on-severity: moderate
