@@ -39,7 +39,6 @@ from git_ferret.models import RepoReport
 from git_ferret.report import (
     display_path,
     emit,
-    render_header,
     render_repo,
     render_stale_warning,
 )
@@ -149,11 +148,8 @@ def local(
 
     repos = discover_repos(root)
     stale = analysed = 0
-    # The title is all that can be said before the first fetch: repositories
-    # are fetched as their analysis starts, so partial results appear as soon
-    # as the first repository is ready. The stale count is a footer.
-    emit(render_header())
-
+    # Repositories are fetched as their analysis starts, so each section can be
+    # printed as soon as it is ready and the stale count can wait for the footer.
     for repo in repos:
         fetch = _fetch_report(repo, no_fetch)
         base_ref = resolve_base_ref(repo)
@@ -303,8 +299,6 @@ def _run(
     stale = analysed = 0
     # Fetch each repository as its turn comes (see `local`): results stream as
     # each one is ready rather than waiting for every fetch to finish.
-    emit(render_header())
-
     for repo in repos:
         fetch = _fetch_report(repo, no_fetch)
         # Base ref resolved AFTER the fetch above. Resolving first would judge a

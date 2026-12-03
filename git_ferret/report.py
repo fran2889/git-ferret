@@ -39,9 +39,14 @@ def _line_for(finding: Finding) -> str:
     An emoji left blank falls back to the status's own glyph, so a list reads
     by shape rather than by which call sites remembered to pass one. An override
     is reserved for the one case where a status is not quite the verdict.
+
+    Two spaces separate the glyph from the branch, matching the stale warning.
+    A single space disappears into the right-hand bearing of some emoji glyphs,
+    so the text looks glued to the symbol in terminals that render those glyphs
+    narrowly.
     """
     emoji = finding.emoji or finding.status.EMOJI
-    parts = [f"{emoji} `{finding.branch}` {finding.status.MARKER}"]
+    parts = [f"{emoji}  `{finding.branch}` {finding.status.MARKER}"]
     if finding.detail:
         parts.append(finding.detail)
     return "- " + " ".join(parts)
@@ -122,11 +127,6 @@ def render_repo(report: RepoReport, root: Path | None = None) -> str:
     return _block(lines)
 
 
-def render_header() -> str:
-    """The document title, as a block separated from the first repository."""
-    return _block(["# git-ferret"])
-
-
 def render_stale_warning(stale_count: int, total: int) -> str:
     """The stale-state warning, printed once after the report.
 
@@ -156,11 +156,13 @@ def render_report(reports: list[RepoReport], stale_count: int, root: Path | None
     Same lines as streaming them one at a time, so the two cannot drift; only
     the trailing blank line is dropped, because a document ends with one
     newline rather than with a separator.
+
+    There is no document title. The report is read as a list of repositories,
+    and a heading that only repeats the command's own name pushes the first
+    repository down without saying anything about it.
     """
     body = "".join(render_repo(report, root) for report in reports)
-    return (
-        render_header() + body + render_stale_warning(stale_count, len(reports))
-    ).rstrip() + "\n"
+    return (body + render_stale_warning(stale_count, len(reports))).rstrip() + "\n"
 
 
 def _split_heading(text: str) -> tuple[str, str]:

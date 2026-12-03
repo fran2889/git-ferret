@@ -176,7 +176,7 @@ def test_local_end_to_end_emits_valid_markdown(tmp_path: Path):
     root = _tree(tmp_path)
     res = runner.invoke(build_parser(), ["local", str(root), "--no-fetch"])
     assert res.exit_code == 0, res.output
-    assert res.stdout.startswith("# git-ferret")
+    assert res.stdout.startswith("## ")
     assert "\x1b[" not in res.stdout
 
 
@@ -230,7 +230,7 @@ def test_merged_marks_the_deletion_candidate_in_the_marker(tmp_path: Path):
     res = runner.invoke(build_parser(), ["merged", str(root), "--no-fetch"])
     # The point of the command: which branch can go, readable from the marker
     # alone, without reading a line of detail.
-    assert "- 🗑️ `origin/already-done` [SAFE TO DELETE]" in res.stdout
+    assert "- 🗑️  `origin/already-done` [SAFE TO DELETE]" in res.stdout
     assert "[OK]" not in res.stdout
 
 
@@ -344,18 +344,18 @@ def test_each_repository_is_fetched_just_before_its_section(
     ]
 
 
-def test_quiet_prints_only_the_header_when_every_repository_is_clean(tmp_path: Path):
+def test_quiet_prints_nothing_when_every_repository_is_clean(tmp_path: Path):
     clone = _clean_clone(tmp_path, tmp_path / "clean")
     res = runner.invoke(build_parser(), ["local", str(clone), "--quiet"])
     assert res.exit_code == 0, res.output
-    assert res.stdout == "# git-ferret\n\n"
+    assert res.stdout == ""
 
 
 def test_short_quiet_flag_is_accepted(tmp_path: Path):
     clone = _clean_clone(tmp_path, tmp_path / "clean")
     res = runner.invoke(build_parser(), ["local", str(clone), "-q"])
     assert res.exit_code == 0, res.output
-    assert res.stdout == "# git-ferret\n\n"
+    assert res.stdout == ""
 
 
 def test_quiet_still_prints_a_repository_with_findings(tmp_path: Path):
@@ -381,7 +381,7 @@ def test_quiet_keeps_the_stale_warning_while_hiding_the_section(tmp_path: Path):
     clone = _clean_clone(tmp_path, tmp_path / "clean")
     res = runner.invoke(build_parser(), ["local", str(clone), "--quiet", "--no-fetch"])
     assert res.exit_code == 0, res.output
-    assert res.stdout.startswith("# git-ferret")
+    assert "git-ferret" not in res.stdout
     assert "## " not in res.stdout
     assert "1 of 1 repositories" in res.stdout
 
@@ -427,7 +427,7 @@ def test_remote_quiet_hides_a_repository_with_no_matching_branches(tmp_path: Pat
     clone = _clean_clone(tmp_path, tmp_path / "clean")
     res = runner.invoke(build_parser(), ["remote", str(clone), "--quiet"])
     assert res.exit_code == 0, res.output
-    assert res.stdout == "# git-ferret\n\n"
+    assert res.stdout == ""
 
 
 def test_remote_quiet_keeps_a_repository_with_matching_branches(tmp_path: Path):
@@ -442,7 +442,7 @@ def test_merged_quiet_hides_a_repository_with_nothing_merged(tmp_path: Path):
     clone = _clean_clone(tmp_path, tmp_path / "clean")
     res = runner.invoke(build_parser(), ["merged", str(clone), "--quiet"])
     assert res.exit_code == 0, res.output
-    assert res.stdout == "# git-ferret\n\n"
+    assert res.stdout == ""
 
 
 def test_merged_quiet_keeps_a_repository_with_a_verdict(tmp_path: Path):
@@ -457,21 +457,21 @@ def test_merged_quiet_hides_a_repository_with_only_unmerged_branches(tmp_path: P
     clone = _clone_with_unmerged_branch(tmp_path, tmp_path / "clean")
     res = runner.invoke(build_parser(), ["merged", str(clone), "--quiet"])
     assert res.exit_code == 0, res.output
-    assert res.stdout == "# git-ferret\n\n"
+    assert res.stdout == ""
 
 
 def test_merged_quiet_hides_conflicting_branches(tmp_path: Path):
     clone = _clone_with_conflicting_branch(tmp_path, tmp_path / "clean")
     res = runner.invoke(build_parser(), ["merged", str(clone), "--quiet"])
     assert res.exit_code == 0, res.output
-    assert res.stdout == "# git-ferret\n\n"
+    assert res.stdout == ""
 
 
 def test_merged_quiet_hides_unknown_branches(tmp_path: Path):
     clone = _clone_with_unknown_branch(tmp_path, tmp_path / "clean")
     res = runner.invoke(build_parser(), ["merged", str(clone), "--quiet"])
     assert res.exit_code == 0, res.output
-    assert res.stdout == "# git-ferret\n\n"
+    assert res.stdout == ""
 
 
 def test_merged_quiet_keeps_merged_but_unsafe_branches(tmp_path: Path):
