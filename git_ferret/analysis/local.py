@@ -84,7 +84,7 @@ def worktree_status(worktree: Path) -> tuple[bool, str]:
     called a worktree clean while untracked files sat in it would be wrong.
 
     A status that cannot be read is reported as **dirty**, not clean. This value
-    gates the tool's only write, and a safety gate must fail closed, so reporting
+    gates the worktree write, and a safety gate must fail closed, so reporting
     an unreadable worktree as clean would let a fast-forward proceed on a
     worktree whose state is unknown.
     """

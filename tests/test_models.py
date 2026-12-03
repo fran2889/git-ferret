@@ -76,7 +76,7 @@ def test_no_two_statuses_share_an_emoji():
 
 def test_marker_and_emoji_are_separate_concerns():
     # The marker carries the meaning; the emoji is decoration and may be lost.
-    assert Status.OK.MARKER == "[OK]" and Status.OK.EMOJI == "✓"
+    assert Status.OK.MARKER == "[OK]" and Status.OK.EMOJI == "🟢"
 
 
 def test_repo_report_is_stale_only_when_nothing_was_refreshed():

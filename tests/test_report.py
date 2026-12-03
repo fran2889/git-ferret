@@ -171,9 +171,9 @@ def test_safe_to_delete_reason_is_shown():
     assert "- 🗑️  `origin/done` [SAFE TO DELETE] safe to delete: merged into origin/main\n" in out
 
 
-def test_empty_report_list_renders_nothing_but_a_newline():
+def test_empty_report_list_renders_nothing():
     out = render_report([], stale_count=0)
-    assert out == "\n"
+    assert out == ""
 
 
 def test_fetch_failure_is_flagged():
@@ -327,6 +327,18 @@ def test_screen_separates_findings_from_the_line_above_them():
     lines = _on_screen(render_repo(rep))
     assert lines[2] == ""
     assert "[OK]" in lines[3]
+
+
+def test_screen_keeps_the_gap_between_the_emoji_and_the_branch():
+    # The gap is a terminal problem, so it has to survive rich's markdown
+    # rendering as well as the raw text. Diverged and shelf are the glyphs
+    # whose right-hand bearing used to swallow a single space.
+    for status in (Status.DIVERGED, Status.SHELF):
+        rep = _repo()
+        rep.findings.append(Finding(branch="b", status=status))
+        lines = _on_screen(render_repo(rep))
+        finding = next(line for line in lines if status.MARKER in line)
+        assert f"{status.EMOJI}  b {status.MARKER}" in finding
 
 
 def test_screen_shows_a_skip_reason_where_the_file_does():

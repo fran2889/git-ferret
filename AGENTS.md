@@ -6,7 +6,9 @@ contributor guidance lives in [CONTRIBUTING.md](./CONTRIBUTING.md); if the two d
 
 **git-ferret** is a read-only reporting tool for auditing many local git repositories at once. It
 finds branches that are merged, unpushed, diverged, or safe to delete, and it never deletes anything
-itself. The only write path is an explicit `local --update`, which fast-forwards clean worktrees.
+itself. The only write path is an explicit `local --update`, which fast-forwards a clean worktree or
+a clean unchecked-out branch behind its upstream; the unchecked-out path is skipped while a rebase,
+am, or bisect is in progress in the repository.
 
 Stack: Python 3.14, typer and rich for the CLI, pytest for tests, ruff for formatting and linting,
 pyright in strict mode for types, and uv for the locked environment. uv installs Python 3.14 when it
@@ -50,8 +52,9 @@ staged Python files.
 
 ## Hard constraints
 
-- Read-only by default. `local --update` is the only write path, and only for a clean worktree
-  behind its upstream. Do not add another write.
+- Read-only by default. `local --update` is the only write path, and only for a clean worktree or
+  a clean unchecked-out branch behind its upstream. The unchecked-out path is skipped while a
+  rebase, am, or bisect is in progress in the repository. Do not add another write.
 - Python 3.14 or newer, and git 2.38 or newer because the merge test uses `merge-tree --write-tree`.
 - Existing README promises must keep holding: read-only behaviour, exit codes, and markdown output.
 - No product feature should arrive without tests. No new dependency without a reason.
