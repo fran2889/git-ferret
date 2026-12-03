@@ -171,9 +171,9 @@ def test_safe_to_delete_reason_is_shown():
     assert "- 🗑️  `origin/done` [SAFE TO DELETE] safe to delete: merged into origin/main\n" in out
 
 
-def test_empty_report_list_renders_nothing_but_a_newline():
+def test_empty_report_list_renders_nothing():
     out = render_report([], stale_count=0)
-    assert out == "\n"
+    assert out == ""
 
 
 def test_fetch_failure_is_flagged():

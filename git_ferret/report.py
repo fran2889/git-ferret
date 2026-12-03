@@ -160,9 +160,15 @@ def render_report(reports: list[RepoReport], stale_count: int, root: Path | None
     There is no document title. The report is read as a list of repositories,
     and a heading that only repeats the command's own name pushes the first
     repository down without saying anything about it.
+
+    An empty report is the empty string, not a lone newline, so a caller that
+    writes the result prints exactly what the streamed path prints: nothing.
     """
     body = "".join(render_repo(report, root) for report in reports)
-    return (body + render_stale_warning(stale_count, len(reports))).rstrip() + "\n"
+    document = body + render_stale_warning(stale_count, len(reports))
+    if not document:
+        return ""
+    return document.rstrip() + "\n"
 
 
 def _split_heading(text: str) -> tuple[str, str]:
