@@ -330,7 +330,7 @@ sitting in a local branch of the same name, so a branch that fails it is reporte
 `[UNSAFE TO DELETE]` rather than quietly dropped or, worse, marked `[OK]`:
 
 ```markdown
-- 🚫 `origin/fix/typo` [UNSAFE TO DELETE] merged into origin/main, but local 'fix/typo' has unpushed changes
+- 🚫  `origin/fix/typo` [UNSAFE TO DELETE] merged into origin/main, but local 'fix/typo' has unpushed changes
 ```
 
 `local` reports the same branch as `[NOT PUSHED]`, so the problem is visible from both directions.
