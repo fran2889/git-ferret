@@ -1,5 +1,8 @@
 .DEFAULT_GOAL := help
 PYTHON ?= python3
+# uv resolves a bare --python name itself and may pick its own managed Python,
+# so resolve the path and keep the smoke on the build interpreter.
+PYTHON_EXE = $(shell $(PYTHON) -c 'import sys; print(sys.executable)')
 ACTIONLINT ?= actionlint
 LYCHEE ?= lychee
 ZIZMOR ?= zizmor
@@ -40,7 +43,7 @@ check-spdx: ## Check that every Python source file names its licence
 	$(PYTHON) scripts/check_spdx.py $(SOURCES)
 
 typecheck: ## Type check with pyright (strict)
-	$(PYTHON) -m pyright --pythonpath "$$($(PYTHON) -c 'import sys; print(sys.executable)')"
+	$(PYTHON) -m pyright --pythonpath "$(PYTHON_EXE)"
 
 test: ## Run the test suite
 	$(PYTHON) -m pytest
@@ -77,14 +80,14 @@ doc-links: ## Check documentation links with lychee
 
 check-repo: workflow-lint workflow-security doc-links ## Run the workflow and link checks
 
-smoke: build ## Install the built wheel in a throwaway environment
-	uv venv --clear .wheel-smoke
-	uv pip install --python .wheel-smoke/bin/python dist/*.whl
-	.wheel-smoke/bin/git-ferret --version
-	.wheel-smoke/bin/git-ferret --help
+# --no-project stops uv from syncing this checkout, so the smoke installs and
+# runs only the built wheel and its declared dependencies.
+smoke: build ## Run the built wheel's console script in a fresh environment
+	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --version
+	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --help
 
 clean: ## Remove build artifacts and caches
-	rm -rf build dist .wheel-smoke .pytest_cache .ruff_cache htmlcov .coverage coverage.xml
+	rm -rf build dist .pytest_cache .ruff_cache htmlcov .coverage coverage.xml
 
 check: format-check lint check-spdx typecheck test ## Run the fast local checks
 

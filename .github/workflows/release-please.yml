@@ -59,13 +59,9 @@ jobs:
               with:
                   extras: build
 
-            - name: Build artifacts
+            - name: Build and check artifacts
               if: ${{ steps.release.outputs.release_created }}
-              run: python -m build
-
-            - name: Check artifacts
-              if: ${{ steps.release.outputs.release_created }}
-              run: python -m twine check dist/*
+              run: make build PYTHON=python
 
             - name: Upload to release
               if: ${{ steps.release.outputs.release_created }}
