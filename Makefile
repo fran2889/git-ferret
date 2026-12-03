@@ -1,8 +1,7 @@
 .DEFAULT_GOAL := help
 PYTHON ?= python3
-# The interpreter as a path. uv resolves a bare --python name itself and can
-# pick its own managed Python instead of the one on PATH, which would run the
-# wheel on an interpreter other than the one that built it.
+# uv resolves a bare --python name itself and may pick its own managed Python,
+# so resolve the path and keep the smoke on the build interpreter.
 PYTHON_EXE = $(shell $(PYTHON) -c 'import sys; print(sys.executable)')
 ACTIONLINT ?= actionlint
 LYCHEE ?= lychee
