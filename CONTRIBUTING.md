@@ -1,57 +1,92 @@
 # Contributing to git-ferret
 
-Thanks for taking the time to improve the tool. This guide covers the local workflow, the checks,
-and what a pull request needs. If you are an AI agent, read [`AGENTS.md`](AGENTS.md) first: it is
-the agent-facing counterpart to this guide, and this file is authoritative if the two disagree.
+Thank you for your interest in contributing to git-ferret! This document provides guidelines for
+human contributors to ensure a smooth development process.
 
-## Development setup
+## Development Setup
 
 You need git 2.38 or newer, GNU make, and [uv](https://docs.astral.sh/uv/). uv installs Python 3.14
-for you when it is missing. On Windows, `make` is not installed by default; install it, or run the
-underlying `python -m ...` commands through `uv run`.
+for you when it is missing.
 
-```console
-$ git clone https://github.com/fran2889/git-ferret
-$ cd git-ferret
-$ uv sync --all-extras --locked
-$ make hooks
-$ uv run --no-sync make check
-```
+1.  **Clone the repository:**
 
-`make sync` installs every optional-dependency group from the lockfile. The lockfile is committed,
-and CI installs with `uv sync --locked`, so a dependency change has to update `uv.lock` in the same
-pull request. Dependabot uses the `uv` ecosystem for that reason.
+    ```bash
+    git clone https://github.com/fran2889/git-ferret.git
+    cd git-ferret
+    ```
 
-`make hooks` points this repository's `core.hooksPath` at the checked-in `.githooks/` directory,
-and the hooks chain to any global hooks you already have, so nothing is hidden. `make check` must
-pass before you open a pull request.
+2.  **Install dependencies:**
+
+    ```bash
+    uv sync --all-extras --locked
+    make hooks
+    ```
+
+    The lockfile is committed, and CI installs with `uv sync --locked`, so a dependency change has
+    to update `uv.lock` in the same pull request. Dependabot uses the `uv` ecosystem for that
+    reason.
+
+    `make hooks` points this repository's `core.hooksPath` at the checked-in `.githooks/` directory,
+    and the hooks chain to any global hooks you already have, so nothing is hidden.
+
+    On Windows, `make` is not installed by default; install it, or run the underlying
+    `python -m ...` commands through `uv run`.
+
+3.  **Run the tests:**
+
+    ```bash
+    uv run --no-sync make test      # the pytest suite
+    uv run --no-sync make coverage  # same tests with a coverage report
+    ```
+
+4.  **Lint and format:**
+
+    The project uses ruff for formatting and linting, and pyright in strict mode for types. Run the
+    read-only checks first:
+
+    ```bash
+    uv run --no-sync make format-check
+    uv run --no-sync make lint
+    uv run --no-sync make check-spdx
+    uv run --no-sync make typecheck
+    ```
+
+    Apply fixes with:
+
+    ```bash
+    uv run --no-sync make format
+    uv run --no-sync make lint-fix
+    ```
+
+    Code ordering follows the [code ordering rules](./AGENTS.md#code-ordering); ruff enforces import
+    order, and the rest is reviewed by hand.
 
 The `uv run --no-sync` prefix uses the environment that `uv sync` just built, without resolving it
 again or requiring activation. Run every Python-backed Make target through it; do not activate
-`.venv`.
+`.venv`. `make check` must pass before you open a pull request.
 
 If the environment breaks, rebuild it. Every script in `.venv/bin` records the absolute path of the
 interpreter that created it, so uninstalling or upgrading that Python makes all of them fail:
 
-```console
-$ rm -rf .venv
-$ uv sync --all-extras --locked
+```bash
+rm -rf .venv
+uv sync --all-extras --locked
 ```
 
 ## Make targets
 
 `make help` lists every target, and the `Makefile` is authoritative. The gates are:
 
-- `make check`: the fast local checks: format check, lint, SPDX headers, pyright, and tests.
+- `make check`: the fast local checks: format, lint, SPDX headers, pyright, and tests.
 - `make check-repo`: the workflow and link checks alone, for workflow or documentation changes.
-- `make check-full`: the full local check before a PR: `make check`, the workflow and link checks,
-  coverage, the build, the wheel smoke test, and the dependency audit.
+- `make check-full`: the full local check before a PR: the fast checks, the workflow and link
+  checks, coverage, the build, the wheel smoke test, and the dependency audit.
 
 Every Python target runs `python -m ...`, so `PYTHON` selects the interpreter. Run targets through
 uv so they use the locked environment:
 
-```console
-$ uv run --no-sync make check
+```bash
+uv run --no-sync make check
 ```
 
 CI sets `PYTHON=python` because its interpreter is already prepared by the workflow.
@@ -88,30 +123,51 @@ Every issue and pull request template under [`.github/`](.github/) follows these
   Do not add checkbox items (`- [ ]`) to a body; they belong to a pull request Test Plan, where each
   box records a check that was run.
 
-## Branches, commits, and pull requests
+## Pull Request Process
 
-- Branch names are `type/kebab-case-slug`, where `type` is the Conventional Commits type used in
-  the pull request title, for example `fix/shallow-clone-warning` or `docs/releasing-runbook`.
-- Commit subjects use Conventional Commits: `type(scope)?: description`. The allowed types are
-  `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, and `test`.
-  The description starts lowercase, is imperative, and has no trailing period. Merge, revert,
-  fixup, and squash commits pass through unchanged.
-- Do not add `Generated by` or `Co-Authored-By` footers to commit messages.
-- A pull request title is squash-merged and parsed by release-please, so it must also be a
-  Conventional Commit.
-- Run the local equivalents of the CI checks before you push: `make check-full`. `make check` runs
-  the fast checks while you iterate. `make check-full` adds coverage, the build, the wheel smoke
-  test, the dependency audit, workflow linting and security, and documentation links; it needs
-  actionlint, zizmor, lychee, and optionally shellcheck on `PATH`, plus network for the audit and
-  zizmor's online audits. The CI workflow pins the versions. zizmor runs online when `GH_TOKEN` or
-  `GITHUB_TOKEN` is set, offline otherwise. For workflow or documentation changes only,
-  `make check-repo` runs the workflow and link checks.
-- Follow the shared body rules above and the templates in `.github/`. `gh pr create` does not apply
-  the pull request template automatically; pass a filled copy with `--body-file`.
-- Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
-  [enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in `.github/ISSUE_TEMPLATE/`. They
-  apply the `bug` and `enhancement` labels. Add any other label deliberately. Do not hand-apply
-  Dependabot's automation labels.
+1.  **Create a feature branch:** Name branches `type/kebab-case-slug`, where `type` is a
+    Conventional Commits type (for example `feat`, `fix`, `docs`, or `test`). Match the branch
+    prefix to the type in your PR title.
+
+    ```bash
+    git checkout -b feat/report-local-upstreams
+    ```
+
+2.  **Conventional Commits:** We follow the
+    [Conventional Commits](https://www.conventionalcommits.org/) specification. The checked-in
+    `commit-msg` hook enforces this. PR titles follow the same format, since PRs are squash-merged
+    and the title becomes the commit message. The allowed types are `build`, `chore`, `ci`, `docs`,
+    `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, and `test`. Example commit message:
+    `feat: report local upstreams`.
+
+    Do not add `Generated by` or `Co-Authored-By` footers to commit messages.
+
+3.  **Write tests:** Add or update tests for behaviour changes. A bug fix needs a test that failed
+    before the fix; a feature needs tests for the new path. The suite builds real git repositories;
+    see [Tests](#tests).
+
+4.  **Run the checks:** Run the local equivalents of the
+    [CI checks](.github/workflows/ci.yml) before you push:
+
+    ```bash
+    uv run --no-sync make check-full
+    ```
+
+    `make check` runs the fast local checks: format, lint, SPDX headers, pyright, and tests.
+    `make check-full` adds the workflow and link checks, coverage, the build, the wheel smoke test,
+    and the dependency audit; it needs actionlint, zizmor, lychee, and optionally shellcheck on
+    `PATH`, plus network for the audit and zizmor's online audits. The CI workflow pins the
+    versions. zizmor runs online when `GH_TOKEN` or `GITHUB_TOKEN` is set, offline otherwise. For
+    workflow or documentation changes only, `make check-repo` runs the workflow and link checks.
+
+5.  **Submit your PR:** Push your branch and open a Pull Request against the `main` branch. Follow
+    the [body template](.github/PULL_REQUEST_TEMPLATE.md) and its inline guidance. `gh pr create`
+    does not apply the template automatically; pass a filled copy with `--body-file`.
+
+    Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
+    [enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in `.github/ISSUE_TEMPLATE/`. They
+    apply the `bug` and `enhancement` labels. Add any other label deliberately. Do not hand-apply
+    Dependabot's automation labels.
 
 ## Tests
 
@@ -121,8 +177,6 @@ Every issue and pull request template under [`.github/`](.github/) follows these
   There is no `conftest.py`; a test calls the builder at the exact path it wants.
 - Tests are named for the module or behaviour they cover, for example `tests/test_report.py` or
   `tests/test_end_to_end.py`.
-- Add tests for behaviour changes. A bug fix needs a test that failed before the fix; a feature
-  needs tests for the new path.
 - Coverage is measured over `git_ferret/`, including branch coverage, with a floor of 90 in
   `pyproject.toml`. Cover a distinct path or failure mode rather than duplicating an existing test
   to move the number.
@@ -147,9 +201,8 @@ Every issue and pull request template under [`.github/`](.github/) follows these
 
 ## Documentation
 
-Update `README.md` when user-facing behaviour changes. The README is the user manual. Do not
-restate the `Makefile` targets or the `pyproject.toml` configuration in prose; point at them
-instead.
+Update `README.md` when user-facing behaviour changes. The README is the user manual. Do not restate
+the `Makefile` targets or the `pyproject.toml` configuration in prose; point at them instead.
 
 ## CI
 
@@ -158,11 +211,17 @@ scanning), doc-links, type-check, test, coverage, build, and audit. Dependency r
 separate checks; both must also be required in the `Protect main` ruleset. The test job runs on
 Linux on every pull request; the nightly workflow repeats it on macOS and Windows and also checks
 external documentation links, and it is not part of the gate. `make check-full` runs the local
-equivalents of the CI checks.
-release-please is the only release path; do not hand-edit versions or tags. The release flow and the
-recovery procedure for a failed build are in [docs/releasing.md](docs/releasing.md).
+equivalents of the CI checks. release-please is the only release path; do not hand-edit versions or
+tags. The release flow and the recovery procedure for a failed build are in
+[docs/releasing.md](docs/releasing.md).
 
-## Licensing
+## AI Agents
+
+If you are an AI agent, please refer to [AGENTS.md](./AGENTS.md) for specialized instructions on
+codebase conventions, architectural patterns, and tool usage. If this guide and `AGENTS.md`
+disagree, follow this guide and fix `AGENTS.md`.
+
+## License
 
 git-ferret is GPL-3.0-only. By contributing, you agree that your contribution is licensed under the
 same terms. See [LICENSE](LICENSE).
