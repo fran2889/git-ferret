@@ -477,12 +477,10 @@ $ diff ~/reports/yesterday.md ~/reports/today.md
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup with the development extras, the Make targets, the
 checked-in git hooks, the testing philosophy, and the pull request process.
 
-CI runs the test suite on Python 3.14 on Linux for every pull request. A nightly workflow repeats
-the suite on macOS and Windows and checks external documentation links; it is not part of the merge
-gate. The remaining checks run on Linux: formatting, linting, the SPDX header check, workflow
-linting, pyright, coverage, a wheel build with a CLI smoke test, dependency review on pull
-requests, CodeQL code scanning, and a `pip-audit` scan. Documentation links are checked offline on
-pull requests. Releases are cut by release-please from Conventional Commits.
+The merge gate is defined in `.github/workflows/ci.yml`; `make check-full` runs the local
+equivalents of the Linux checks, and CONTRIBUTING.md explains the workflow. Dependency review,
+CodeQL, and a nightly macOS and Windows run are separate checks. Releases are cut by release-please
+from Conventional Commits.
 
 ## Licence
 

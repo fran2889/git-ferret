@@ -4,10 +4,6 @@ on:
     push:
         branches:
             - main
-    # Manual re-run. Publishing is driven by what is on GitHub rather than by
-    # what this run created, so a re-run is how a release whose build failed is
-    # finished, without hand-uploading anything.
-    workflow_dispatch:
 
 permissions:
     contents: read
@@ -20,17 +16,17 @@ concurrency:
 
 jobs:
     release-please:
-        # release-please reads the branch it is dispatched from, so a manual run
-        # from anywhere but main is a no-op rather than a release from a
-        # side branch.
-        if: github.ref == 'refs/heads/main'
         runs-on: ubuntu-latest
         timeout-minutes: 10
+        # A release build must not read a cache a pull request can write.
+        cache-mode: none
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
 
             # GITHUB_TOKEN cannot trigger workflows from the release PR.
-            - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+            - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
               id: app-token
               with:
                   client-id: ${{ secrets.RELEASE_APP_ID }}
@@ -46,73 +42,37 @@ jobs:
                   manifest-file: .release-please-manifest.json
                   token: ${{ steps.app-token.outputs.token }}
 
-            # release-please leaves a *draft* release behind, with the tag on it
-            # and no assets. This step finds it by the version now on main,
-            # which is what release-please-versioned, and publishes it.
-            #
-            # The gate is deliberately not `steps.release.outputs.release_created`
-            # as it stands: that output is true only for the run that created the
-            # release, so a build that failed afterwards could never be retried
-            # from here -- re-running would leave the draft exactly as it was.
-            # Deriving the tag from the manifest makes the step idempotent, and
-            # publishing the same tag twice is prevented by the draft check.
-            #
-            # Assumes release-please's default include-v-in-tag, which pairs with
-            # include-component-in-tag: false in release-please-config.json. If
-            # that tag format ever changes, this is the line to change with it.
-            - name: Find the draft release to publish
-              id: publish
+            # release_created is true only in the creating run; the tag must
+            # name this commit.
+            - name: Verify the release commit
+              if: ${{ steps.release.outputs.release_created }}
               env:
-                  GH_TOKEN: ${{ steps.app-token.outputs.token }}
+                  RELEASE_SHA: ${{ steps.release.outputs.sha }}
               run: |
-                  version=$(python3 - <<'PY'
-                  import json
-                  with open(".release-please-manifest.json") as handle:
-                      print(json.load(handle)["."])
-                  PY
-                  )
-                  tag="v$version"
-                  if gh release view "$tag" --json isDraft --jq '.isDraft' | grep -qx true; then
-                      echo "Releasing $tag"
-                      echo "tag=$tag" >> "$GITHUB_OUTPUT"
-                  else
-                      echo "No draft release for $tag; nothing to publish."
+                  if [ "$RELEASE_SHA" != "$GITHUB_SHA" ]; then
+                      echo "Tag points at $RELEASE_SHA, checkout is $GITHUB_SHA" >&2
+                      exit 1
                   fi
 
-            # Built from the tag rather than from whatever main has become by
-            # now: the tag is what the release promises, and the two can differ
-            # if another commit landed while this run was starting.
-            - name: Check out the tag being released
-              if: steps.publish.outputs.tag != ''
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  ref: ${{ steps.publish.outputs.tag }}
-
-            - uses: ./.github/actions/setup
-              if: steps.publish.outputs.tag != ''
+            - uses: $/.github/actions/setup
+              if: ${{ steps.release.outputs.release_created }}
               with:
                   extras: build
 
-            - name: Build artifacts
-              if: steps.publish.outputs.tag != ''
-              run: python -m build
+            - name: Build and check artifacts
+              if: ${{ steps.release.outputs.release_created }}
+              run: make build PYTHON=python
 
-            - name: Check artifacts
-              if: steps.publish.outputs.tag != ''
-              run: python -m twine check dist/*
-
-            # --clobber so a half-finished upload from a failed run is replaced
-            # rather than colliding with itself.
             - name: Upload to release
-              if: steps.publish.outputs.tag != ''
-              run: gh release upload "$TAG" dist/* --clobber
+              if: ${{ steps.release.outputs.release_created }}
+              run: gh release upload "$TAG" dist/*
               env:
-                  TAG: ${{ steps.publish.outputs.tag }}
+                  TAG: ${{ steps.release.outputs.tag_name }}
                   GH_TOKEN: ${{ steps.app-token.outputs.token }}
 
             - name: Publish release
-              if: steps.publish.outputs.tag != ''
+              if: ${{ steps.release.outputs.release_created }}
               run: gh release edit "$TAG" --draft=false
               env:
-                  TAG: ${{ steps.publish.outputs.tag }}
+                  TAG: ${{ steps.release.outputs.tag_name }}
                   GH_TOKEN: ${{ steps.app-token.outputs.token }}

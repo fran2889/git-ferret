@@ -20,14 +20,23 @@ jobs:
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: ./.github/actions/setup
               with:
-                  extras: lint
+                  persist-credentials: false
             - name: Lint workflows
               uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
               with:
                   version: '1.7.12'
                   pyflakes: false
+            # Workflow checks run first: zizmor needs pip, which the uv venv omits.
+            - name: Audit workflows
+              uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+              with:
+                  # Keep findings failing the job.
+                  advanced-security: false
+                  version: '1.33.1'
+            - uses: $/.github/actions/setup
+              with:
+                  extras: lint
             - run: make format-check lint check-spdx PYTHON=python
 
     doc-links:
@@ -50,7 +59,9 @@ jobs:
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: ./.github/actions/setup
+              with:
+                  persist-credentials: false
+            - uses: $/.github/actions/setup
               with:
                   extras: type
             - run: make typecheck PYTHON=python
@@ -60,8 +71,10 @@ jobs:
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
             # macOS and Windows run in nightly.yml.
-            - uses: ./.github/actions/setup
+            - uses: $/.github/actions/setup
               with:
                   extras: test
             - run: python -m pytest
@@ -71,7 +84,9 @@ jobs:
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: ./.github/actions/setup
+              with:
+                  persist-credentials: false
+            - uses: $/.github/actions/setup
               with:
                   extras: test
             - run: make coverage PYTHON=python
@@ -89,23 +104,22 @@ jobs:
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: ./.github/actions/setup
+              with:
+                  persist-credentials: false
+            - uses: $/.github/actions/setup
               with:
                   extras: build
-            - run: make build PYTHON=python
-            - name: Smoke-test the wheel
-              run: |
-                  uv venv .wheel-smoke
-                  uv pip install --python .wheel-smoke/bin/python dist/*.whl
-                  .wheel-smoke/bin/git-ferret --version
-                  .wheel-smoke/bin/git-ferret --help
+            - name: Build and smoke-test the wheel
+              run: make smoke PYTHON=python
 
     audit:
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: ./.github/actions/setup
+              with:
+                  persist-credentials: false
+            - uses: $/.github/actions/setup
               with:
                   extras: audit
             - name: Audit dependencies
