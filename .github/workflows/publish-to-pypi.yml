@@ -1,7 +1,5 @@
 name: Publish to PyPI
 
-# Manual on purpose: publishing is a decision, not a release-please consequence.
-# Setup is in docs/PYPI_PUBLISHING.md.
 on:
     workflow_dispatch:
         inputs:
@@ -36,10 +34,8 @@ jobs:
         needs: verify-release
         runs-on: ubuntu-latest
         timeout-minutes: 10
-        # Job-level permissions override the workflow-level block, so
-        # contents: read has to be repeated here for the release download.
-        # Trusted publishing mints a short-lived token from the OIDC identity,
-        # so that permission also belongs on this job.
+        # Job-level permissions override the workflow-level block, so contents:
+        # read is repeated here. Trusted publishing also needs id-token: write.
         permissions:
             contents: read
             id-token: write
@@ -47,9 +43,7 @@ jobs:
             name: pypi
             url: https://pypi.org/p/git-ferret
         steps:
-            # Trusted publishing needs no stored token, and the artifacts come
-            # from the GitHub release rather than a rebuild, so what is
-            # published is exactly what was smoke-tested there.
+            # Publish the tested release artifacts rather than rebuilding them.
             - name: Download the published release artifacts
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
