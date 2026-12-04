@@ -1,20 +1,71 @@
-# PyPI publishing
+# PyPI Publishing
 
-release-please is the only release path. It runs on pushes to `main`, opens a release pull request
-from Conventional Commits, and publishes the draft release when that pull request is merged. Do not
-hand-edit versions, tags, or `.release-please-manifest.json`.
+git-ferret is published to PyPI from the artifacts attached to a GitHub release. Publishing is a
+**manual deployment**: a maintainer runs the `Publish to PyPI` workflow for a chosen release
+tag, and it reuses the wheel and sdist already attached to that GitHub release (no rebuild). A
+release must therefore exist and be published, not a draft, with its artifacts attached, before it
+can be published.
 
-## Publishing a release
+release-please is the only release path. It runs on pushes to `main` and opens a release pull
+request from Conventional Commits. The `Release Please` workflow publishes the draft release when
+that pull request is merged. Do not hand-edit versions, tags, or `.release-please-manifest.json`.
+
+The published artifacts are:
+
+- Wheel: `git_ferret-<version>-py3-none-any.whl`
+- Source distribution: `git_ferret-<version>.tar.gz`
+
+## Overview
+
+The `Publish to PyPI` workflow is triggered manually via `workflow_dispatch` and requires a tag
+input. It downloads the wheel and sdist from the specified GitHub Release and publishes them to
+PyPI. No code is built during this workflow. A `verify-release` job checks the tag format before any
+upload, and all publish runs are serialized so two dispatches cannot publish at once.
+
+## Publishing Environment
+
+The publish job runs in the `pypi` GitHub environment. Deployments to that environment are allowed
+only from `main` and `v*` tags, and it has no required reviewers. A workflow dispatched from any
+other branch or tag fails at the environment gate before it can publish.
+
+Publishing uses OIDC trusted publishing, so there is no stored token. Keep the trusted publisher
+scoped to this workflow and the `pypi` environment.
+
+## Enabling PyPI Publishing
+
+1. On PyPI, add a trusted publisher for `git-ferret`: owner `fran2889`, repository `git-ferret`,
+   workflow `publish-to-pypi.yml`, environment `pypi`. Until the project exists on PyPI, register a
+   pending publisher from your account's Publishing settings instead; the first successful publish
+   converts it into a normal publisher. A pending publisher does not reserve the name, so set it up
+   only when you are ready to publish.
+2. In the GitHub repository, create an environment named `pypi` and restrict deployments to `main`
+   and `v*` tags.
+
+## Publishing New Versions
 
 1. Merge the release-please pull request, for example `chore(main): release 0.2.0`.
-   release-please creates the `vX.Y.Z` tag and a draft GitHub release.
-2. The `Release Please` workflow builds the wheel and sdist, checks them with `twine`, attaches
-   them to the draft, and publishes the release.
+   release-please creates the `v0.2.0` tag and a draft GitHub release, then the `Release Please`
+   workflow builds the wheel and sdist, checks them with `twine`, attaches them to the draft, and
+   publishes the release.
+2. Wait for the `Release Please` workflow to finish successfully.
+3. Navigate to **Actions** > **Publish to PyPI** in the GitHub repository.
+4. Click **Run workflow**.
+5. Select the release tag to publish.
+6. Click **Run workflow**.
 
-The workflow verifies that the tag names the commit it checked out before it builds anything. A tag
-for an earlier commit fails the run instead of attaching artifacts to the wrong release.
+The `Release Please` workflow verifies that the tag names the commit it checked out before it builds
+anything; a tag for an earlier commit fails the run.
 
-## Recovering a failed release build
+The `Publish to PyPI` workflow checks the tag format before deploying to the `pypi` environment,
+downloads the artifacts attached to the published release, and publishes them. A draft release is
+invisible to the job's `contents: read` token, so a draft or missing release fails at the download;
+publish the release first. The artifacts are not rebuilt, so what reaches PyPI is what was tested on
+GitHub.
+
+The run deploys to the `pypi` environment. There are no required reviewers, so it starts as soon as
+it is dispatched.
+
+### Recovering a failed release build
 
 A failed `Release Please` run is not retried. The build steps only run when release-please creates a
 release in that run, so a re-run after the draft already exists does not rebuild its assets or
@@ -45,41 +96,15 @@ If the run failed the tag check, the draft has no assets and the tag names the e
 Delete only the draft and roll forward. Do not upload assets built from a different commit to that
 tag.
 
-## Publishing to PyPI
-
-Publishing to PyPI is not automatic. The workflow exists at
-`.github/workflows/publish-to-pypi.yml`, but it runs only when a person dispatches it with a release
-tag. That is the step that stays manual until the project decides to publish.
-
-To enable it:
-
-1. On PyPI, add a trusted publisher for `git-ferret`: owner `fran2889`, repository `git-ferret`,
-   workflow `publish-to-pypi.yml`, environment `pypi`. Until the project exists on PyPI, register a
-   pending publisher from your account's Publishing settings instead; the first successful publish
-   converts it into a normal publisher. A pending publisher does not reserve the name, so set it up
-   only when you are ready to publish.
-2. In the GitHub repository, create an environment named `pypi` and restrict deployments to `main`
-   and `v*` tags, so a dispatch from a side branch fails at the environment gate. It has no required
-   reviewers. There is no stored token; the workflow uses OpenID Connect.
-3. From `main`, dispatch **Publish to PyPI** and enter the tag of a published GitHub release, for
-   example `v0.2.0`. Dispatching from a side branch fails at the environment gate.
-
-The workflow checks the tag format in a `verify-release` job before the `pypi` environment is
-deployed, and all publish runs are serialized so two dispatches cannot publish at once. It then
-downloads the artifacts already attached to the published GitHub release. A draft release is
-invisible to the job's `contents: read` token, so a draft or missing release fails at the download;
-publish the release first. The artifacts are not rebuilt, so what reaches PyPI is what was tested on
-GitHub.
-
-## Failure handling
+## Failure Handling
 
 - A run that fails with an environment protection error before its first step was not dispatched
   from `main` or a `v*` tag. Dispatch it from `main`.
 - A draft or missing release makes the artifact download fail. Publish the release first; the
   workflow never rebuilds artifacts.
 - A publish is not retried. PyPI rejects a second upload of the same version, so a failed publish is
-  recovered by rolling forward to a new version, not by re-dispatching the same tag. A failed release
-  build is handled as described in
+  recovered by rolling forward to a new version, not by re-dispatching the same tag. A failed
+  release build is handled as described in
   [Recovering a failed release build](#recovering-a-failed-release-build).
 
 Once PyPI publishing is live, switch the primary install instruction in the README to
