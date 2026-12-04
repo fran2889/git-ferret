@@ -179,8 +179,6 @@ Markdown; `gh` can start from one with `--template`, but that flag cannot combin
   and the recovery procedure for a failed build are in `docs/PYPI_PUBLISHING.md`.
 - PyPI publishing is manual and lives in `.github/workflows/publish-to-pypi.yml`. Do not add a stored
   token; it uses trusted publishing through the protected `pypi` environment.
-- Do not hand-apply Dependabot's automation labels. Dependabot uses the `uv` ecosystem so its pull
-  requests update `uv.lock` as well as `pyproject.toml`.
 
 ## Where to look
 
