@@ -7,13 +7,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "git-ferret"
 version = "0.1.0"
-description = "Read-only reporting tool for auditing many local git repositories"
+description = "Read-only reporting tool for auditing multiple local git repositories"
 readme = "README.md"
 requires-python = ">=3.14"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 authors = [{ name = "Fran" }]
-keywords = ["git", "repository", "audit", "branches", "cleanup", "cli"]
+keywords = ["git", "branches", "cleanup", "audit", "cli", "developer-tools", "repository-management", "python"]
 classifiers = [
     "Environment :: Console",
     "Intended Audience :: Developers",
