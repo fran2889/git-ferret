@@ -58,10 +58,9 @@ To enable it:
    pending publisher from your account's Publishing settings instead; the first successful publish
    converts it into a normal publisher. A pending publisher does not reserve the name, so set it up
    only when you are ready to publish.
-2. In the GitHub repository, create an environment named `pypi`. Allow deployments only from
-   `main` and `v*` tags, so a dispatch from a side branch fails at the environment gate, and add
-   required reviewers if you want an approval step. There is no stored token; the workflow uses
-   OpenID Connect.
+2. In the GitHub repository, create an environment named `pypi` and restrict deployments to `main`
+   and `v*` tags, so a dispatch from a side branch fails at the environment gate. It has no required
+   reviewers. There is no stored token; the workflow uses OpenID Connect.
 3. Dispatch **Publish to PyPI** with the tag of a published GitHub release, for example `v0.2.0`.
 
 The workflow validates the tag format before doing anything else, refuses a draft release, downloads
