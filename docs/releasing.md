@@ -53,8 +53,11 @@ tag. That is the step that stays manual until the project decides to publish.
 
 To enable it:
 
-1. On PyPI, add a trusted publisher for the `git-ferret` project: owner `fran2889`, repository
-   `git-ferret`, workflow `publish-pypi.yml`, environment `pypi`.
+1. On PyPI, add a trusted publisher for `git-ferret`: owner `fran2889`, repository `git-ferret`,
+   workflow `publish-pypi.yml`, environment `pypi`. Until the project exists on PyPI, register a
+   pending publisher from your account's Publishing settings instead; the first successful publish
+   converts it into a normal publisher. A pending publisher does not reserve the name, so set it up
+   only when you are ready to publish.
 2. In the GitHub repository, create an environment named `pypi` and protect it with the reviewers
    you want. There is no stored token; the workflow uses OpenID Connect.
 3. Dispatch **Publish to PyPI** with the tag of a published GitHub release, for example `v0.2.0`.
