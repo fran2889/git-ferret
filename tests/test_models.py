@@ -3,6 +3,7 @@
 
 """Tests for the shared finding and report models."""
 
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -31,6 +32,7 @@ def test_status_values_are_exactly_the_documented_set():
         "DIRTY",
         "DETACHED",
         "STASH",
+        "SHELF",
         "UNREACHABLE",
         "NO_BASE",
         "SAFE_TO_DELETE",
@@ -56,6 +58,7 @@ def test_status_marker_texts():
     assert Status.OK.MARKER == "[OK]"
     assert Status.NOT_PUSHED.MARKER == "[NOT PUSHED]"
     assert Status.UPSTREAM_DELETED.MARKER == "[UPSTREAM DELETED]"
+    assert Status.SHELF.MARKER == "[SHELF]"
     assert Status.NO_BASE.MARKER == "[NO BASE]"
 
 
@@ -72,9 +75,21 @@ def test_no_two_statuses_share_an_emoji():
     assert len(set(glyphs)) == len(glyphs)
 
 
+def test_every_status_glyph_is_a_single_wide_codepoint():
+    # The report puts one space after the glyph and relies on it being two
+    # terminal cells wide. A text-presentation character promoted with U+FE0F
+    # is drawn two cells wide but advanced one on some terminals, which eats
+    # that space; single-codepoint East Asian Wide emoji advance two cells
+    # everywhere, so the gap stays identical across terminals.
+    for status in Status:
+        glyph = status.EMOJI
+        assert len(glyph) == 1, f"{status}: {glyph!r} is not one codepoint"
+        assert unicodedata.east_asian_width(glyph) == "W", f"{status}: {glyph!r} is not wide"
+
+
 def test_marker_and_emoji_are_separate_concerns():
     # The marker carries the meaning; the emoji is decoration and may be lost.
-    assert Status.OK.MARKER == "[OK]" and Status.OK.EMOJI == "✓"
+    assert Status.OK.MARKER == "[OK]" and Status.OK.EMOJI == "🟢"
 
 
 def test_repo_report_is_stale_only_when_nothing_was_refreshed():
@@ -84,3 +99,7 @@ def test_repo_report_is_stale_only_when_nothing_was_refreshed():
     assert RepoReport(path=Path("/tmp/r"), fetch_failed=True).is_stale is True
     fresh = RepoReport(path=Path("/tmp/r"), fetched_at=datetime(2026, 10, 16))
     assert fresh.is_stale is False
+    # No remote means nothing could have been refreshed: local-only is not
+    # stale, however long it has been since anything touched it.
+    local_only = RepoReport(path=Path("/tmp/r"), fetch_attempted=False, has_remote=False)
+    assert local_only.is_stale is False

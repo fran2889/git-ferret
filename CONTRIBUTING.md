@@ -1,68 +1,94 @@
 # Contributing to git-ferret
 
-Thanks for taking the time to improve the tool. This guide covers the local workflow, the checks,
-and what a pull request needs. If you are an AI agent, read [`AGENTS.md`](AGENTS.md) first: it is the
-agent-facing counterpart to this guide, and this file is authoritative if the two disagree.
+Thanks for taking the time to improve the tool. This guide covers the development setup, the local
+checks, and the pull request process for human contributors. If you are an AI agent, read
+[`AGENTS.md`](AGENTS.md) first: it is the agent-facing counterpart to this guide, and this file is
+authoritative if the two disagree.
 
 ## Development setup
 
-You need Python 3.14 or newer, git 2.38 or newer, GNU make, and
-[uv](https://docs.astral.sh/uv/) (recommended) or pip. On Windows, `make` is not installed by
-default; install it, or run the underlying `python -m ...` commands directly.
+You need git 2.38 or newer, GNU make, and [uv](https://docs.astral.sh/uv/). uv installs Python 3.14
+for you when it is missing.
 
-```console
-$ git clone https://github.com/fran2889/git-ferret
-$ cd git-ferret
-$ uv sync --all-extras --locked
-$ make hooks
-$ uv run --no-sync make check
-```
+1.  **Clone the repository:**
 
-`make install` is the pip route: it installs every optional-dependency group at once. `make sync`
-is the uv route. The lockfile is committed, and CI installs with `uv sync --locked`, so a dependency
-change has to update `uv.lock` in the same pull request. Dependabot uses the `uv` ecosystem for that
-reason.
+    ```bash
+    git clone https://github.com/fran2889/git-ferret.git
+    cd git-ferret
+    ```
 
-`make hooks` points this repository's `core.hooksPath` at the checked-in `.githooks/` directory,
-and the hooks chain to any global hooks you already have, so nothing is hidden. `make check` must
-pass before you open a pull request.
+2.  **Install dependencies:**
+
+    ```bash
+    uv sync --all-extras --locked
+    make hooks
+    ```
+
+    The lockfile is committed, and CI installs with `uv sync --locked`, so a dependency change has
+    to update `uv.lock` in the same pull request. Dependabot uses the `uv` ecosystem for that
+    reason.
+
+    `make hooks` installs the checked-in hooks for this checkout; see [Git hooks](#git-hooks).
+
+3.  **Run the tests:**
+
+    ```bash
+    uv run --no-sync make test      # the pytest suite
+    uv run --no-sync make coverage  # same tests with a coverage report
+    ```
+
+4.  **Lint and format:**
+
+    The project uses ruff for formatting and linting, and pyright in strict mode for types. Run the
+    read-only checks first:
+
+    ```bash
+    uv run --no-sync make format-check
+    uv run --no-sync make lint
+    uv run --no-sync make check-spdx
+    uv run --no-sync make typecheck
+    ```
+
+    Apply fixes with:
+
+    ```bash
+    uv run --no-sync make format
+    uv run --no-sync make lint-fix
+    ```
+
+    Code ordering follows the [code ordering rules](./AGENTS.md#code-ordering); ruff enforces import
+    order, and the rest is reviewed by hand.
 
 The `uv run --no-sync` prefix uses the environment that `uv sync` just built, without resolving it
-again or requiring activation. If you would rather activate it, `source .venv/bin/activate`
-(`.venv\Scripts\activate` on Windows) and then plain `make check` works.
+again or requiring activation. Run every Python-backed Make target through it; do not activate
+`.venv`. `make check` must pass before you open a pull request. On Windows, `make` is not installed
+by default; install it, or run the underlying `python -m ...` commands through `uv run`.
 
 If the environment breaks, rebuild it. Every script in `.venv/bin` records the absolute path of the
 interpreter that created it, so uninstalling or upgrading that Python makes all of them fail:
 
-```console
-$ rm -rf .venv
-$ uv sync --all-extras --locked
+```bash
+rm -rf .venv
+uv sync --all-extras --locked
 ```
 
 ## Make targets
 
-`make help` lists every target, and the `Makefile` is authoritative. The ones you will use most:
+`make help` lists every target, and the `Makefile` is authoritative. `make check` runs the fast
+local checks while you iterate; `make check-repo` runs the workflow and link checks alone; and
+`make check-full` is the full gate before a pull request, adding the repository checks, coverage,
+the build, the wheel smoke test, and the dependency audit.
 
-| Target | What it does |
-|---|---|
-| `make check` | The fast local gate: format check, lint, SPDX headers, types, tests |
-| `make test` | The pytest suite |
-| `make typecheck` | pyright in strict mode over the package, tests, and scripts |
-| `make coverage` | The suite plus terminal, XML, and HTML coverage reports |
-| `make build` | Build the sdist and wheel, then run `twine check` |
-| `make audit` | Scan dependencies with `pip-audit` |
-| `make ci` | The full local gate: format check, lint, SPDX, types, coverage, build, and audit |
-| `make hooks` | Point this repository at `.githooks` |
-| `make clean` | Remove build artifacts and caches |
+Every Python target runs `python -m ...`, so `PYTHON` selects the interpreter. Run targets through
+uv so they use the locked environment:
 
-Every Python target runs `python -m ...`, so `PYTHON` selects the interpreter. When the environment
-is not active:
-
-```console
-$ make check PYTHON=.venv/bin/python
+```bash
+uv run --no-sync make check
 ```
 
-`uv run --no-sync make check` does the same thing from the locked environment without activating it.
+CI sets `PYTHON=python` because its interpreter is already prepared by the workflow. The extra
+tools and network access `check-full` needs are listed in
+[`AGENTS.md`](AGENTS.md#interpreter-and-environment).
 
 ## Git hooks
 
@@ -78,45 +104,75 @@ global git configuration, and it does not install anything outside the checkout.
 The hooks call a configured global `core.hooksPath` first, because setting a local path otherwise
 hides the hooks a person already had. The global hook must succeed before the local work runs.
 
-The commit-message checker has unit tests in `tests/test_check_commit_msg.py`. It is code that runs
-on every commit, so its edge cases are worth covering.
+## Issue and PR bodies
 
-## Branches, commits, and pull requests
+Every issue and pull request template under [`.github/`](.github/) follows these rules.
 
-- Branch names are `type/kebab-case-slug`, where `type` is the Conventional Commits type used in
-  the pull request title, for example `fix/shallow-clone-warning` or `docs/releasing-runbook`.
-- Commit subjects use Conventional Commits: `type(scope)?: description`. The allowed types are
-  `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, and `test`.
-  The description starts lowercase, is imperative, and has no trailing period. Merge, revert,
-  fixup, and squash commits pass through unchanged.
-- Do not add `Generated by` or `Co-Authored-By` footers to commit messages.
-- A pull request title is squash-merged and parsed by release-please, so it must also be a
-  Conventional Commit.
-- Run `make check` before pushing. `make ci` adds coverage, the build, and the dependency audit, but
-  reaches the network and is slower.
-- Fill in `.github/PULL_REQUEST_TEMPLATE.md`. `gh pr create` does not apply the template
-  automatically; pass a filled copy with `--body-file`. Keep the Summary to one to three bullets,
-  one behaviour change each, and name the automated check plus any manual command in the Test Plan.
-- The templates in `.github/ISSUE_TEMPLATE/` apply the `bug` and `enhancement` labels. Add any other
-  label deliberately. Do not hand-apply Dependabot's automation labels.
+- Reference related issues and pull requests by number, for example `#123`. Write `Resolves #123`
+  so the issue closes when the pull request merges. Do not point at "previous work" or "remaining
+  changes", and give the context in the body instead of naming another document.
+- Keep the body short. Stay under roughly 1500 characters for an issue and 1000 for a pull request;
+  write at length only when the problem is genuinely complex. Pasted diagnostics, headings, and the
+  bug form's fixed fields do not count.
+- In a Markdown template, omit a section that does not apply instead of leaving it empty.
+- Issues state acceptance criteria as plain `-` bullets: what must be true, not which file changes.
+  Do not add checkbox items (`- [ ]`) to a body; they belong to a pull request Test Plan, where each
+  box records a check that was run.
+
+## Pull request process
+
+1.  **Create a feature branch:** Name branches `type/kebab-case-slug`, where `type` is a
+    Conventional Commits type (for example `feat`, `fix`, `docs`, or `test`). Match the branch
+    prefix to the type in your PR title.
+
+    ```bash
+    git checkout -b feat/report-local-upstreams
+    ```
+
+2.  **Conventional Commits:** We follow the
+    [Conventional Commits](https://www.conventionalcommits.org/) specification, and the checked-in
+    `commit-msg` hook enforces it. Merge, revert, fixup, and squash subjects pass through
+    unchanged. The allowed types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
+    `refactor`, `revert`, `style`, and `test`. Example commit message:
+    `feat: report local upstreams`.
+
+    A pull request title is squash-merged and parsed by release-please, so it must also be a
+    Conventional Commit. Do not add `Generated by` or `Co-Authored-By` footers to commit messages.
+
+3.  **Write tests:** Add or update tests for behaviour changes. A bug fix needs a test that failed
+    before the fix; a feature needs tests for the new path. The suite builds real git repositories;
+    see [Tests](#tests).
+
+4.  **Run the checks:** Run the local equivalents of the
+    [CI checks](.github/workflows/ci.yml) before you push:
+
+    ```bash
+    uv run --no-sync make check-full
+    ```
+
+    `make check` runs the fast checks while you iterate. See [Make targets](#make-targets) for the
+    gates and [`AGENTS.md`](AGENTS.md#interpreter-and-environment) for the tools they need. For
+    workflow or documentation changes only, `make check-repo` runs the workflow and link checks.
+
+5.  **Submit your PR:** Push your branch and open a Pull Request against the `main` branch. Follow
+    the [body template](.github/PULL_REQUEST_TEMPLATE.md) and its inline guidance. `gh pr create`
+    does not apply the template automatically; pass a filled copy with `--body-file`.
+
+    Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
+    [enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in `.github/ISSUE_TEMPLATE/`. They
+    apply the `bug` and `enhancement` labels. Add any other label deliberately. Do not hand-apply
+    Dependabot's automation labels.
 
 ## Tests
 
-- The suite builds real git repositories and runs real git commands. Mocking git would test the
-  mock, and the behaviour worth protecting here is git's own.
-- Fixture builders live in `tests/helpers.py`: `make_repo`, `commit`, `clone_local`, and `run`.
-  There is no `conftest.py`; a test calls the builder at the exact path it wants.
-- Tests are named for the module or behaviour they cover, for example `tests/test_report.py` or
-  `tests/test_end_to_end.py`.
-- Add tests for behaviour changes. A bug fix needs a test that failed before the fix; a feature
-  needs tests for the new path.
-- Coverage is measured over `git_ferret/` with a floor of 95 in `pyproject.toml`. Cover a distinct
-  path or failure mode rather than duplicating an existing test to move the number.
-- The suite runs on Linux, macOS, and Windows. Subprocess output is decoded as UTF-8, paths are
-  built with `pathlib`, and the CLI reconfigures its output to UTF-8 so redirected reports are
-  lossless rather than limited to the console code page.
-- New scripts under `scripts/` need unit tests. `scripts/check_spdx.py` and
-  `scripts/check_commit_msg.py` are both covered.
+The suite builds real git repositories and runs real git commands. Mocking git would test the mock,
+and the behaviour worth protecting here is git's own. Fixture builders live in `tests/helpers.py`;
+there is no `conftest.py`.
+
+Coverage is measured over `git_ferret/`, including branch coverage, with a floor of 90 in
+`pyproject.toml`. Cover a distinct path or failure mode rather than duplicating an existing test to
+move the number. New scripts under `scripts/` need tests too. The cross-platform rules, test
+naming, and fixture details are in [`AGENTS.md`](AGENTS.md#testing).
 
 ## Layout
 
@@ -127,33 +183,38 @@ on every commit, so its edge cases are worth covering.
 - `git_ferret/analysis/`: the verdicts for `local`, `remote`, and `merged`.
 - `git_ferret/report.py`: markdown rendering and the TTY-only rich path.
 - `tests/`: the suite and its fixture builders.
-- `scripts/`: coverage summary, commit-message checker, and SPDX checker.
+- `scripts/`: commit-message checker and SPDX checker.
 - `.github/`: CI, release automation, and the issue and pull request templates.
 
 ## Documentation
 
-Update `README.md` when user-facing behaviour changes. The README is the user manual, and release
-steps are in the [releasing runbook](docs/releasing.md). Do not restate the `Makefile` targets or
-the `pyproject.toml` configuration in prose; point at them instead.
+Update `README.md` when user-facing behaviour changes. The README is the user manual. Do not restate
+the `Makefile` targets or the `pyproject.toml` configuration in prose; point at them instead.
 
 ## CI
 
-The merge gate in `.github/workflows/ci.yml` requires lint, type-check, the cross-platform test
-job, coverage, build, and audit. Dependency review is a separate check; its `dependency-review`
-context must also be required in the `Protect main` ruleset. Release automation is described in the
-[releasing runbook](docs/releasing.md); release-please is the only release path, so do not hand-edit
-versions or tags.
+`.github/workflows/ci.yml` is the merge gate; dependency review and CodeQL are required separately
+in the `Protect main` ruleset. The test job runs on Linux on every pull request, and a nightly
+workflow repeats it on macOS and Windows and checks external documentation links. Run the local
+equivalent, `make check-full`, before you push.
 
-## Licensing
+## Releases
+
+release-please is the only release path; do not hand-edit versions or tags. The flow and the
+recovery procedure for a failed build are in [docs/releasing.md](docs/releasing.md).
+
+## Licence
 
 git-ferret is GPL-3.0-only. By contributing, you agree that your contribution is licensed under the
 same terms. See [LICENSE](LICENSE).
 
-Every Python file under `git_ferret/`, `tests/`, and `scripts/` starts with the SPDX header:
+## Licence headers
+
+Every Python file under `git_ferret/`, `tests/`, and `scripts/` starts with:
 
 ```python
 # SPDX-FileCopyrightText: 2026 Fran
 # SPDX-License-Identifier: GPL-3.0-only
 ```
 
-`make check` enforces it.
+`make check` enforces the header.

@@ -9,18 +9,22 @@
    the branch the remote actually has.
 """
 
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 
 from git_ferret import cli as cli_module
 from git_ferret.analysis.merged import merge_verdict
-from git_ferret.cli import run_command
+from git_ferret.cli import (
+    _stamp_fetch,  # pyright: ignore[reportPrivateUsage]
+    run_command,
+)
 from git_ferret.config import Config
 from git_ferret.gitcmd import GitError
 from git_ferret.gitops import resolve_base_ref
 from git_ferret.models import RepoReport
-from tests.helpers import commit, make_repo, run
+from tests.helpers import clone_local, commit, make_repo, run
 
 
 def _upstream_with_squash_merged(tmp_path: Path):
@@ -133,16 +137,50 @@ def test_report_records_whether_fetch_was_attempted():
     assert r.fetch_attempted is False
 
 
+def test_stamp_fetch_prefers_the_fetch_made_this_run():
+    analysis = datetime(2021, 1, 1, 0, 0, 0)
+    fetched = datetime(2026, 1, 1, 0, 0, 0)
+    report = RepoReport(path=Path("/tmp/r"), fetched_at=analysis)
+
+    _stamp_fetch(report, (True, fetched))
+
+    assert report.fetched_at == fetched
+    assert report.fetch_attempted is True
+    assert report.fetch_failed is False
+
+
+def test_stamp_fetch_keeps_a_newer_analysis_timestamp():
+    fetched = datetime(2021, 1, 1, 0, 0, 0)
+    analysis = datetime(2026, 1, 1, 0, 0, 0)
+    report = RepoReport(path=Path("/tmp/r"), fetched_at=analysis)
+
+    _stamp_fetch(report, (True, fetched))
+
+    assert report.fetched_at == analysis
+
+
+def test_stamp_fetch_without_a_fetch_marks_it_unattempted():
+    analysis = datetime(2021, 1, 1, 0, 0, 0)
+    report = RepoReport(path=Path("/tmp/r"), fetched_at=analysis)
+
+    _stamp_fetch(report, None)
+
+    assert report.fetch_attempted is False
+    assert report.fetched_at == analysis
+
+
 def test_stale_warning_counts_only_repositories_that_were_analysed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
     # A repository whose analysis failed produced no section, so it cannot be
     # counted stale or fresh. The footer divides analysed repositories, not
     # discovered ones, and the failed one is already on stderr.
+    src = make_repo(tmp_path / "src")
+    (src / "f.txt").write_text("a\n")
+    commit(src, "base")
+    scan = tmp_path / "scan"
     for name in ("a", "b"):
-        repo = make_repo(tmp_path / name)
-        (repo / "f.txt").write_text("a\n")
-        commit(repo, "base")
+        clone_local(src, scan / name)
 
     real_analyse = cli_module.analyse_local
 
@@ -153,7 +191,7 @@ def test_stale_warning_counts_only_repositories_that_were_analysed(
 
     monkeypatch.setattr(cli_module, "analyse_local", fail_on_b)
 
-    run_command("local", tmp_path, True, [], None)
+    run_command("local", scan, True, [], None)
     captured = capsys.readouterr()
 
     assert "1 of 1 repositories" in captured.out

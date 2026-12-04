@@ -1,42 +1,51 @@
 # Releasing
 
-Releases are cut by [release-please](https://github.com/googleapis/release-please) from
-Conventional Commits. Nobody edits the version by hand.
+release-please is the only release path. It runs on pushes to `main`, opens a release pull request
+from Conventional Commits, and publishes the draft release when that pull request is merged. Do not
+hand-edit versions, tags, or `.release-please-manifest.json`.
 
-## The normal flow
+## Publishing a release
 
-1. Merge a pull request to `main` with a Conventional Commit title. `feat:` and `fix:` produce a
-   minor or patch release; `feat!:` or a `BREAKING CHANGE:` footer produces a major one.
-2. release-please opens or updates a release pull request. It updates the version in
-   `pyproject.toml`, `git_ferret/__init__.py`, `.release-please-manifest.json`, and the root package
-   entry in `uv.lock`; the last one keeps `uv sync --locked` valid on the release commit.
-3. Review and merge that pull request. The release workflow then:
-   - creates a draft GitHub release with the tag and no assets;
-   - checks out the tag being released, not whatever `main` has become since;
-   - builds the sdist and wheel and runs `twine check`;
-   - smoke-tests the wheel in a clean uv environment by running `git-ferret --version` and
-     `git-ferret --help`;
-   - uploads the artifacts to the draft release; and
-   - publishes the draft.
-4. The README badge and the GitHub releases page now show the new version.
+1. Merge the release-please pull request, for example `chore(main): release 0.2.0`.
+   release-please creates the `vX.Y.Z` tag and a draft GitHub release.
+2. The `Release Please` workflow builds the wheel and sdist, checks them with `twine`, smoke-tests
+   the wheel, attaches the artifacts to the draft, and publishes the release.
 
-The build runs from the tag, so the artifacts match what the release promises even if another commit
-lands on `main` while the workflow is starting.
+The workflow verifies that the tag names the commit it checked out before it builds anything. A tag
+for an earlier commit fails the run instead of attaching artifacts to the wrong release.
 
-## Retrying a failed build
+## Recovering a failed release build
 
-Re-run the Release Please workflow from `main` with `workflow_dispatch`. It derives the tag from
-`.release-please-manifest.json`, finds the draft release for that tag, rebuilds from the tag, and
-uploads with `--clobber`, so a half-finished upload is replaced rather than colliding with itself.
-Publishing the same tag twice is prevented by the draft check.
+A failed `Release Please` run is not retried. The build steps only run when release-please creates a
+release in that run, so a re-run after the draft already exists does not rebuild its assets or
+repair the draft. If the first run failed before release-please created the draft, a re-run can
+still create it and build the assets.
 
-A re-run fixes a transient failure: a network problem, a registry outage, or a runner that died. It
-does not fix a defect in the tagged commit. If the build fails because the code at that tag is
-wrong, merge a fix and cut the next patch release. If the draft was never published and you need to
-reuse the version, delete the draft and the tag, then let release-please recreate the release pull
-request; do this only while the tag is unpublished.
+If the run fails before the release is published, the draft can be left with missing or partial
+assets. Roll forward instead:
 
-## What is deliberately still manual
+1. Delete only the draft GitHub release:
+   `gh release delete vX.Y.Z --yes`. Do not pass `--cleanup-tag`.
+2. Fix the problem on `main` with a commit that increments the release-please version. A commit that
+   does not bump it does not open the next release pull request. See
+   [release-please: releasable units](https://github.com/googleapis/release-please#release-please-bot-does-not-create-a-release-pr-why).
+3. Merge the next release pull request when it appears. It bumps to the next version.
+
+The release-please config sets `force-tag-creation`, so the tag exists while the release is a draft.
+The `Protect release tags` ruleset makes every `v*` tag immutable: it cannot be deleted or moved.
+release-please uses the tag to find the previous release
+([how release-please determines the previous release](https://github.com/googleapis/release-please/blob/main/docs/troubleshooting.md#how-does-release-please-determine-the-previous-release)),
+so the next release covers only newer commits. Do not change the tag ruleset.
+
+If the build and asset upload succeeded and only the final publish failed, the assets are already
+attached. Publish the draft from the Releases page, or run `gh release edit vX.Y.Z --draft=false`,
+instead of rolling forward.
+
+If the run failed the tag check, the draft has no assets and the tag names the earlier commit.
+Delete only the draft and roll forward. Do not upload assets built from a different commit to that
+tag.
+
+## Publishing to PyPI
 
 Publishing to PyPI is not automatic. The workflow exists at
 `.github/workflows/publish-pypi.yml`, but it runs only when a person dispatches it with a release
@@ -56,12 +65,3 @@ rebuild them, so what reaches PyPI is what was tested on GitHub.
 
 Once PyPI publishing is live, switch the primary install instruction in the README to
 `uv tool install git-ferret`; keep the checkout path for contributors.
-
-## Repository settings this relies on
-
-- Actions are allowed to create and approve pull requests, for release-please.
-- The `extra-files` entry in `release-please-config.json` matches the root package by its
-  distribution name, `git-ferret`. If that name changes, update the JSONPath as well.
-- The `pypi` environment exists and is protected before the publish workflow is used.
-- The workflow files stay on `main`; release-please reads the branch it is dispatched from, and a
-  manual release run from anywhere else is a no-op.

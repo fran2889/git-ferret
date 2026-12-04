@@ -5,14 +5,15 @@
 
 import io
 import re
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from git_ferret.models import Finding, RepoReport, Status
 from git_ferret.report import (
+    WARNING_EMOJI,
     emit,
-    render_header,
     render_repo,
     render_report,
     render_stale_warning,
@@ -63,10 +64,15 @@ def test_render_uses_absolute_fetch_timestamp():
 def test_finding_line_puts_the_marker_straight_after_the_branch():
     rep = _repo()
     rep.findings.append(
-        Finding(branch="feat/x", status=Status.NOT_PUSHED, emoji="⬆️", detail="3 commits ahead")
+        Finding(
+            branch="feat/x",
+            status=Status.NOT_PUSHED,
+            emoji=Status.NOT_PUSHED.EMOJI,
+            detail="3 commits ahead",
+        )
     )
     out = render_report([rep], stale_count=0)
-    assert "- ⬆️ `feat/x` [NOT PUSHED] 3 commits ahead\n" in out
+    assert "- ⏫ `feat/x` [NOT PUSHED] 3 commits ahead\n" in out
 
 
 def test_render_contains_no_ansi_escapes():
@@ -80,6 +86,14 @@ def test_render_emits_stale_warning_once():
     out = render_report([_repo()], stale_count=2)
     assert "stale" in out.lower()
     assert out.lower().count("stale") == 1
+
+
+def test_stale_warning_glyph_is_a_single_wide_codepoint():
+    # Same rule as the status glyphs: the warning's one space is only reliable
+    # if the terminal advances the glyph two cells, which a wide single
+    # codepoint guarantees and a U+FE0F promotion does not.
+    assert len(WARNING_EMOJI) == 1
+    assert unicodedata.east_asian_width(WARNING_EMOJI) == "W"
 
 
 def test_render_omits_stale_warning_when_none():
@@ -120,6 +134,17 @@ def test_render_survives_missing_emoji_entirely():
     assert f"- {Status.DIRTY.EMOJI} `b` [DIRTY]" in out
 
 
+def test_every_finding_separates_the_emoji_from_the_branch():
+    # Every status goes through the same formatter, so the one space after the
+    # glyph is always there; the glyph table itself is held to wide single
+    # codepoints in test_models.
+    for status in Status:
+        rep = _repo()
+        rep.findings.append(Finding(branch="b", status=status))
+        out = render_report([rep], stale_count=0)
+        assert f"- {status.EMOJI} `b` {status.MARKER}" in out
+
+
 def test_render_shows_base_ref():
     out = render_report([_repo()], stale_count=0)
     assert "origin/main" in out
@@ -138,9 +163,12 @@ def test_every_repo_gets_a_heading_even_when_clean():
     assert "/tmp/api" in out and "/tmp/clean" in out
 
 
-def test_starts_with_top_level_heading():
+def test_report_has_no_document_title():
+    # The first line is the repository itself, not a heading that repeats the
+    # tool's name.
     out = render_report([_repo()], stale_count=0)
-    assert out.startswith("# git-ferret")
+    assert not out.startswith("# ")
+    assert out.startswith("## /tmp/api\n")
 
 
 def test_safe_to_delete_reason_is_shown():
@@ -155,12 +183,12 @@ def test_safe_to_delete_reason_is_shown():
     )
     out = render_report([rep], stale_count=0)
     assert "safe to delete" in out
-    assert "- 🗑️ `origin/done` [SAFE TO DELETE] safe to delete: merged into origin/main\n" in out
+    assert "- 🪣 `origin/done` [SAFE TO DELETE] safe to delete: merged into origin/main\n" in out
 
 
-def test_empty_report_list_still_renders_header():
+def test_empty_report_list_renders_nothing():
     out = render_report([], stale_count=0)
-    assert out.startswith("# git-ferret")
+    assert out == ""
 
 
 def test_fetch_failure_is_flagged():
@@ -275,8 +303,7 @@ def test_streaming_one_repository_at_a_time_equals_the_whole_document():
     api.findings.append(Finding(branch="feat/x", status=Status.NOT_PUSHED))
     web = RepoReport(path=Path("/tmp/web"), base_ref=None, skipped_reason="no base branch")
 
-    streamed = render_header()
-    streamed += render_repo(api, root=Path("/tmp")) + render_repo(web, root=Path("/tmp"))
+    streamed = render_repo(api, root=Path("/tmp")) + render_repo(web, root=Path("/tmp"))
     streamed += render_stale_warning(stale_count=0, total=2)
 
     assert streamed.rstrip() + "\n" == render_report([api, web], stale_count=0, root=Path("/tmp"))
@@ -288,8 +315,7 @@ def test_streaming_a_stale_report_equals_the_whole_document():
     api = _repo()
     api.findings.append(Finding(branch="feat/x", status=Status.NOT_PUSHED))
 
-    streamed = render_header()
-    streamed += render_repo(api, root=Path("/tmp"))
+    streamed = render_repo(api, root=Path("/tmp"))
     streamed += render_stale_warning(stale_count=1, total=1)
 
     assert streamed.rstrip() + "\n" == render_report([api], stale_count=1, root=Path("/tmp"))
@@ -318,6 +344,18 @@ def test_screen_separates_findings_from_the_line_above_them():
     assert "[OK]" in lines[3]
 
 
+def test_screen_keeps_the_gap_between_the_emoji_and_the_branch():
+    # The gap is a terminal problem, so it has to survive rich's markdown
+    # rendering as well as the raw text. Every glyph is a wide single
+    # codepoint, so one space is enough and lands in the same place.
+    for status in (Status.DIVERGED, Status.SHELF):
+        rep = _repo()
+        rep.findings.append(Finding(branch="b", status=status))
+        lines = _on_screen(render_repo(rep))
+        finding = next(line for line in lines if status.MARKER in line)
+        assert f"{status.EMOJI} b {status.MARKER}" in finding
+
+
 def test_screen_shows_a_skip_reason_where_the_file_does():
     rep = RepoReport(path=Path("/tmp/web"), base_ref=None, skipped_reason="no base branch")
     lines = _on_screen(render_repo(rep))
@@ -327,12 +365,12 @@ def test_screen_shows_a_skip_reason_where_the_file_does():
     assert lines[2] == ""
 
 
-def test_screen_keeps_the_document_title_apart_from_the_first_repo():
-    # Only a repository title hugs the line beneath it; the document title is
-    # not a header for the first repository and keeps its blank line.
-    lines = _on_screen(render_header())
-    assert lines[0].strip() == "git-ferret"
-    assert lines[1] == ""
+def test_screen_starts_at_the_first_repository():
+    # There is no document title, so the first line is the first repository,
+    # and it still hugs its own fetch stamp.
+    lines = _on_screen(render_repo(_repo()))
+    assert lines[0] == "/tmp/api"
+    assert "git-ferret" not in "\n".join(lines)
 
 
 def test_screen_shows_the_stale_warning_after_the_report():
@@ -361,7 +399,7 @@ def test_emit_leaves_utf8_output_untouched():
     # The entry point configures its streams as UTF-8, so emit writes text
     # unchanged rather than trying to encode it to the console's code page.
     stream, raw = _strict_stream("utf-8")
-    text = "⬆️ `b` [NOT PUSHED]\n"
+    text = "⏫ `b` [NOT PUSHED]\n"
     emit(text, stream)
     stream.flush()
     assert raw.getvalue() == text.encode()

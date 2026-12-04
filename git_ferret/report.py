@@ -25,7 +25,7 @@ from typing import TextIO
 from git_ferret.models import Finding, RepoReport
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
-WARNING_EMOJI = "⚠️"
+WARNING_EMOJI = "❗"
 
 
 def _line_for(finding: Finding) -> str:
@@ -39,6 +39,13 @@ def _line_for(finding: Finding) -> str:
     An emoji left blank falls back to the status's own glyph, so a list reads
     by shape rather than by which call sites remembered to pass one. An override
     is reserved for the one case where a status is not quite the verdict.
+
+    One space separates the glyph from the branch, matching the stale warning.
+    Every glyph is a single-codepoint emoji with East Asian Width wide, so a
+    terminal advances it two cells and the space lands in the same place
+    everywhere. A text-presentation character promoted with U+FE0F breaks that:
+    some terminals advance it one cell while drawing it two cells wide, so the
+    glyph paints over the space after it.
     """
     emoji = finding.emoji or finding.status.EMOJI
     parts = [f"{emoji} `{finding.branch}` {finding.status.MARKER}"]
@@ -122,11 +129,6 @@ def render_repo(report: RepoReport, root: Path | None = None) -> str:
     return _block(lines)
 
 
-def render_header() -> str:
-    """The document title, as a block separated from the first repository."""
-    return _block(["# git-ferret"])
-
-
 def render_stale_warning(stale_count: int, total: int) -> str:
     """The stale-state warning, printed once after the report.
 
@@ -144,7 +146,7 @@ def render_stale_warning(stale_count: int, total: int) -> str:
         return ""
     return _block(
         [
-            f"> {WARNING_EMOJI}  {stale_count} of {total} repositories "
+            f"> {WARNING_EMOJI} {stale_count} of {total} repositories "
             f"analysed from stale local state (no successful fetch this run)",
         ]
     )
@@ -156,11 +158,19 @@ def render_report(reports: list[RepoReport], stale_count: int, root: Path | None
     Same lines as streaming them one at a time, so the two cannot drift; only
     the trailing blank line is dropped, because a document ends with one
     newline rather than with a separator.
+
+    There is no document title. The report is read as a list of repositories,
+    and a heading that only repeats the command's own name pushes the first
+    repository down without saying anything about it.
+
+    An empty report is the empty string, not a lone newline, so a caller that
+    writes the result prints exactly what the streamed path prints: nothing.
     """
     body = "".join(render_repo(report, root) for report in reports)
-    return (
-        render_header() + body + render_stale_warning(stale_count, len(reports))
-    ).rstrip() + "\n"
+    document = body + render_stale_warning(stale_count, len(reports))
+    if not document:
+        return ""
+    return document.rstrip() + "\n"
 
 
 def _split_heading(text: str) -> tuple[str, str]:

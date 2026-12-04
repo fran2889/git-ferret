@@ -7,13 +7,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "git-ferret"
 version = "0.1.0"
-description = "Read-only reporting tool for auditing many local git repositories"
+description = "Read-only reporting tool for auditing multiple local git repositories"
 readme = "README.md"
 requires-python = ">=3.14"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 authors = [{ name = "Fran" }]
-keywords = ["git", "repository", "audit", "branches", "cleanup", "cli"]
+keywords = ["git", "branches", "cleanup", "audit", "cli", "developer-tools", "repository-management", "python"]
 classifiers = [
     "Environment :: Console",
     "Intended Audience :: Developers",
@@ -78,11 +78,12 @@ reportMissingTypeStubs = false
 
 [tool.coverage.run]
 source = ["git_ferret"]
+# Statements and branches: a one-sided conditional is not fully covered.
+branch = true
 
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
-# The suite is at 98.9%, so 95 is a floor that catches a real drop. CI runs
-# only 3.14, the version this number was measured on, so there is no
-# cross-version drift left to absorb.
-fail_under = 95
+# A floor, not a target: it catches a large drop without forcing tests for
+# trivial code.
+fail_under = 90

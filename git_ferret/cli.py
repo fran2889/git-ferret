@@ -7,8 +7,10 @@ Three subcommands, each independently runnable. All default to fetching and all
 accept ``--no-fetch``, so the intended rhythm is one fetching run followed by
 cheap repeat runs against local state.
 
-Report-only: the sole write this tool performs is ``git merge --ff-only``
-behind ``local --update``, which is off unless asked for.
+Report-only: the sole writes this tool performs are ``git merge --ff-only`` in a
+clean worktree and a compare-and-swap ``git update-ref`` for a clean branch that
+is not checked out, both behind ``local --update``, which is off unless asked
+for.
 """
 
 from __future__ import annotations
@@ -17,6 +19,8 @@ import functools
 import subprocess
 import sys
 from collections.abc import Callable
+from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 
 import click
@@ -26,25 +30,25 @@ from git_ferret import __version__
 from git_ferret.analysis.health import report_remote_health
 from git_ferret.analysis.local import analyse_local
 from git_ferret.analysis.remote import (
+    UNMERGED_STATUSES,
     analyse_merged_candidates,
     analyse_remote,
 )
 from git_ferret.config import Config, ConfigError, resolve_identities
 from git_ferret.discovery import discover_repos, list_worktrees
-from git_ferret.gitcmd import GitError, GitUnavailable, require_git, run_git
+from git_ferret.gitcmd import GitError, GitUnavailable, require_git, run_git, run_git_text
 from git_ferret.gitops import fetch_all, resolve_base_ref
 from git_ferret.models import RepoReport
 from git_ferret.report import (
     display_path,
     emit,
-    render_header,
     render_repo,
     render_stale_warning,
 )
 
 app = typer.Typer(help="Audit many local git repositories at once. Reports only.")
 
-Analysis = Callable[[Path, Config, str | None, list[str], str | None], RepoReport]
+Analysis = Callable[[Path, Config, str | None, list[str], str | list[str] | None], RepoReport]
 
 ANALYSES: dict[str, Analysis] = {
     "local": lambda repo, cfg, base, ids, bfilter: analyse_local(repo, cfg, base),
@@ -96,6 +100,33 @@ def _aborts_on_interrupt(func: Callable[..., None]) -> Callable[..., None]:
     return wrapper
 
 
+def _emit_repo(report: RepoReport, root: Path, quiet: bool, hide_unmerged: bool = False) -> None:
+    """Print one repository's section, unless quiet hides it.
+
+    The filter lives here, after analysis and after the stale and analysed
+    counters have been updated, so a hidden repository still counts in the
+    footer even though its section is gone. Without ``hide_unmerged``, quiet
+    removes whole sections and never lines.
+
+    ``hide_unmerged`` is the one command-specific rule: ``merged --quiet``
+    drops branches whose verdict is not merged, keeping repository-level
+    warnings such as ``[NO BASE]`` and ``[UNREACHABLE]`` visible.
+    """
+    if not quiet:
+        emit(render_repo(report, root))
+        return
+    visible = (
+        [finding for finding in report.findings if finding.status not in UNMERGED_STATUSES]
+        if hide_unmerged
+        else report.findings
+    )
+    if not visible:
+        return
+    if hide_unmerged:
+        report = replace(report, findings=visible)
+    emit(render_repo(report, root))
+
+
 @app.command()
 @_aborts_on_interrupt
 def local(
@@ -106,7 +137,13 @@ def local(
     update: bool = typer.Option(
         False,
         "--update",
-        help="Fast-forward clean worktrees. This is the only write this tool performs.",
+        help=(
+            "Fast-forward clean worktrees and unchecked-out branches. "
+            "This is the only write this tool performs."
+        ),
+    ),
+    quiet: bool = typer.Option(
+        False, "--quiet", "-q", help="Print only repositories with findings."
     ),
 ) -> None:
     """Branches checked out locally, worktrees, dirty state."""
@@ -117,11 +154,8 @@ def local(
 
     repos = discover_repos(root)
     stale = analysed = 0
-    # The title is all that can be said before the first fetch: repositories
-    # are fetched as their analysis starts, so partial results appear as soon
-    # as the first repository is ready. The stale count is a footer.
-    emit(render_header())
-
+    # Repositories are fetched as their analysis starts, so each section can be
+    # printed as soon as it is ready and the stale count can wait for the footer.
     for repo in repos:
         fetch = _fetch_report(repo, no_fetch)
         base_ref = resolve_base_ref(repo)
@@ -136,8 +170,8 @@ def local(
         if report.is_stale:
             stale += 1
         if update:
-            updated.extend((repo, branch) for branch in fast_forward_worktrees(repo))
-        emit(render_repo(report, root))
+            updated.extend((repo, branch) for branch in fast_forward_branches(repo))
+        _emit_repo(report, root, quiet)
 
     _emit_summary(updated, root)
     _emit_footer(stale, analysed)
@@ -149,12 +183,21 @@ def remote(
     path: Path = typer.Argument(Path(".")),
     no_fetch: bool = typer.Option(False, "--no-fetch"),
     author: list[str] = typer.Option(
-        [], "--author", help="Substring of 'Name <email>'. Repeatable, or comma-separated."
+        [],
+        "--author",
+        help="Case-insensitive substring of 'Name <email>'. Repeatable, or comma-separated.",
     ),
-    branch: str | None = typer.Option(None, "--branch", help="Substring of the branch name."),
+    branch: list[str] = typer.Option(
+        [],
+        "--branch",
+        help="Case-insensitive substring of the branch name. Repeatable, or comma-separated.",
+    ),
+    quiet: bool = typer.Option(
+        False, "--quiet", "-q", help="Print only repositories with findings."
+    ),
 ) -> None:
     """Remote branches matching the filters."""
-    _run(ANALYSES["remote"], path, no_fetch, author, branch)
+    _run(ANALYSES["remote"], path, no_fetch, author, branch, quiet)
 
 
 @app.command()
@@ -163,12 +206,24 @@ def merged(
     path: Path = typer.Argument(Path(".")),
     no_fetch: bool = typer.Option(False, "--no-fetch"),
     author: list[str] = typer.Option(
-        [], "--author", help="Substring of 'Name <email>'. Repeatable, or comma-separated."
+        [],
+        "--author",
+        help="Case-insensitive substring of 'Name <email>'. Repeatable, or comma-separated.",
     ),
-    branch: str | None = typer.Option(None, "--branch", help="Substring of the branch name."),
+    branch: list[str] = typer.Option(
+        [],
+        "--branch",
+        help="Case-insensitive substring of the branch name. Repeatable, or comma-separated.",
+    ),
+    quiet: bool = typer.Option(
+        False,
+        "--quiet",
+        "-q",
+        help="Print only repositories with deletion candidates or repository warnings.",
+    ),
 ) -> None:
     """Remote branches whose changes are already in the base branch."""
-    _run(ANALYSES["merged"], path, no_fetch, author, branch)
+    _run(ANALYSES["merged"], path, no_fetch, author, branch, quiet, hide_unmerged=True)
 
 
 def build_parser() -> typer.Typer:
@@ -215,22 +270,21 @@ def _warn(message: str) -> None:
     print(message, file=sys.stderr)
 
 
-def _fetch_report(repo: Path, no_fetch: bool) -> tuple[bool, bool]:
-    """Fetch *repo* unless asked not to; return ``(attempted, failed)``.
-
-    The one place a fetch happens. Its outcome is recorded on the report the
-    caller is about to build, so the analyses stay free of the network and the
-    stale warning and the ``[UNREACHABLE]`` finding read from the same source.
-    """
-    if no_fetch:
-        return False, False
-    ok, _when = fetch_all(repo)
-    return True, not ok
+def _fetch_report(repo: Path, no_fetch: bool) -> tuple[bool, datetime | None] | None:
+    """Return the fetch result for this run, or None when fetching was skipped."""
+    return None if no_fetch else fetch_all(repo)
 
 
-def _stamp_fetch(report: RepoReport, fetch: tuple[bool, bool]) -> None:
-    """Record the run's fetch outcome on *report*, for the heading and warning."""
-    report.fetch_attempted, report.fetch_failed = fetch
+def _stamp_fetch(report: RepoReport, fetch: tuple[bool, datetime | None] | None) -> None:
+    """Combine this run's fetch outcome with the timestamps found by the analysis."""
+    report.fetch_attempted = fetch is not None
+    if fetch is not None:
+        ok, when = fetch
+        report.fetch_failed = not ok
+        if when is not None and (
+            report.fetched_at is None or when.timestamp() > report.fetched_at.timestamp()
+        ):
+            report.fetched_at = when
 
 
 def _run(
@@ -238,7 +292,9 @@ def _run(
     path: Path,
     no_fetch: bool,
     author: list[str] | None,
-    branch_filter: str | None,
+    branch_filter: str | list[str] | None,
+    quiet: bool,
+    hide_unmerged: bool = False,
 ) -> None:
     config = Config.load()
     root = _resolve_root(path)
@@ -248,8 +304,6 @@ def _run(
     stale = analysed = 0
     # Fetch each repository as its turn comes (see `local`): results stream as
     # each one is ready rather than waiting for every fetch to finish.
-    emit(render_header())
-
     for repo in repos:
         fetch = _fetch_report(repo, no_fetch)
         # Base ref resolved AFTER the fetch above. Resolving first would judge a
@@ -267,7 +321,7 @@ def _run(
         analysed += 1
         if report.is_stale:
             stale += 1
-        emit(render_repo(report, root))
+        _emit_repo(report, root, quiet, hide_unmerged)
 
     _emit_footer(stale, analysed)
 
@@ -277,10 +331,19 @@ def run_command(
     path: Path,
     no_fetch: bool,
     author: list[str] | None = None,
-    branch_filter: str | None = None,
+    branch_filter: str | list[str] | None = None,
+    quiet: bool = False,
 ) -> None:
     """Run one named subcommand's analysis over *path*."""
-    _run(ANALYSES[command], path, no_fetch, author or [], branch_filter)
+    _run(
+        ANALYSES[command],
+        path,
+        no_fetch,
+        author or [],
+        branch_filter,
+        quiet,
+        hide_unmerged=command == "merged",
+    )
 
 
 def _emit_summary(updated: list[tuple[Path, str]], root: Path) -> None:
@@ -313,8 +376,48 @@ def _emit_footer(stale: int, analysed: int) -> None:
         emit(render_stale_warning(stale, analysed))
 
 
-def fast_forward_worktrees(repo: Path) -> list[str]:
+def fast_forward_branches(repo: Path) -> list[str]:
     """The branches fast-forwarded in *repo*, and nothing else.
+
+    The worktree pass runs first and owns every checked-out branch. The ref-only
+    pass then moves branches no worktree has checked out. Only branches that
+    moved are returned. The report already covers the branches it has a finding
+    for; a write refused at the CAS boundary is silent.
+    """
+    worktrees = list_worktrees(repo)
+    updated = _fast_forward_worktrees(worktrees)
+    if _has_in_progress_operation(worktrees):
+        return updated
+    checked_out = {branch for _, branch in worktrees if branch is not None}
+    updated.extend(_fast_forward_refs(repo, checked_out))
+    return updated
+
+
+def _has_in_progress_operation(worktrees: list[tuple[Path, str | None]]) -> bool:
+    """Whether a worktree is mid-rebase, mid-am, or mid-bisect.
+
+    All three detach HEAD, so the branch they are working on is absent from
+    ``list_worktrees`` and would look unchecked-out to the ref-only pass.
+    Moving that branch would fight the operation, so the ref-only pass is
+    skipped for the repository. A worktree whose git dir cannot be read fails
+    closed, because this gates a write.
+    """
+    for worktree, _ in worktrees:
+        git_dir = run_git(worktree, "rev-parse", "--absolute-git-dir")
+        if git_dir.returncode != 0 or not git_dir.stdout.strip():
+            return True
+        state = Path(git_dir.stdout.strip())
+        if (
+            (state / "rebase-merge").exists()
+            or (state / "rebase-apply").exists()
+            or (state / "BISECT_LOG").exists()
+        ):
+            return True
+    return False
+
+
+def _fast_forward_worktrees(worktrees: list[tuple[Path, str | None]]) -> list[str]:
+    """The checked-out branches fast-forwarded by the worktree pass.
 
     ``git merge --ff-only`` in each clean, attached worktree that is behind its
     upstream. Git itself refuses a fast-forward that would overwrite a locally
@@ -335,7 +438,7 @@ def fast_forward_worktrees(repo: Path) -> list[str]:
     unreported for that reason, not by oversight.
     """
     updated: list[str] = []
-    for worktree, branch in list_worktrees(repo):
+    for worktree, branch in worktrees:
         if branch is None:
             continue
         status = run_git(worktree, "status", "--porcelain", check=False)
@@ -353,6 +456,76 @@ def fast_forward_worktrees(repo: Path) -> list[str]:
         if proc.returncode == 0:
             updated.append(branch)
     return updated
+
+
+def _fast_forward_refs(repo: Path, checked_out: set[str]) -> list[str]:
+    """Move unchecked-out branches whose upstream descends from their tip."""
+    refs = run_git_text(repo, "for-each-ref", "--format=%(refname)%00%(upstream)", "refs/heads/")
+    updated: list[str] = []
+    for line in refs.splitlines():
+        ref, _, upstream = line.partition("\0")
+        branch = ref.removeprefix("refs/heads/")
+        if not branch or branch in checked_out:
+            continue
+        # %(upstream) is the full ref the remote's fetch refspec maps to, so a
+        # local branch cannot shadow it. A local or tag upstream is not a
+        # remote-tracking ref, and the ref-only pass does not update it.
+        if not upstream.startswith("refs/remotes/"):
+            continue
+        if _fast_forward_ref(repo, branch, upstream):
+            updated.append(branch)
+    return updated
+
+
+def _fast_forward_ref(repo: Path, branch: str, upstream: str) -> bool:
+    """Move one unchecked-out branch when the move is a genuine fast-forward."""
+    old_proc = run_git(repo, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}")
+    if old_proc.returncode != 0 or not old_proc.stdout.strip():
+        return False
+    new_proc = run_git(repo, "rev-parse", "--verify", "--quiet", upstream)
+    if new_proc.returncode != 0 or not new_proc.stdout.strip():
+        return False
+    old = old_proc.stdout.strip()
+    new = new_proc.stdout.strip()
+    if old == new:
+        return False
+    ancestor = run_git(repo, "merge-base", "--is-ancestor", old, new)
+    if ancestor.returncode != 0:
+        return False
+    # Both write-boundary checks run as late as possible. `git update-ref`
+    # dereferences a symbolic ref, so a symbolic `refs/heads/<branch>` would
+    # move its target (a checked-out `main`, or a remote-tracking ref) rather
+    # than the branch itself. Refuse anything symbolic, and fail closed when
+    # the check cannot prove the ref is direct: `symbolic-ref --quiet` exits 0
+    # for a symbolic ref and 1 for a direct one. `_move_ref` passes
+    # `--no-deref` so the write itself cannot follow a ref that turns symbolic
+    # between this check and the compare-and-swap.
+    symbolic = run_git(repo, "symbolic-ref", "--quiet", f"refs/heads/{branch}")
+    if symbolic.returncode != 1:
+        return False
+    # Revalidate checked-out membership at the write boundary, immediately
+    # before the CAS. The snapshot the caller filtered with can go stale between
+    # then and here: another process may have checked this branch out or added a
+    # worktree for it, and git has no atomic "ref is not checked out" lock, so
+    # this narrows the window to the write itself.
+    if branch in {b for _, b in list_worktrees(repo) if b is not None}:
+        return False
+    return _move_ref(repo, branch, new, old)
+
+
+def _move_ref(repo: Path, branch: str, new: str, old: str) -> bool:
+    """Compare-and-swap refs/heads/<branch> from *old* to *new*.
+
+    ``--no-deref`` keeps the write on the named ref even if it has become
+    symbolic since the caller checked it; without it, ``update-ref`` would
+    follow the symref and move its target instead. If the ref did become
+    symbolic, the expected-old OID cannot match the symref's target string, so
+    the write is refused. The expected-old value is mandatory: without it
+    ``update-ref`` would silently overwrite a branch that moved or was
+    recreated after it was read.
+    """
+    proc = run_git(repo, "update-ref", "--no-deref", f"refs/heads/{branch}", new, old)
+    return proc.returncode == 0
 
 
 def _configure_output() -> None:
