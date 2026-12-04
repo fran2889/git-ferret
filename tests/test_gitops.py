@@ -9,6 +9,7 @@ import pytest
 
 from git_ferret.gitcmd import GitUnavailable
 from git_ferret.gitops import (
+    _has_fetch_target,  # pyright: ignore[reportPrivateUsage]
     base_ref_is_remote,
     fetch_all,
     fetch_head_mtime,
@@ -82,6 +83,44 @@ def test_fetch_failure_is_not_fatal(tmp_path: Path):
     run(repo, "remote", "add", "origin", "/nonexistent/path.git")
     ok, when = fetch_all(repo)
     assert ok is False and when is None
+
+
+def test_has_fetch_target_is_false_for_a_local_only_repository(tmp_path: Path):
+    repo = make_repo(tmp_path / "r")
+    assert _has_fetch_target(repo) is False
+
+
+def test_has_fetch_target_is_true_for_an_active_remote(tmp_path: Path):
+    repo = make_repo(tmp_path / "r")
+    run(repo, "remote", "add", "origin", "https://example.invalid/origin.git")
+    assert _has_fetch_target(repo) is True
+
+
+def test_has_fetch_target_is_false_when_every_remote_is_skipped(tmp_path: Path):
+    repo = make_repo(tmp_path / "r")
+    run(repo, "remote", "add", "origin", "https://example.invalid/origin.git")
+    run(repo, "remote", "add", "mirror", "https://example.invalid/mirror.git")
+    run(repo, "config", "remote.origin.skipFetchAll", "true")
+    run(repo, "config", "remote.mirror.skipDefaultUpdate", "true")
+    assert _has_fetch_target(repo) is False
+
+
+def test_has_fetch_target_is_true_when_one_remote_is_still_active(tmp_path: Path):
+    repo = make_repo(tmp_path / "r")
+    run(repo, "remote", "add", "origin", "https://example.invalid/origin.git")
+    run(repo, "remote", "add", "mirror", "https://example.invalid/mirror.git")
+    run(repo, "config", "remote.origin.skipFetchAll", "true")
+    run(repo, "config", "remote.mirror.skipFetchAll", "false")
+    assert _has_fetch_target(repo) is True
+
+
+def test_has_fetch_target_honours_the_last_duplicate_skip_setting(tmp_path: Path):
+    repo = make_repo(tmp_path / "r")
+    run(repo, "remote", "add", "origin", "https://example.invalid/origin.git")
+    # Git maps both names to the same setting, so the last one written wins.
+    run(repo, "config", "remote.origin.skipFetchAll", "true")
+    run(repo, "config", "remote.origin.skipDefaultUpdate", "false")
+    assert _has_fetch_target(repo) is True
 
 
 def test_fetch_all_does_not_swallow_a_missing_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

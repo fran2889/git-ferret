@@ -359,6 +359,9 @@ every repository carries the time of its last successful fetch:
 fetched 2026-10-16 09:41:02 · base: origin/main
 ```
 
+A local-only repository shows `never fetched` if it has neither a fetch record nor remote-tracking
+refs. If you remove a remote after fetching, later scans still show the recorded fetch time.
+
 When any repository was read without a successful fetch this run, a warning appears once at the end
 of the report. It is a footer rather than a header because repositories are fetched one at a time
 as their analysis starts, so the count is not known until the last one has been read. A repository
@@ -371,10 +374,10 @@ A local `main` forty commits behind would report live branches as unmerged and s
 live work. When no remote ref exists it falls back to the local one, and says so, which is a weaker
 claim, and the output treats it as one.
 
-All three commands fetch (`git fetch --all --prune`) before analysing, so the refs they read are
-current. A failed fetch is never fatal: the repository is still analysed and the failure is
-reported. A `git` that cannot be executed is not a fetch failure: the run stops before reading any
-repository and exits 2.
+All three commands fetch (`git fetch --all --prune`) before analysing when at least one remote
+participates, so the refs they read are current. A failed fetch is never fatal: the repository is
+still analysed and the failure is reported. A `git` that cannot be executed is not a fetch
+failure: the run stops before reading any repository and exits 2.
 
 Once you have a fresh set of refs, repeat runs are cheap and touch no network:
 

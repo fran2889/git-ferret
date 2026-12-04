@@ -9,13 +9,17 @@
    the branch the remote actually has.
 """
 
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 
 from git_ferret import cli as cli_module
 from git_ferret.analysis.merged import merge_verdict
-from git_ferret.cli import run_command
+from git_ferret.cli import (
+    _stamp_fetch,  # pyright: ignore[reportPrivateUsage]
+    run_command,
+)
 from git_ferret.config import Config
 from git_ferret.gitcmd import GitError
 from git_ferret.gitops import resolve_base_ref
@@ -131,6 +135,38 @@ def test_missing_path_is_a_usage_error(tmp_path: Path):
 def test_report_records_whether_fetch_was_attempted():
     r = RepoReport(path=Path("/tmp/r"), base_ref="origin/main", fetch_attempted=False)
     assert r.fetch_attempted is False
+
+
+def test_stamp_fetch_prefers_the_fetch_made_this_run():
+    analysis = datetime(2021, 1, 1, 0, 0, 0)
+    fetched = datetime(2026, 1, 1, 0, 0, 0)
+    report = RepoReport(path=Path("/tmp/r"), fetched_at=analysis)
+
+    _stamp_fetch(report, (True, fetched))
+
+    assert report.fetched_at == fetched
+    assert report.fetch_attempted is True
+    assert report.fetch_failed is False
+
+
+def test_stamp_fetch_keeps_a_newer_analysis_timestamp():
+    fetched = datetime(2021, 1, 1, 0, 0, 0)
+    analysis = datetime(2026, 1, 1, 0, 0, 0)
+    report = RepoReport(path=Path("/tmp/r"), fetched_at=analysis)
+
+    _stamp_fetch(report, (True, fetched))
+
+    assert report.fetched_at == analysis
+
+
+def test_stamp_fetch_without_a_fetch_marks_it_unattempted():
+    analysis = datetime(2021, 1, 1, 0, 0, 0)
+    report = RepoReport(path=Path("/tmp/r"), fetched_at=analysis)
+
+    _stamp_fetch(report, None)
+
+    assert report.fetch_attempted is False
+    assert report.fetched_at == analysis
 
 
 def test_stale_warning_counts_only_repositories_that_were_analysed(
