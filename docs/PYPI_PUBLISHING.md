@@ -8,8 +8,8 @@ hand-edit versions, tags, or `.release-please-manifest.json`.
 
 1. Merge the release-please pull request, for example `chore(main): release 0.2.0`.
    release-please creates the `vX.Y.Z` tag and a draft GitHub release.
-2. The `Release Please` workflow builds the wheel and sdist, checks them with `twine`, smoke-tests
-   the wheel, attaches the artifacts to the draft, and publishes the release.
+2. The `Release Please` workflow builds the wheel and sdist, checks them with `twine`, attaches
+   them to the draft, and publishes the release.
 
 The workflow verifies that the tag names the commit it checked out before it builds anything. A tag
 for an earlier commit fails the run instead of attaching artifacts to the wrong release.
