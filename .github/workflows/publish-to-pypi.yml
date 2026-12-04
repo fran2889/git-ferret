@@ -43,7 +43,6 @@ jobs:
             name: pypi
             url: https://pypi.org/p/git-ferret
         steps:
-            # Publish the tested release artifacts rather than rebuilding them.
             - name: Download the published release artifacts
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
