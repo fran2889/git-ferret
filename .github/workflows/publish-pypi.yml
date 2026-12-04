@@ -13,7 +13,6 @@ on:
 
 permissions:
     contents: read
-    id-token: write
 
 concurrency:
     group: pypi-${{ inputs.tag }}
@@ -23,6 +22,10 @@ jobs:
     publish:
         runs-on: ubuntu-latest
         timeout-minutes: 10
+        # Trusted publishing mints a short-lived token from the OIDC identity,
+        # so the permission belongs on this job rather than the whole workflow.
+        permissions:
+            id-token: write
         environment:
             name: pypi
             url: https://pypi.org/p/git-ferret
@@ -54,5 +57,3 @@ jobs:
                   ls -l dist
 
             - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
-              with:
-                  packages-dir: dist/
