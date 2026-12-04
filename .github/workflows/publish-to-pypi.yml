@@ -22,9 +22,12 @@ jobs:
     publish:
         runs-on: ubuntu-latest
         timeout-minutes: 10
+        # Job-level permissions override the workflow-level block, so
+        # contents: read has to be repeated here for the release download.
         # Trusted publishing mints a short-lived token from the OIDC identity,
-        # so the permission belongs on this job rather than the whole workflow.
+        # so that permission also belongs on this job.
         permissions:
+            contents: read
             id-token: write
         environment:
             name: pypi
@@ -42,17 +45,15 @@ jobs:
             # Trusted publishing needs no stored token, and the artifacts come
             # from the GitHub release rather than a rebuild, so what is
             # published is exactly what was smoke-tested there.
-            - name: Download the release artifacts
+            - name: Download the published release artifacts
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                   GH_REPO: ${{ github.repository }}
                   TAG: ${{ inputs.tag }}
               run: |
                   mkdir -p dist
-                  if [ "$(gh release view "$TAG" --json isDraft --jq '.isDraft')" = "true" ]; then
-                      echo "error: $TAG is still a draft release" >&2
-                      exit 1
-                  fi
+                  # A draft release is invisible to a contents: read token, so a
+                  # draft or missing release fails here. Publish the release first.
                   gh release download "$TAG" --dir dist --pattern '*.whl' --pattern '*.tar.gz'
                   ls -l dist
 
