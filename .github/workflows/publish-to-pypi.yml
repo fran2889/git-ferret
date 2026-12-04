@@ -2,7 +2,7 @@ name: Publish to PyPI
 
 # Deliberately manual. Publishing is a decision, not a consequence of merging
 # a release pull request. The workflow is ready; enabling it is a repository
-# and PyPI configuration step described in docs/releasing.md.
+# and PyPI configuration step described in docs/PYPI_PUBLISHING.md.
 on:
     workflow_dispatch:
         inputs:

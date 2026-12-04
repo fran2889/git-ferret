@@ -540,8 +540,8 @@ hooks, the testing philosophy, and the pull request process. The merge gate is d
 `.github/workflows/ci.yml`; `make check-full` runs the local equivalents of the Linux checks, and
 CONTRIBUTING.md explains the workflow. Dependency review, CodeQL, and a nightly macOS and Windows
 run are separate checks. Releases are cut by release-please from Conventional Commits; the
-[releasing runbook](docs/releasing.md) covers the flow and the recovery procedure for a failed
-build.
+[publishing runbook](docs/PYPI_PUBLISHING.md) covers the flow, the recovery procedure for a failed
+build, and how to publish to PyPI.
 
 ---
 

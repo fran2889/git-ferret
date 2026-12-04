@@ -1,4 +1,4 @@
-# Releasing
+# PyPI publishing
 
 release-please is the only release path. It runs on pushes to `main`, opens a release pull request
 from Conventional Commits, and publishes the draft release when that pull request is merged. Do not
@@ -48,18 +48,20 @@ tag.
 ## Publishing to PyPI
 
 Publishing to PyPI is not automatic. The workflow exists at
-`.github/workflows/publish-pypi.yml`, but it runs only when a person dispatches it with a release
+`.github/workflows/publish-to-pypi.yml`, but it runs only when a person dispatches it with a release
 tag. That is the step that stays manual until the project decides to publish.
 
 To enable it:
 
 1. On PyPI, add a trusted publisher for `git-ferret`: owner `fran2889`, repository `git-ferret`,
-   workflow `publish-pypi.yml`, environment `pypi`. Until the project exists on PyPI, register a
+   workflow `publish-to-pypi.yml`, environment `pypi`. Until the project exists on PyPI, register a
    pending publisher from your account's Publishing settings instead; the first successful publish
    converts it into a normal publisher. A pending publisher does not reserve the name, so set it up
    only when you are ready to publish.
-2. In the GitHub repository, create an environment named `pypi` and protect it with the reviewers
-   you want. There is no stored token; the workflow uses OpenID Connect.
+2. In the GitHub repository, create an environment named `pypi`. Allow deployments only from
+   `main` and `v*` tags, so a dispatch from a side branch fails at the environment gate, and add
+   required reviewers if you want an approval step. There is no stored token; the workflow uses
+   OpenID Connect.
 3. Dispatch **Publish to PyPI** with the tag of a published GitHub release, for example `v0.2.0`.
 
 The workflow validates the tag format before doing anything else, refuses a draft release, downloads
