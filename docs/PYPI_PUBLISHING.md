@@ -65,7 +65,7 @@ To enable it:
    example `v0.2.0`. Dispatching from a side branch fails at the environment gate.
 
 The workflow checks the tag format in a `verify-release` job before the `pypi` environment is
-deployed, and runs for the same tag are serialized so two dispatches cannot publish at once. It then
+deployed, and all publish runs are serialized so two dispatches cannot publish at once. It then
 downloads the artifacts already attached to the published GitHub release. A draft release is
 invisible to the job's `contents: read` token, so a draft or missing release fails at the download;
 publish the release first. The artifacts are not rebuilt, so what reaches PyPI is what was tested on
