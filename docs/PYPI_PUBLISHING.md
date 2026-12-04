@@ -61,11 +61,24 @@ To enable it:
 2. In the GitHub repository, create an environment named `pypi` and restrict deployments to `main`
    and `v*` tags, so a dispatch from a side branch fails at the environment gate. It has no required
    reviewers. There is no stored token; the workflow uses OpenID Connect.
-3. Dispatch **Publish to PyPI** with the tag of a published GitHub release, for example `v0.2.0`.
+3. From `main`, dispatch **Publish to PyPI** and enter the tag of a published GitHub release, for
+   example `v0.2.0`. Dispatching from a side branch fails at the environment gate.
 
-The workflow validates the tag format before doing anything else, refuses a draft release, downloads
-the artifacts already attached to the GitHub release, and publishes those exact files. It does not
-rebuild them, so what reaches PyPI is what was tested on GitHub.
+The workflow validates the tag format before doing anything else, then downloads the artifacts
+already attached to the published GitHub release. A draft release is invisible to the job's
+`contents: read` token, so a draft or missing release fails at the download; publish the release
+first. The artifacts are not rebuilt, so what reaches PyPI is what was tested on GitHub.
+
+## Failure handling
+
+- A run that fails with an environment protection error before its first step was not dispatched
+  from `main` or a `v*` tag. Dispatch it from `main`.
+- A draft or missing release makes the artifact download fail. Publish the release first; the
+  workflow never rebuilds artifacts.
+- A publish is not retried. PyPI rejects a second upload of the same version, so a failed publish is
+  recovered by rolling forward to a new version, not by re-dispatching the same tag. A failed release
+  build is handled as described in
+  [Recovering a failed release build](#recovering-a-failed-release-build).
 
 Once PyPI publishing is live, switch the primary install instruction in the README to
 `uv tool install git-ferret`; keep the checkout path for contributors.
