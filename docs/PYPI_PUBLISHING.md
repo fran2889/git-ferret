@@ -100,8 +100,6 @@ tag.
 
 - A run that fails with an environment protection error before its first step was not dispatched
   from `main` or a `v*` tag. Dispatch it from `main`.
-- A draft or missing release makes the artifact download fail. Publish the release first; the
-  workflow never rebuilds artifacts.
 - A publish is not retried. PyPI rejects a second upload of the same version, so a failed publish is
   recovered by rolling forward to a new version, not by re-dispatching the same tag. A failed
   release build is handled as described in
