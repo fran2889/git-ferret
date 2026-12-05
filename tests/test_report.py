@@ -6,7 +6,7 @@
 import io
 import re
 import unicodedata
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -56,7 +56,7 @@ def test_render_includes_repo_heading_and_findings():
 
 
 def test_render_uses_absolute_fetch_timestamp():
-    rep = _repo(fetched_at=datetime(2026, 10, 16, 9, 41, 2))
+    rep = _repo(fetched_at=datetime(2026, 10, 16, 9, 41, 2, tzinfo=UTC))
     out = render_report([rep], stale_count=0)
     assert "2026-10-16 09:41:02" in out
 
@@ -214,7 +214,7 @@ def test_fetch_failure_without_a_timestamp_says_so():
 def test_heading_is_followed_directly_by_the_fetch_line():
     # The title and the line under it are one unit; only repositories are
     # separated from each other.
-    rep = _repo(fetched_at=datetime(2026, 10, 16, 9, 41, 2))
+    rep = _repo(fetched_at=datetime(2026, 10, 16, 9, 41, 2, tzinfo=UTC))
     out = render_report([rep], stale_count=0)
     assert "## /tmp/api\nfetched 2026-10-16 09:41:02" in out
 
@@ -341,7 +341,7 @@ def test_streaming_a_stale_report_equals_the_whole_document():
 def test_screen_keeps_the_fetch_line_directly_under_the_title():
     # rich pads a heading with a blank line, which would split one header in
     # two and leave the reader wondering which repository the stamp belongs to.
-    rep = _repo(fetched_at=datetime(2026, 10, 16, 9, 41, 2))
+    rep = _repo(fetched_at=datetime(2026, 10, 16, 9, 41, 2, tzinfo=UTC))
     lines = _on_screen(render_repo(rep))
     assert lines[0] == "/tmp/api"
     assert lines[1] == "fetched 2026-10-16 09:41:02 · base: origin/main"
@@ -405,7 +405,9 @@ def test_screen_shows_the_stale_warning_after_the_report():
 def test_a_failed_fetch_with_a_timestamp_names_the_state_it_read():
     # The two facts a reader needs: the refresh failed, and the report below is
     # from this timestamp rather than from now.
-    rep = _repo(fetched_at=datetime(2026, 10, 16, 9, 41, 2), fetch_failed=True)
+    rep = _repo(
+        fetched_at=datetime(2026, 10, 16, 9, 41, 2, tzinfo=UTC), fetch_failed=True
+    )
     out = render_report([rep], stale_count=1)
     assert "fetch failed; analysed from state as of 2026-10-16 09:41:02" in out
 

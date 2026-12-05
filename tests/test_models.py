@@ -4,7 +4,7 @@
 """Tests for the shared finding and report models."""
 
 import unicodedata
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from git_ferret.models import Finding, RepoReport, Status
@@ -99,7 +99,9 @@ def test_repo_report_is_stale_only_when_nothing_was_refreshed():
     assert RepoReport(path=Path("/tmp/r")).is_stale is True
     assert RepoReport(path=Path("/tmp/r"), fetch_attempted=False).is_stale is True
     assert RepoReport(path=Path("/tmp/r"), fetch_failed=True).is_stale is True
-    fresh = RepoReport(path=Path("/tmp/r"), fetched_at=datetime(2026, 10, 16))
+    fresh = RepoReport(
+        path=Path("/tmp/r"), fetched_at=datetime(2026, 10, 16, tzinfo=UTC)
+    )
     assert fresh.is_stale is False
     # No remote means nothing could have been refreshed: local-only is not
     # stale, however long it has been since anything touched it.

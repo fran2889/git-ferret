@@ -14,6 +14,7 @@ from git_ferret.gitops import (
     fetch_all,
     fetch_head_mtime,
     list_branches,
+    refs_updated_at,
     resolve_base_ref,
     tree_hash,
 )
@@ -152,6 +153,14 @@ def test_fetch_head_mtime_none_before_any_fetch(tmp_path: Path):
     (repo / "f.txt").write_text("a\n")
     commit(repo, "base")
     assert fetch_head_mtime(repo) is None
+
+
+def test_refs_updated_at_is_timezone_aware(tmp_path: Path):
+    repo = make_repo(tmp_path / "r")
+    (repo / ".git" / "FETCH_HEAD").write_text("abc\t\tbranch 'main' of /tmp/src\n")
+    updated = refs_updated_at(repo)
+    assert updated is not None
+    assert updated.tzinfo is not None
 
 
 def test_list_branches_marks_deleted_upstream(tmp_path: Path):

@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from git_ferret.config import Config, is_always_excluded
@@ -191,8 +191,10 @@ def _report_shelves(worktree: Path, branch: str | None, report: RepoReport) -> N
         if not shelf.is_dir() or shelf.name.startswith(AUTO_SHELF_PREFIX):
             continue
         try:
-            modified = datetime.fromtimestamp(shelf.stat().st_mtime).strftime(
-                SHELF_TIMESTAMP_FORMAT
+            modified = (
+                datetime.fromtimestamp(shelf.stat().st_mtime, tz=UTC)
+                .astimezone()
+                .strftime(SHELF_TIMESTAMP_FORMAT)
             )
         except OSError:
             modified = "unknown"

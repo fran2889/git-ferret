@@ -9,7 +9,7 @@
    the branch the remote actually has.
 """
 
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -143,8 +143,8 @@ def test_report_records_whether_fetch_was_attempted():
 
 
 def test_stamp_fetch_prefers_the_fetch_made_this_run():
-    analysis = datetime(2021, 1, 1, 0, 0, 0)
-    fetched = datetime(2026, 1, 1, 0, 0, 0)
+    analysis = datetime(2021, 1, 1, 0, 0, 0, tzinfo=UTC)
+    fetched = datetime(2026, 1, 1, 0, 0, 0, tzinfo=UTC)
     report = RepoReport(path=Path("/tmp/r"), fetched_at=analysis)
 
     _stamp_fetch(report, (True, fetched))
@@ -155,8 +155,8 @@ def test_stamp_fetch_prefers_the_fetch_made_this_run():
 
 
 def test_stamp_fetch_keeps_a_newer_analysis_timestamp():
-    fetched = datetime(2021, 1, 1, 0, 0, 0)
-    analysis = datetime(2026, 1, 1, 0, 0, 0)
+    fetched = datetime(2021, 1, 1, 0, 0, 0, tzinfo=UTC)
+    analysis = datetime(2026, 1, 1, 0, 0, 0, tzinfo=UTC)
     report = RepoReport(path=Path("/tmp/r"), fetched_at=analysis)
 
     _stamp_fetch(report, (True, fetched))
@@ -165,7 +165,7 @@ def test_stamp_fetch_keeps_a_newer_analysis_timestamp():
 
 
 def test_stamp_fetch_without_a_fetch_marks_it_unattempted():
-    analysis = datetime(2021, 1, 1, 0, 0, 0)
+    analysis = datetime(2021, 1, 1, 0, 0, 0, tzinfo=UTC)
     report = RepoReport(path=Path("/tmp/r"), fetched_at=analysis)
 
     _stamp_fetch(report, None)

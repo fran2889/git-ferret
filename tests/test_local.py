@@ -5,7 +5,7 @@
 
 import os
 from collections.abc import Iterator
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -267,7 +267,9 @@ def test_reports_a_shelf_by_name_and_mtime(tmp_path: Path):
     commit(repo, "base")
     stamp = 1_700_000_000
     _make_shelf(repo, "my-shelf", modified=stamp)
-    expected = datetime.fromtimestamp(stamp).strftime("%Y-%m-%d %H:%M")
+    expected = (
+        datetime.fromtimestamp(stamp, tz=UTC).astimezone().strftime("%Y-%m-%d %H:%M")
+    )
     shelves = _shelf_findings(_report(repo))
     assert len(shelves) == 1
     assert 'IntelliJ shelf "my-shelf"' in shelves[0].detail

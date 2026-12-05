@@ -9,7 +9,7 @@ and returns answers. The verdict logic lives in ``analysis/``.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from git_ferret.gitcmd import GitError, run_git, run_git_text
@@ -90,7 +90,7 @@ def _fetch_head_time(git_dir: Path, *, fetched: bool = False) -> datetime | None
     # the caller that just fetched can distinguish it from a no-op.
     if not record.st_size and not fetched:
         return None
-    return datetime.fromtimestamp(record.st_mtime)
+    return datetime.fromtimestamp(record.st_mtime, tz=UTC).astimezone()
 
 
 def fetch_head_mtime(repo: Path) -> datetime | None:
@@ -140,7 +140,11 @@ def refs_updated_at(repo: Path) -> datetime | None:
         except OSError:
             continue
         newest = mtime
-    return datetime.fromtimestamp(newest) if newest is not None else None
+    return (
+        datetime.fromtimestamp(newest, tz=UTC).astimezone()
+        if newest is not None
+        else None
+    )
 
 
 def resolve_base_ref(repo: Path) -> str | None:
