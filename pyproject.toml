@@ -163,6 +163,8 @@ include = ["git_ferret", "tests", "scripts"]
 typeCheckingMode = "strict"
 pythonVersion = "3.14"
 reportMissingTypeStubs = false
+reportUnnecessaryTypeIgnoreComment = true
+enableTypeIgnoreComments = false
 
 [tool.coverage.run]
 source = ["git_ferret"]
