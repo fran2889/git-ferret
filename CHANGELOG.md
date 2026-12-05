@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.1](https://github.com/fran2889/git-ferret/compare/v0.1.0...v0.1.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **report:** preserve fetch history for local-only repositories ([#60](https://github.com/fran2889/git-ferret/issues/60)) ([171b0d9](https://github.com/fran2889/git-ferret/commit/171b0d9e157cac52d8600672d4ea070bdffdaa88))
+
+
+### Documentation
+
+* **contributing:** restructure contributor guide ([#80](https://github.com/fran2889/git-ferret/issues/80)) ([86f4122](https://github.com/fran2889/git-ferret/commit/86f4122979e9bac5e2d5abe3bbdd1b64c9650dbb))
+
 ## 0.1.0 (2026-12-03)
 
 
