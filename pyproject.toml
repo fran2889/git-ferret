@@ -68,7 +68,20 @@ docstring-code-format = true
 line-ending = "lf"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "RUF", "PLW1510", "ANN", "ARG", "BLE", "D"]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B",
+    "RUF",
+    "PLW1510",
+    "ANN",
+    "ARG",
+    "BLE",
+    "D",
+    "DTZ",
+]
 ignore = [
     # D203 conflicts with D211; D213 conflicts with D212. The project uses
     # summary-on-the-first-line docstrings and a blank line before a class.
