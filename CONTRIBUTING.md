@@ -57,7 +57,9 @@ for you when it is missing.
     ```
 
     Code ordering follows the [code ordering rules](./AGENTS.md#code-ordering); ruff enforces import
-    order, and the rest is reviewed by hand.
+    order, and the rest is reviewed by hand. The Ruff rule set is strict: 88 columns, five
+    parameters, docstrings, security, pathlib, and timezone rules. Suppress a
+    finding with a coded `# noqa` and a reason, never a bare one.
 
 The `uv run --no-sync` prefix uses the environment that `uv sync` just built, without resolving it
 again or requiring activation. Run every Python-backed Make target through it; do not activate
@@ -173,6 +175,12 @@ Coverage is measured over `git_ferret/`, including branch coverage, with a floor
 `pyproject.toml`. Cover a distinct path or failure mode rather than duplicating an existing test to
 move the number. New scripts under `scripts/` need tests too. The cross-platform rules, test
 naming, and fixture details are in [`AGENTS.md`](AGENTS.md#testing).
+
+Warnings fail the suite (`filterwarnings = ["error"]` in `pyproject.toml`). Fix a warning that
+points at our own code, including a `ResourceWarning` from a subprocess or file handle. A warning
+raised inside a dependency is an upgrade signal: upgrade or pin first, and add a filter scoped to
+the package, category, and message only when no fixed release exists, with a comment naming the
+removal condition. Never add a blanket `ignore`.
 
 ## Layout
 

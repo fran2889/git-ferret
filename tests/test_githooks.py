@@ -95,7 +95,9 @@ def _ruff_available() -> bool:
     return importlib.util.find_spec("ruff") is not None
 
 
-requires_ruff = pytest.mark.skipif(not _ruff_available(), reason="ruff is not installed")
+requires_ruff = pytest.mark.skipif(
+    not _ruff_available(), reason="ruff is not installed"
+)
 
 
 def _isolated_env(tmp_path: Path) -> dict[str, str]:
@@ -118,7 +120,9 @@ def _repo_with_hooks(tmp_path: Path) -> tuple[Path, dict[str, str]]:
     return repo, _isolated_env(tmp_path)
 
 
-def _commit(repo: Path, env: dict[str, str], message: str) -> subprocess.CompletedProcess[str]:
+def _commit(
+    repo: Path, env: dict[str, str], message: str
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["git", "-C", str(repo), "commit", "-m", message],
         check=False,
@@ -176,7 +180,9 @@ def test_pre_commit_handles_a_non_ascii_path(tmp_path: Path) -> None:
     ("message", "expected"),
     [("feat: add sample", 0), ("feat: Add sample", 1)],
 )
-def test_commit_msg_hook_checks_the_subject(tmp_path: Path, message: str, expected: int) -> None:
+def test_commit_msg_hook_checks_the_subject(
+    tmp_path: Path, message: str, expected: int
+) -> None:
     repo, env = _repo_with_hooks(tmp_path)
     (repo / "note.txt").write_text("x\n", encoding="utf-8")
     run(repo, "add", "note.txt")
@@ -231,7 +237,9 @@ def test_pre_commit_runs_a_configured_global_hook_first(tmp_path: Path) -> None:
     global_hooks.mkdir()
     marker = tmp_path / "global-ran"
     global_hook = global_hooks / "pre-commit"
-    global_hook.write_text('#!/usr/bin/env bash\ntouch "$MARKER"\n', encoding="utf-8", newline="\n")
+    global_hook.write_text(
+        '#!/usr/bin/env bash\ntouch "$MARKER"\n', encoding="utf-8", newline="\n"
+    )
     _make_executable(global_hook)
 
     global_config = tmp_path / "global.gitconfig"

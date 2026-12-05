@@ -9,7 +9,7 @@
    the branch the remote actually has.
 """
 
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -17,6 +17,9 @@ import pytest
 from git_ferret import cli as cli_module
 from git_ferret.analysis.merged import merge_verdict
 from git_ferret.cli import (
+    RunOptions,
+    UsageError,
+    _resolve_root,  # pyright: ignore[reportPrivateUsage]
     _stamp_fetch,  # pyright: ignore[reportPrivateUsage]
     run_command,
 )
@@ -48,7 +51,9 @@ def test_never_fetched_repo_falls_back_to_local_base(tmp_path: Path):
     assert resolve_base_ref(repo) == "main"
 
 
-def test_merged_uses_origin_base_after_fetching(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+def test_merged_uses_origin_base_after_fetching(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
     # A repo with a remote configured but never fetched: before the run there is
     # no origin/main, so resolving the base first would judge against a local
     # main that is 40 commits behind.
@@ -59,7 +64,7 @@ def test_merged_uses_origin_base_after_fetching(tmp_path: Path, capsys: pytest.C
     run(repo, "remote", "add", "origin", src.resolve().as_uri())
     assert resolve_base_ref(repo) == "main"  # pre-fetch
 
-    run_command("merged", Path(tmp_path / "local"), False, [], None)
+    run_command("merged", RunOptions(path=Path(tmp_path / "local"), no_fetch=False))
 
     out = capsys.readouterr().out
     assert "base: origin/main" in out
@@ -73,7 +78,7 @@ def test_ground_truth_is_merged_after_the_run(tmp_path: Path):
     (repo / "f.txt").write_text("a\nb\n")
     commit(repo, "base")
     run(repo, "remote", "add", "origin", src.resolve().as_uri())
-    run_command("merged", Path(tmp_path / "local"), False, [], None)
+    run_command("merged", RunOptions(path=Path(tmp_path / "local"), no_fetch=False))
     assert resolve_base_ref(repo) == "origin/main"
     assert merge_verdict(repo, "origin/main", "origin/feat").value == "MERGED"
 
@@ -87,10 +92,10 @@ def test_stale_state_under_no_fetch_is_flagged_stale(
     (repo / "f.txt").write_text("a\nb\n")
     commit(repo, "base")
     run(repo, "remote", "add", "origin", src.resolve().as_uri())
-    run_command("local", Path(tmp_path / "r"), True, [], None)
+    run_command("local", RunOptions(path=Path(tmp_path / "r"), no_fetch=True))
     capsys.readouterr()
 
-    run_command("local", Path(tmp_path / "r"), True, [], None)
+    run_command("local", RunOptions(path=Path(tmp_path / "r"), no_fetch=True))
     out = capsys.readouterr().out
     assert "stale" in out.lower()
 
@@ -103,19 +108,21 @@ def test_heading_does_not_claim_a_fetch_that_did_not_happen(
     (repo / "f.txt").write_text("a\nb\n")
     commit(repo, "base")
     run(repo, "remote", "add", "origin", src.resolve().as_uri())
-    run_command("local", Path(tmp_path / "r"), True, [], None)
+    run_command("local", RunOptions(path=Path(tmp_path / "r"), no_fetch=True))
     out = capsys.readouterr().out
     # Under --no-fetch the heading must not read as a fresh fetch.
     assert "fetched 202" not in out or "stale" in out.lower()
 
 
-def test_successful_fetch_is_not_reported_stale(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+def test_successful_fetch_is_not_reported_stale(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
     src = _upstream_with_squash_merged(tmp_path)
     repo = make_repo(tmp_path / "r")
     (repo / "f.txt").write_text("a\nb\n")
     commit(repo, "base")
     run(repo, "remote", "add", "origin", src.resolve().as_uri())
-    run_command("local", Path(tmp_path / "r"), False, [], None)
+    run_command("local", RunOptions(path=Path(tmp_path / "r"), no_fetch=False))
     out = capsys.readouterr().out
     assert "stale" not in out.lower()
 
@@ -126,8 +133,6 @@ def test_missing_path_is_a_usage_error(tmp_path: Path):
     # rather than degrading to an empty, exit-0 report.
     # _resolve_root is private, and reaching for it is the point: the exit code
     # is covered end to end elsewhere, this pins the refusal itself.
-    from git_ferret.cli import UsageError, _resolve_root  # pyright: ignore[reportPrivateUsage]
-
     with pytest.raises(UsageError):
         _resolve_root(tmp_path / "nope")
 
@@ -138,8 +143,8 @@ def test_report_records_whether_fetch_was_attempted():
 
 
 def test_stamp_fetch_prefers_the_fetch_made_this_run():
-    analysis = datetime(2021, 1, 1, 0, 0, 0)
-    fetched = datetime(2026, 1, 1, 0, 0, 0)
+    analysis = datetime(2021, 1, 1, 0, 0, 0, tzinfo=UTC)
+    fetched = datetime(2026, 1, 1, 0, 0, 0, tzinfo=UTC)
     report = RepoReport(path=Path("/tmp/r"), fetched_at=analysis)
 
     _stamp_fetch(report, (True, fetched))
@@ -150,8 +155,8 @@ def test_stamp_fetch_prefers_the_fetch_made_this_run():
 
 
 def test_stamp_fetch_keeps_a_newer_analysis_timestamp():
-    fetched = datetime(2021, 1, 1, 0, 0, 0)
-    analysis = datetime(2026, 1, 1, 0, 0, 0)
+    fetched = datetime(2021, 1, 1, 0, 0, 0, tzinfo=UTC)
+    analysis = datetime(2026, 1, 1, 0, 0, 0, tzinfo=UTC)
     report = RepoReport(path=Path("/tmp/r"), fetched_at=analysis)
 
     _stamp_fetch(report, (True, fetched))
@@ -160,7 +165,7 @@ def test_stamp_fetch_keeps_a_newer_analysis_timestamp():
 
 
 def test_stamp_fetch_without_a_fetch_marks_it_unattempted():
-    analysis = datetime(2021, 1, 1, 0, 0, 0)
+    analysis = datetime(2021, 1, 1, 0, 0, 0, tzinfo=UTC)
     report = RepoReport(path=Path("/tmp/r"), fetched_at=analysis)
 
     _stamp_fetch(report, None)
@@ -191,7 +196,7 @@ def test_stale_warning_counts_only_repositories_that_were_analysed(
 
     monkeypatch.setattr(cli_module, "analyse_local", fail_on_b)
 
-    run_command("local", scan, True, [], None)
+    run_command("local", RunOptions(path=scan, no_fetch=True))
     captured = capsys.readouterr()
 
     assert "1 of 1 repositories" in captured.out

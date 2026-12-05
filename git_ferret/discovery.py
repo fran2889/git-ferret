@@ -47,12 +47,13 @@ def is_submodule(path: Path) -> bool:
     # submodule's git directory.
     parts = resolved.parts
     return any(
-        parts[index] == ".git" and parts[index + 1] == "modules" for index in range(len(parts) - 1)
+        parts[index] == ".git" and parts[index + 1] == "modules"
+        for index in range(len(parts) - 1)
     )
 
 
 def _gitdir_target(path: Path) -> Path | None:
-    """The git directory a ``.git`` *file* points at, if this is a worktree.
+    """Return the git directory a ``.git`` *file* points at, if this is a worktree.
 
     A linked worktree's ``.git`` is a file naming its directory under the main
     repository's ``.git/worktrees/``. That is what identifies a secondary
@@ -75,7 +76,7 @@ def _gitdir_target(path: Path) -> Path | None:
 
 
 def repository_identity(path: Path) -> str | None:
-    """A stable key identifying the repository *path* belongs to.
+    """Return a stable key identifying the repository *path* belongs to.
 
     Main worktrees key on their own ``.git`` directory; linked worktrees key on
     the *main* repository's ``.git`` directory, so several worktrees of one

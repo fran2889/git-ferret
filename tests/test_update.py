@@ -109,7 +109,10 @@ def test_fast_forwards_an_unchecked_out_branch_behind_upstream(tmp_path: Path):
     assert run(clone, "rev-list", "--count", "feat..origin/feat").stdout.strip() == "1"
 
     assert fast_forward_branches(clone) == ["feat"]
-    assert run(clone, "rev-parse", "feat").stdout == run(clone, "rev-parse", "origin/feat").stdout
+    assert (
+        run(clone, "rev-parse", "feat").stdout
+        == run(clone, "rev-parse", "origin/feat").stdout
+    )
 
 
 def test_fast_forwards_an_unchecked_out_base_branch(tmp_path: Path):
@@ -123,7 +126,10 @@ def test_fast_forwards_an_unchecked_out_base_branch(tmp_path: Path):
     run(clone, "fetch", "--all", "--prune")
 
     assert fast_forward_branches(clone) == ["main"]
-    assert run(clone, "rev-parse", "main").stdout == run(clone, "rev-parse", "origin/main").stdout
+    assert (
+        run(clone, "rev-parse", "main").stdout
+        == run(clone, "rev-parse", "origin/main").stdout
+    )
 
 
 def test_a_local_branch_named_like_the_upstream_does_not_shadow_it(tmp_path: Path):
@@ -164,7 +170,9 @@ def test_a_nonstandard_fetch_refspec_uses_the_real_upstream(tmp_path: Path):
     run(src, "checkout", "main")
     run(clone, "fetch", "--all", "--prune")
     upstream = run(clone, "rev-parse", "refs/remotes/upstream/feat").stdout.strip()
-    assert run(clone, "rev-parse", "refs/remotes/origin/feat").stdout.strip() != upstream
+    assert (
+        run(clone, "rev-parse", "refs/remotes/origin/feat").stdout.strip() != upstream
+    )
 
     assert fast_forward_branches(clone) == ["feat"]
     assert run(clone, "rev-parse", "feat").stdout.strip() == upstream
@@ -241,17 +249,26 @@ def test_a_symbolic_branch_is_not_dereferenced_to_move_main(tmp_path: Path):
 
     assert fast_forward_branches(clone) == []
     assert run(clone, "rev-parse", "main").stdout.strip() == main_before
-    assert run(clone, "symbolic-ref", "refs/heads/alias").stdout.strip() == "refs/heads/main"
+    assert (
+        run(clone, "symbolic-ref", "refs/heads/alias").stdout.strip()
+        == "refs/heads/main"
+    )
 
 
-def test_a_symbolic_branch_is_not_dereferenced_to_move_a_remote_tracking_ref(tmp_path: Path):
+def test_a_symbolic_branch_is_not_dereferenced_to_move_a_remote_tracking_ref(
+    tmp_path: Path,
+):
     clone = _symbolic_alias_to_remote_clone(tmp_path)
     other_before = run(clone, "rev-parse", "refs/remotes/origin/other").stdout.strip()
 
     assert fast_forward_branches(clone) == []
-    assert run(clone, "rev-parse", "refs/remotes/origin/other").stdout.strip() == other_before
     assert (
-        run(clone, "symbolic-ref", "refs/heads/alias").stdout.strip() == "refs/remotes/origin/other"
+        run(clone, "rev-parse", "refs/remotes/origin/other").stdout.strip()
+        == other_before
+    )
+    assert (
+        run(clone, "symbolic-ref", "refs/heads/alias").stdout.strip()
+        == "refs/remotes/origin/other"
     )
 
 
@@ -365,7 +382,9 @@ def test_a_bisect_in_progress_skips_the_ref_only_pass(tmp_path: Path):
 def test_rollup_reports_an_unchecked_out_branch(tmp_path: Path):
     _ref_only_behind_clone(tmp_path)
 
-    res = CliRunner().invoke(build_parser(), ["local", str(tmp_path), "--no-fetch", "--update"])
+    res = CliRunner().invoke(
+        build_parser(), ["local", str(tmp_path), "--no-fetch", "--update"]
+    )
 
     assert res.exit_code == 0, res.output
     assert "- clone: `feat` fast-forwarded\n" in res.output
@@ -460,7 +479,9 @@ def test_rollup_names_repositories_relative_to_the_root(tmp_path: Path):
 
 
 def test_rollup_is_a_block_of_its_own(tmp_path: Path):
-    res = CliRunner().invoke(build_parser(), ["local", str(_updatable_tree(tmp_path)), "--update"])
+    res = CliRunner().invoke(
+        build_parser(), ["local", str(_updatable_tree(tmp_path)), "--update"]
+    )
 
     lines = res.output.split("\n")
     heading = lines.index("## fast-forwarded")
@@ -475,7 +496,9 @@ def test_stale_footer_is_separated_from_the_rollup(tmp_path: Path):
     # blocks, not a fast-forward line with a quote glued underneath it.
     root = _updatable_tree(tmp_path)
 
-    res = CliRunner().invoke(build_parser(), ["local", str(root), "--no-fetch", "--update"])
+    res = CliRunner().invoke(
+        build_parser(), ["local", str(root), "--no-fetch", "--update"]
+    )
 
     assert res.exit_code == 0, res.output
     assert "- app: `feat` fast-forwarded\n\n> " in res.stdout
@@ -494,7 +517,9 @@ def test_rollup_is_absent_when_nothing_was_updated(tmp_path: Path):
 
 
 def test_rollup_lines_carry_no_status_marker(tmp_path: Path):
-    res = CliRunner().invoke(build_parser(), ["local", str(_updatable_tree(tmp_path)), "--update"])
+    res = CliRunner().invoke(
+        build_parser(), ["local", str(_updatable_tree(tmp_path)), "--update"]
+    )
 
     rollup = res.output.split("## fast-forwarded")[1]
     assert "[OK]" not in rollup

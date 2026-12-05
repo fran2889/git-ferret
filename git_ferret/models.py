@@ -45,7 +45,7 @@ class Status(StrEnum):
     UNSAFE_TO_DELETE = "UNSAFE_TO_DELETE"
 
     @property
-    def MARKER(self) -> str:
+    def marker(self) -> str:
         """The bracketed text that carries the meaning.
 
         Emoji are decorative; this is the part that must survive a font-less
@@ -54,7 +54,7 @@ class Status(StrEnum):
         return f"[{self.value.replace('_', ' ')}]"
 
     @property
-    def EMOJI(self) -> str:
+    def emoji(self) -> str:
         """The glyph for this status, so a list can be scanned by shape.
 
         One per status, rather than three shared across all of them: with ⚠️ on

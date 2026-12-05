@@ -20,10 +20,11 @@ from pathlib import Path
 
 COPYRIGHT = "# SPDX-FileCopyrightText: 2026 Fran"
 LICENSE = "# SPDX-License-Identifier: GPL-3.0-only"
+MIN_ARGS = 2
 
 
 def _leading_comments(path: Path) -> list[str]:
-    """The comment and blank lines before the first line of code."""
+    """Return the comment and blank lines before the first line of code."""
     block: list[str] = []
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         stripped = line.strip()
@@ -35,16 +36,18 @@ def _leading_comments(path: Path) -> list[str]:
 
 
 def missing_header_lines(path: Path) -> list[str]:
-    """The required header lines absent from the leading comment block."""
+    """Return the required header lines absent from the leading comment block."""
     block = _leading_comments(path)
     return [line for line in (COPYRIGHT, LICENSE) if line not in block]
 
 
 def has_header(path: Path) -> bool:
+    """Return whether *path* carries the required header."""
     return not missing_header_lines(path)
 
 
 def python_files(roots: Iterable[Path]) -> list[Path]:
+    """Return every Python file under *roots*, sorted."""
     files: list[Path] = []
     for root in roots:
         if root.is_file() and root.suffix == ".py":
@@ -55,11 +58,13 @@ def python_files(roots: Iterable[Path]) -> list[Path]:
 
 
 def missing_headers(roots: Iterable[Path]) -> list[Path]:
+    """Return the Python files under *roots* without the header."""
     return [path for path in python_files(roots) if not has_header(path)]
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 2:
+    """Check the roots in ``argv[1:]`` and return the process exit code."""
+    if len(argv) < MIN_ARGS:
         print(f"usage: {Path(argv[0]).name} ROOT [ROOT ...]", file=sys.stderr)
         return 2
 

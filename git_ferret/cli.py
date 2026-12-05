@@ -19,7 +19,7 @@ import functools
 import subprocess
 import sys
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -36,7 +36,13 @@ from git_ferret.analysis.remote import (
 )
 from git_ferret.config import Config, ConfigError, resolve_identities
 from git_ferret.discovery import discover_repos, list_worktrees
-from git_ferret.gitcmd import GitError, GitUnavailable, require_git, run_git, run_git_text
+from git_ferret.gitcmd import (
+    GitError,
+    GitUnavailableError,
+    require_git,
+    run_git,
+    run_git_text,
+)
 from git_ferret.gitops import fetch_all, resolve_base_ref
 from git_ferret.models import RepoReport
 from git_ferret.report import (
@@ -48,13 +54,27 @@ from git_ferret.report import (
 
 app = typer.Typer(help="Audit many local git repositories at once. Reports only.")
 
-Analysis = Callable[[Path, Config, str | None, list[str], str | list[str] | None], RepoReport]
+Analysis = Callable[
+    [Path, Config, str | None, list[str], str | list[str] | None], RepoReport
+]
 
 ANALYSES: dict[str, Analysis] = {
-    "local": lambda repo, cfg, base, ids, bfilter: analyse_local(repo, cfg, base),
+    "local": lambda repo, cfg, base, _ids, _bfilter: analyse_local(repo, cfg, base),
     "remote": analyse_remote,
     "merged": analyse_merged_candidates,
 }
+
+
+@dataclass(frozen=True)
+class RunOptions:
+    """The shared options for one read-only analysis run."""
+
+    path: Path
+    no_fetch: bool
+    author: list[str] | None = None
+    branch_filter: str | list[str] | None = None
+    quiet: bool = False
+    hide_unmerged: bool = False
 
 
 def _show_version(value: bool) -> None:
@@ -65,7 +85,7 @@ def _show_version(value: bool) -> None:
     """
     if value:
         print(f"git-ferret {__version__}")
-        raise typer.Exit()
+        raise typer.Exit
 
 
 @app.callback()
@@ -100,7 +120,9 @@ def _aborts_on_interrupt(func: Callable[..., None]) -> Callable[..., None]:
     return wrapper
 
 
-def _emit_repo(report: RepoReport, root: Path, quiet: bool, hide_unmerged: bool = False) -> None:
+def _emit_repo(
+    report: RepoReport, root: Path, quiet: bool, hide_unmerged: bool = False
+) -> None:
     """Print one repository's section, unless quiet hides it.
 
     The filter lives here, after analysis and after the stale and analysed
@@ -116,7 +138,11 @@ def _emit_repo(report: RepoReport, root: Path, quiet: bool, hide_unmerged: bool 
         emit(render_repo(report, root))
         return
     visible = (
-        [finding for finding in report.findings if finding.status not in UNMERGED_STATUSES]
+        [
+            finding
+            for finding in report.findings
+            if finding.status not in UNMERGED_STATUSES
+        ]
         if hide_unmerged
         else report.findings
     )
@@ -130,7 +156,7 @@ def _emit_repo(report: RepoReport, root: Path, quiet: bool, hide_unmerged: bool 
 @app.command()
 @_aborts_on_interrupt
 def local(
-    path: Path = typer.Argument(Path("."), help="Directory to scan recursively."),
+    path: Path = typer.Argument(Path(), help="Directory to scan recursively."),
     no_fetch: bool = typer.Option(
         False, "--no-fetch", help="Skip fetching; use existing local state."
     ),
@@ -180,40 +206,61 @@ def local(
 @app.command()
 @_aborts_on_interrupt
 def remote(
-    path: Path = typer.Argument(Path(".")),
+    path: Path = typer.Argument(Path()),
     no_fetch: bool = typer.Option(False, "--no-fetch"),
     author: list[str] = typer.Option(
         [],
         "--author",
-        help="Case-insensitive substring of 'Name <email>'. Repeatable, or comma-separated.",
+        help=(
+            "Case-insensitive substring of 'Name <email>'. "
+            "Repeatable, or comma-separated."
+        ),
     ),
     branch: list[str] = typer.Option(
         [],
         "--branch",
-        help="Case-insensitive substring of the branch name. Repeatable, or comma-separated.",
+        help=(
+            "Case-insensitive substring of the branch name. "
+            "Repeatable, or comma-separated."
+        ),
     ),
     quiet: bool = typer.Option(
         False, "--quiet", "-q", help="Print only repositories with findings."
     ),
 ) -> None:
     """Remote branches matching the filters."""
-    _run(ANALYSES["remote"], path, no_fetch, author, branch, quiet)
+    _run(
+        ANALYSES["remote"],
+        RunOptions(
+            path=path,
+            no_fetch=no_fetch,
+            author=author,
+            branch_filter=branch,
+            quiet=quiet,
+        ),
+    )
 
 
 @app.command()
 @_aborts_on_interrupt
 def merged(
-    path: Path = typer.Argument(Path(".")),
+    path: Path = typer.Argument(Path()),
     no_fetch: bool = typer.Option(False, "--no-fetch"),
     author: list[str] = typer.Option(
         [],
         "--author",
-        help="Case-insensitive substring of 'Name <email>'. Repeatable, or comma-separated.",
+        help=(
+            "Case-insensitive substring of 'Name <email>'. "
+            "Repeatable, or comma-separated."
+        ),
     ),
     branch: list[str] = typer.Option(
         [],
         "--branch",
-        help="Case-insensitive substring of the branch name. Repeatable, or comma-separated.",
+        help=(
+            "Case-insensitive substring of the branch name. "
+            "Repeatable, or comma-separated."
+        ),
     ),
     quiet: bool = typer.Option(
         False,
@@ -223,11 +270,21 @@ def merged(
     ),
 ) -> None:
     """Remote branches whose changes are already in the base branch."""
-    _run(ANALYSES["merged"], path, no_fetch, author, branch, quiet, hide_unmerged=True)
+    _run(
+        ANALYSES["merged"],
+        RunOptions(
+            path=path,
+            no_fetch=no_fetch,
+            author=author,
+            branch_filter=branch,
+            quiet=quiet,
+            hide_unmerged=True,
+        ),
+    )
 
 
 def build_parser() -> typer.Typer:
-    """The configured app, exposed so tests can drive it."""
+    """Return the configured app so tests can drive it."""
     return app
 
 
@@ -251,7 +308,7 @@ _USAGE_ERRORS: tuple[type[Exception], ...] = (
 
 
 def _resolve_root(path: Path) -> Path:
-    """The scan root, or a usage error if it is not a directory.
+    """Return the scan root, or raise a usage error if it is not a directory.
 
     A mistyped path must not produce an empty, exit-0 report: in a weekly cron
     job that is indistinguishable from "everything is fine".
@@ -275,29 +332,24 @@ def _fetch_report(repo: Path, no_fetch: bool) -> tuple[bool, datetime | None] | 
     return None if no_fetch else fetch_all(repo)
 
 
-def _stamp_fetch(report: RepoReport, fetch: tuple[bool, datetime | None] | None) -> None:
+def _stamp_fetch(
+    report: RepoReport, fetch: tuple[bool, datetime | None] | None
+) -> None:
     """Combine this run's fetch outcome with the timestamps found by the analysis."""
     report.fetch_attempted = fetch is not None
     if fetch is not None:
         ok, when = fetch
         report.fetch_failed = not ok
         if when is not None and (
-            report.fetched_at is None or when.timestamp() > report.fetched_at.timestamp()
+            report.fetched_at is None
+            or when.timestamp() > report.fetched_at.timestamp()
         ):
             report.fetched_at = when
 
 
-def _run(
-    analysis: Analysis,
-    path: Path,
-    no_fetch: bool,
-    author: list[str] | None,
-    branch_filter: str | list[str] | None,
-    quiet: bool,
-    hide_unmerged: bool = False,
-) -> None:
+def _run(analysis: Analysis, options: RunOptions) -> None:
     config = Config.load()
-    root = _resolve_root(path)
+    root = _resolve_root(options.path)
     require_git()
 
     repos = discover_repos(root)
@@ -305,14 +357,14 @@ def _run(
     # Fetch each repository as its turn comes (see `local`): results stream as
     # each one is ready rather than waiting for every fetch to finish.
     for repo in repos:
-        fetch = _fetch_report(repo, no_fetch)
+        fetch = _fetch_report(repo, options.no_fetch)
         # Base ref resolved AFTER the fetch above. Resolving first would judge a
         # branch against a local `main` that this run's own fetch is about to
         # supersede, reporting live branches as unmerged.
         base_ref = resolve_base_ref(repo)
-        identities = resolve_identities(author or [], config, repo)
+        identities = resolve_identities(options.author or [], config, repo)
         try:
-            report = analysis(repo, config, base_ref, identities, branch_filter)
+            report = analysis(repo, config, base_ref, identities, options.branch_filter)
         except (GitError, OSError, subprocess.SubprocessError) as exc:
             _warn(f"error analysing {repo}: {exc}")
             continue
@@ -321,33 +373,18 @@ def _run(
         analysed += 1
         if report.is_stale:
             stale += 1
-        _emit_repo(report, root, quiet, hide_unmerged)
+        _emit_repo(report, root, options.quiet, options.hide_unmerged)
 
     _emit_footer(stale, analysed)
 
 
-def run_command(
-    command: str,
-    path: Path,
-    no_fetch: bool,
-    author: list[str] | None = None,
-    branch_filter: str | list[str] | None = None,
-    quiet: bool = False,
-) -> None:
-    """Run one named subcommand's analysis over *path*."""
-    _run(
-        ANALYSES[command],
-        path,
-        no_fetch,
-        author or [],
-        branch_filter,
-        quiet,
-        hide_unmerged=command == "merged",
-    )
+def run_command(command: str, options: RunOptions) -> None:
+    """Run one named subcommand's analysis over ``options.path``."""
+    _run(ANALYSES[command], replace(options, hide_unmerged=command == "merged"))
 
 
 def _emit_summary(updated: list[tuple[Path, str]], root: Path) -> None:
-    """The record of what this run wrote, one line per fast-forward.
+    """Record what this run wrote, one line per fast-forward.
 
     No marker on these lines: the section says what they are, and a status
     marker here would be a judgement about work that was simply done as asked.
@@ -358,7 +395,8 @@ def _emit_summary(updated: list[tuple[Path, str]], root: Path) -> None:
         return
     lines = ["## fast-forwarded", ""]
     lines += [
-        f"- {display_path(repo, root)}: `{branch}` fast-forwarded" for repo, branch in updated
+        f"- {display_path(repo, root)}: `{branch}` fast-forwarded"
+        for repo, branch in updated
     ]
     emit("\n".join(lines) + "\n\n")
 
@@ -377,7 +415,7 @@ def _emit_footer(stale: int, analysed: int) -> None:
 
 
 def fast_forward_branches(repo: Path) -> list[str]:
-    """The branches fast-forwarded in *repo*, and nothing else.
+    """Return the branches fast-forwarded in *repo*, and nothing else.
 
     The worktree pass runs first and owns every checked-out branch. The ref-only
     pass then moves branches no worktree has checked out. Only branches that
@@ -417,7 +455,7 @@ def _has_in_progress_operation(worktrees: list[tuple[Path, str | None]]) -> bool
 
 
 def _fast_forward_worktrees(worktrees: list[tuple[Path, str | None]]) -> list[str]:
-    """The checked-out branches fast-forwarded by the worktree pass.
+    """Return the checked-out branches fast-forwarded by the worktree pass.
 
     ``git merge --ff-only`` in each clean, attached worktree that is behind its
     upstream. Git itself refuses a fast-forward that would overwrite a locally
@@ -445,7 +483,10 @@ def _fast_forward_worktrees(worktrees: list[tuple[Path, str | None]]) -> list[st
         if status.returncode != 0 or status.stdout.strip():
             continue
         has_upstream = (
-            run_git(worktree, "rev-parse", "--verify", "--quiet", "@{upstream}").returncode == 0
+            run_git(
+                worktree, "rev-parse", "--verify", "--quiet", "@{upstream}"
+            ).returncode
+            == 0
         )
         if not has_upstream:
             continue
@@ -460,7 +501,9 @@ def _fast_forward_worktrees(worktrees: list[tuple[Path, str | None]]) -> list[st
 
 def _fast_forward_refs(repo: Path, checked_out: set[str]) -> list[str]:
     """Move unchecked-out branches whose upstream descends from their tip."""
-    refs = run_git_text(repo, "for-each-ref", "--format=%(refname)%00%(upstream)", "refs/heads/")
+    refs = run_git_text(
+        repo, "for-each-ref", "--format=%(refname)%00%(upstream)", "refs/heads/"
+    )
     updated: list[str] = []
     for line in refs.splitlines():
         ref, _, upstream = line.partition("\0")
@@ -578,7 +621,7 @@ def main() -> None:
     except _USAGE_ERRORS as exc:
         _warn(f"error: {exc}")
         raise SystemExit(1) from None
-    except GitUnavailable as exc:
+    except GitUnavailableError as exc:
         # The documented meaning of 2: the run stopped before it could
         # complete. Git disappearing mid-scan reaches this too, because the
         # per-repository handlers deliberately do not catch it.
@@ -590,7 +633,7 @@ def main() -> None:
     # Anything else is an environment failure or a bug: the run could not
     # complete. That is the documented meaning of exit 2, and it is what tells
     # a crash apart from a usage error for anything scripting this tool.
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         _warn(f"error: {exc}")
         raise SystemExit(2) from None
     # Every command is annotated `-> None`, so a return value here is the exit

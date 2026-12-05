@@ -14,7 +14,7 @@ from git_ferret.analysis.remote import (
     analyse_remote,
     local_branch_unpushed_map,
 )
-from git_ferret.cli import build_parser, run_command
+from git_ferret.cli import RunOptions, build_parser, run_command
 from git_ferret.config import Config
 from git_ferret.gitops import resolve_base_ref
 from git_ferret.models import RepoReport, Status
@@ -45,7 +45,9 @@ def _names(rep: RepoReport) -> set[str]:
 
 
 def test_remote_filters_by_branch_name(tmp_path: Path):
-    clone = _repo_with_branches(tmp_path, [("ABC-123-add-thing", FRAN), ("ZZZ-other", OTHER)])
+    clone = _repo_with_branches(
+        tmp_path, [("ABC-123-add-thing", FRAN), ("ZZZ-other", OTHER)]
+    )
     rep = analyse_remote(clone, Config(), resolve_base_ref(clone), [], "ABC-123")
     assert "origin/ABC-123-add-thing" in _names(rep)
     assert "origin/ZZZ-other" not in _names(rep)
@@ -60,13 +62,17 @@ def test_remote_filters_by_author(tmp_path: Path):
 
 def test_both_filters_combine_with_and(tmp_path: Path):
     clone = _repo_with_branches(tmp_path, [("by-fran", FRAN), ("by-someone", OTHER)])
-    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), ["fran@z.com"], "by-fran")
+    rep = analyse_remote(
+        clone, Config(), resolve_base_ref(clone), ["fran@z.com"], "by-fran"
+    )
     assert _names(rep) == {"origin/by-fran"}
 
 
 def test_remote_ignores_whitelisted_branches(tmp_path: Path):
     clone = _repo_with_branches(tmp_path, [("release/9", FRAN)])
-    rep = analyse_remote(clone, Config(whitelist=["release/*"]), resolve_base_ref(clone), [], None)
+    rep = analyse_remote(
+        clone, Config(whitelist=["release/*"]), resolve_base_ref(clone), [], None
+    )
     assert "origin/release/9" not in _names(rep)
 
 
@@ -218,13 +224,15 @@ def test_safe_to_delete_against_a_local_base_ref_is_marked_weaker(tmp_path: Path
     rep = analyse_merged_candidates(clone, Config(), resolve_base_ref(clone), [], None)
     f = next(x for x in rep.findings if x.branch == "origin/done")
     assert f.status is Status.SAFE_TO_DELETE
-    assert f.emoji == Status.UNKNOWN.EMOJI
+    assert f.emoji == Status.UNKNOWN.emoji
     assert "verify against the remote" in f.detail
 
 
 def test_merged_respects_branch_filter(tmp_path: Path):
     clone = _merged_repo(tmp_path)
-    rep = analyse_merged_candidates(clone, Config(), resolve_base_ref(clone), [], "nomatch")
+    rep = analyse_merged_candidates(
+        clone, Config(), resolve_base_ref(clone), [], "nomatch"
+    )
     assert "origin/done" not in _names(rep)
 
 
@@ -277,7 +285,9 @@ def filtered_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     commit(src, "merge ABC-done")
     clone = clone_local(src, tmp_path / "clone")
     config_path = tmp_path / "config.toml"
-    config_path.write_text('author = ["fran@z.com"]\n[whitelist]\npatterns = ["ABC-ignored"]\n')
+    config_path.write_text(
+        'author = ["fran@z.com"]\n[whitelist]\npatterns = ["ABC-ignored"]\n'
+    )
     monkeypatch.setattr(config, "DEFAULT_CONFIG_PATH", config_path)
     return clone
 
@@ -298,7 +308,9 @@ def _reported_names(output: str) -> set[str]:
         (["ABC"], {"origin/ABC-done"}),
         (["ABC", "DEF"], {"origin/ABC-done", "origin/DEF-open"}),
         (["ABC,DEF"], {"origin/ABC-done", "origin/DEF-open"}),
-        pytest.param(["BC-do,EF-op"], {"origin/ABC-done", "origin/DEF-open"}, id="substring"),
+        pytest.param(
+            ["BC-do,EF-op"], {"origin/ABC-done", "origin/DEF-open"}, id="substring"
+        ),
         ([" , ABC, ", " DEF,, "], {"origin/ABC-done", "origin/DEF-open"}),
         (["ABC", "", " , "], {"origin/ABC-done"}),
         (["", " , "], {"origin/ABC-done", "origin/DEF-open", "origin/ZZZ-open"}),
@@ -325,7 +337,15 @@ def test_branch_patterns_combine_with_cli_author_and_override_config(
 ):
     result = runner.invoke(
         build_parser(),
-        [command, str(filtered_repo), "--no-fetch", "--branch", "ABC,DEF", "--author", "o@x.com"],
+        [
+            command,
+            str(filtered_repo),
+            "--no-fetch",
+            "--branch",
+            "ABC,DEF",
+            "--author",
+            "o@x.com",
+        ],
     )
     assert result.exit_code == 0, result.output
     assert _reported_names(result.stdout) == {"origin/ABC-other"}
@@ -349,12 +369,24 @@ def test_author_filter_is_case_insensitive(filtered_repo: Path, command: str):
 def test_programmatic_single_branch_filter_still_works(
     filtered_repo: Path, command: str, capsys: pytest.CaptureFixture[str]
 ):
-    run_command(command, filtered_repo, True, branch_filter="DEF")
+    run_command(
+        command, RunOptions(path=filtered_repo, no_fetch=True, branch_filter="DEF")
+    )
     assert _reported_names(capsys.readouterr().out) == {"origin/DEF-open"}
 
 
-def test_multiple_patterns_preserve_merge_verdicts_and_unpushed_gate(filtered_repo: Path):
-    args = ["merged", str(filtered_repo), "--no-fetch", "--branch", "ABC", "--branch", "DEF"]
+def test_multiple_patterns_preserve_merge_verdicts_and_unpushed_gate(
+    filtered_repo: Path,
+):
+    args = [
+        "merged",
+        str(filtered_repo),
+        "--no-fetch",
+        "--branch",
+        "ABC",
+        "--branch",
+        "DEF",
+    ]
     result = runner.invoke(build_parser(), args)
     assert result.exit_code == 0, result.output
     assert "`origin/ABC-done` [SAFE TO DELETE]" in result.stdout

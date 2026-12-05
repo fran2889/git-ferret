@@ -10,7 +10,7 @@ and fetches it twice.
 
 from pathlib import Path
 
-from git_ferret.discovery import discover_repos
+from git_ferret.discovery import discover_repos, list_worktrees
 from tests.helpers import commit, make_repo, run
 
 
@@ -29,8 +29,6 @@ def test_linked_worktree_is_not_reported_as_a_second_repo(tmp_path: Path):
 
 
 def test_linked_worktree_is_still_reachable_as_a_worktree(tmp_path: Path):
-    from git_ferret.discovery import list_worktrees
-
     repo, hotfix = _repo_with_sibling_worktree(tmp_path)
     paths = [p.name for p, _ in list_worktrees(repo)]
     assert "api-server-hotfix" in paths

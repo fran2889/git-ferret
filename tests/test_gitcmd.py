@@ -13,7 +13,7 @@ import pytest
 from git_ferret.gitcmd import (
     TIMEOUT_EXIT,
     GitError,
-    GitUnavailable,
+    GitUnavailableError,
     require_git,
     run_git,
     run_git_text,
@@ -41,14 +41,16 @@ def test_run_git_check_false_does_not_raise(tmp_path: Path):
     assert proc.returncode != 0
 
 
-def test_a_missing_git_binary_is_git_unavailable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_a_missing_git_binary_is_git_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     # A missing binary is an environment failure, not a repository one: it must
     # not arrive as the GitError that per-repository handlers skip.
     def missing(*args: object, **kwargs: object) -> None:
         raise FileNotFoundError(2, "No such file or directory", "git")
 
     monkeypatch.setattr("git_ferret.gitcmd.subprocess.run", missing)
-    with pytest.raises(GitUnavailable) as exc:
+    with pytest.raises(GitUnavailableError) as exc:
         run_git(tmp_path, "status")
     assert "cannot run git" in str(exc.value)
     assert not isinstance(exc.value, GitError)
@@ -80,7 +82,7 @@ def test_a_git_that_cannot_report_its_version_is_unavailable(
         )
 
     monkeypatch.setattr("git_ferret.gitcmd.subprocess.run", broken)
-    with pytest.raises(GitUnavailable) as exc:
+    with pytest.raises(GitUnavailableError) as exc:
         require_git()
     assert "boom" in str(exc.value)
 
@@ -93,7 +95,7 @@ def test_a_probe_that_hangs_is_unavailable(monkeypatch: pytest.MonkeyPatch):
         raise subprocess.TimeoutExpired(cmd="git", timeout=1)
 
     monkeypatch.setattr("git_ferret.gitcmd.subprocess.run", timed_out)
-    with pytest.raises(GitUnavailable) as exc:
+    with pytest.raises(GitUnavailableError) as exc:
         require_git()
     assert "did not respond" in str(exc.value)
 

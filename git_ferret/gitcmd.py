@@ -33,17 +33,18 @@ class GitError(Exception):
     """A git command ran and failed, or did not finish within the timeout.
 
     Carries the code and stderr for reporting. A git that could not be executed
-    at all is :class:`GitUnavailable`, not this: that is an environment failure,
+    at all is :class:`GitUnavailableError`, not this: that is an environment failure,
     not a repository one.
     """
 
-    def __init__(self, args: list[str], returncode: int, stderr: str):
+    def __init__(self, args: list[str], returncode: int, stderr: str) -> None:
+        """Record the command, exit code, and stderr for reporting."""
         super().__init__(f"git {' '.join(args)} failed ({returncode}): {stderr}")
         self.returncode = returncode
         self.stderr = stderr
 
 
-class GitUnavailable(Exception):
+class GitUnavailableError(Exception):
     """git could not be executed, so no repository can be read.
 
     Deliberately not a :class:`GitError`: per-repository handlers skip a broken
@@ -60,7 +61,7 @@ def require_git() -> str:
     starts and then dies. This is the operation every later call depends on, so
     it is the one to probe.
 
-    Raises :class:`GitUnavailable` with a message fit for one line on stderr.
+    Raises :class:`GitUnavailableError` with a message fit for one line on stderr.
     """
     try:
         proc = subprocess.run(
@@ -73,12 +74,14 @@ def require_git() -> str:
             timeout=PROBE_TIMEOUT_SECONDS,
         )
     except subprocess.TimeoutExpired:
-        raise GitUnavailable(f"git did not respond within {PROBE_TIMEOUT_SECONDS}s") from None
+        raise GitUnavailableError(
+            f"git did not respond within {PROBE_TIMEOUT_SECONDS}s"
+        ) from None
     except OSError as exc:
-        raise GitUnavailable(f"cannot run git: {exc}") from None
+        raise GitUnavailableError(f"cannot run git: {exc}") from None
     if proc.returncode != 0:
         detail = proc.stderr.strip() or proc.stdout.strip() or f"exit {proc.returncode}"
-        raise GitUnavailable(f"git --version failed: {detail}")
+        raise GitUnavailableError(f"git --version failed: {detail}")
     return proc.stdout.strip()
 
 
@@ -90,7 +93,7 @@ def run_git(repo: Path, *args: str, check: bool = False) -> CompletedProcess:
     ``check=False`` a non-zero exit is returned rather than raised, which lets
     callers ask git questions whose answer *is* the exit code.
 
-    A git that cannot be executed at all raises :class:`GitUnavailable`, while a
+    A git that cannot be executed at all raises :class:`GitUnavailableError`, while a
     git that runs past the timeout raises :class:`GitError`. Keeping those apart
     lets a per-repository handler skip a slow repository without swallowing an
     environment failure that makes every repository unreadable.
@@ -110,9 +113,11 @@ def run_git(repo: Path, *args: str, check: bool = False) -> CompletedProcess:
             timeout=TIMEOUT_SECONDS,
         )
     except subprocess.TimeoutExpired:
-        raise GitError(list(args), TIMEOUT_EXIT, f"timed out after {TIMEOUT_SECONDS}s") from None
+        raise GitError(
+            list(args), TIMEOUT_EXIT, f"timed out after {TIMEOUT_SECONDS}s"
+        ) from None
     except OSError as exc:
-        raise GitUnavailable(f"cannot run git: {exc}") from None
+        raise GitUnavailableError(f"cannot run git: {exc}") from None
     if check and proc.returncode != 0:
         raise GitError(list(args), proc.returncode, proc.stderr)
     return proc

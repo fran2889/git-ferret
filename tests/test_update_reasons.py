@@ -51,7 +51,7 @@ def test_dirty_worktree_is_reported_as_dirty_above(tmp_path: Path):
     finding = _finding(clone, Status.DIRTY)
     assert "untracked" in finding.detail
     # The point of the marker is that it stands for the reason on its own.
-    assert "DIRTY" in finding.status.MARKER
+    assert "DIRTY" in finding.status.marker
 
 
 def test_diverged_branch_is_reported_as_diverged(tmp_path: Path):

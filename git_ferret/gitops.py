@@ -9,7 +9,7 @@ and returns answers. The verdict logic lives in ``analysis/``.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from git_ferret.gitcmd import GitError, run_git, run_git_text
@@ -20,6 +20,7 @@ from git_ferret.models import BranchInfo
 # branch is absorbed into the branch the remote actually has. A stale local
 # `main` would report a live branch as safe to delete.
 BASE_CANDIDATES = ("origin/main", "origin/master", "main", "master")
+AHEAD_BEHIND_FIELDS = 2
 
 
 def _has_fetch_target(repo: Path) -> bool:
@@ -69,7 +70,7 @@ def fetch_all(repo: Path) -> tuple[bool, datetime | None]:
             return True, None
         proc = run_git(repo, "fetch", "--all", "--prune")
     except GitError:
-        # A missing git raises GitUnavailable and must reach the run boundary.
+        # A missing git raises GitUnavailableError and must reach the run boundary.
         return False, None
     if proc.returncode != 0:
         return False, None
@@ -90,7 +91,7 @@ def _fetch_head_time(git_dir: Path, *, fetched: bool = False) -> datetime | None
     # the caller that just fetched can distinguish it from a no-op.
     if not record.st_size and not fetched:
         return None
-    return datetime.fromtimestamp(record.st_mtime)
+    return datetime.fromtimestamp(record.st_mtime, tz=UTC).astimezone()
 
 
 def fetch_head_mtime(repo: Path) -> datetime | None:
@@ -105,7 +106,9 @@ def fetch_head_mtime(repo: Path) -> datetime | None:
 def _has_packed_remote_refs(packed: Path) -> bool:
     # Packing only local branches and tags is not evidence of a fetch.
     with packed.open("rb") as refs:
-        return any(line.partition(b" ")[2].startswith(b"refs/remotes/") for line in refs)
+        return any(
+            line.partition(b" ")[2].startswith(b"refs/remotes/") for line in refs
+        )
 
 
 def refs_updated_at(repo: Path) -> datetime | None:
@@ -138,11 +141,15 @@ def refs_updated_at(repo: Path) -> datetime | None:
         except OSError:
             continue
         newest = mtime
-    return datetime.fromtimestamp(newest) if newest is not None else None
+    return (
+        datetime.fromtimestamp(newest, tz=UTC).astimezone()
+        if newest is not None
+        else None
+    )
 
 
 def resolve_base_ref(repo: Path) -> str | None:
-    """The ref to treat as the base branch, or ``None`` when there is none.
+    """Return the ref to treat as the base branch, or ``None`` when there is none.
 
     Never guesses ``develop`` or ``trunk``: absence means the repository is
     skipped with a warning, not that a plausible guess is made.
@@ -178,7 +185,7 @@ def _ref_exists(repo: Path, ref: str) -> bool:
 
 
 def _merge_ref(repo: Path, branch: str) -> str | None:
-    """A comparison ref for a branch whose upstream ref has been deleted.
+    """Return a comparison ref for a branch whose upstream ref has been deleted.
 
     The remote-tracking ref is gone, so there is nothing left to compare
     against directly. The base branch is the best remaining yardstick: commits
@@ -238,7 +245,7 @@ def list_branches(repo: Path) -> list[BranchInfo]:
                 if counts.returncode == 0:
                     # Output is tab-separated: <ahead>\t<behind>.
                     fields = counts.stdout.split()
-                    if len(fields) == 2:
+                    if len(fields) == AHEAD_BEHIND_FIELDS:
                         ahead, behind = int(fields[0]), int(fields[1])
 
         branches.append(

@@ -7,14 +7,16 @@ from pathlib import Path
 
 import pytest
 
-from git_ferret.gitcmd import GitUnavailable
+from git_ferret.gitcmd import GitUnavailableError
 from git_ferret.gitops import (
     _has_fetch_target,  # pyright: ignore[reportPrivateUsage]
     base_ref_is_remote,
     fetch_all,
     fetch_head_mtime,
     list_branches,
+    refs_updated_at,
     resolve_base_ref,
+    stash_entries,
     tree_hash,
 )
 from tests.helpers import (
@@ -82,7 +84,8 @@ def test_fetch_failure_is_not_fatal(tmp_path: Path):
     repo = make_repo(tmp_path / "r")
     run(repo, "remote", "add", "origin", "/nonexistent/path.git")
     ok, when = fetch_all(repo)
-    assert ok is False and when is None
+    assert ok is False
+    assert when is None
 
 
 def test_has_fetch_target_is_false_for_a_local_only_repository(tmp_path: Path):
@@ -123,15 +126,17 @@ def test_has_fetch_target_honours_the_last_duplicate_skip_setting(tmp_path: Path
     assert _has_fetch_target(repo) is True
 
 
-def test_fetch_all_does_not_swallow_a_missing_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_fetch_all_does_not_swallow_a_missing_git(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     # A git that cannot run is an environment failure, not a failed fetch: it
     # has to reach the run boundary so the CLI exits 2 instead of claiming every
     # repository was merely stale.
     def missing(*args: object, **kwargs: object) -> None:
-        raise GitUnavailable("cannot run git")
+        raise GitUnavailableError("cannot run git")
 
     monkeypatch.setattr("git_ferret.gitops.run_git", missing)
-    with pytest.raises(GitUnavailable):
+    with pytest.raises(GitUnavailableError):
         fetch_all(tmp_path)
 
 
@@ -141,7 +146,8 @@ def test_fetch_success_records_fetch_head_mtime(tmp_path: Path):
     commit(src, "base")
     clone = clone_local(src, tmp_path / "clone")
     ok, when = fetch_all(clone)
-    assert ok is True and when is not None
+    assert ok is True
+    assert when is not None
     assert fetch_head_mtime(clone) is not None
 
 
@@ -150,6 +156,14 @@ def test_fetch_head_mtime_none_before_any_fetch(tmp_path: Path):
     (repo / "f.txt").write_text("a\n")
     commit(repo, "base")
     assert fetch_head_mtime(repo) is None
+
+
+def test_refs_updated_at_is_timezone_aware(tmp_path: Path):
+    repo = make_repo(tmp_path / "r")
+    (repo / ".git" / "FETCH_HEAD").write_text("abc\t\tbranch 'main' of /tmp/src\n")
+    updated = refs_updated_at(repo)
+    assert updated is not None
+    assert updated.tzinfo is not None
 
 
 def test_list_branches_marks_deleted_upstream(tmp_path: Path):
@@ -266,8 +280,6 @@ def test_list_branches_carries_last_commit_age(tmp_path: Path):
 
 
 def test_stash_entries_empty_for_clean_repo(tmp_path: Path):
-    from git_ferret.gitops import stash_entries
-
     repo = make_repo(tmp_path / "r")
     (repo / "f.txt").write_text("a\n")
     commit(repo, "base")
