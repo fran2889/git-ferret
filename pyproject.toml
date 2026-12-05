@@ -85,6 +85,7 @@ select = [
     "PERF",
     "PTH",
     "PLR2004",
+    "PLC0415",
 ]
 ignore = [
     # D203 conflicts with D211; D213 conflicts with D212. The project uses
@@ -98,6 +99,8 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # Typer options are declared in parameter defaults by design.
 "git_ferret/cli.py" = ["B008"]
+# The lazy rich imports keep non-TTY output from importing rich at all.
+"git_ferret/report.py" = ["PLC0415"]
 # Test functions are not production API: no return annotations, and pytest
 # fixtures are parameters on purpose.
 "tests/**" = ["ANN", "ARG", "D", "PLR2004"]
