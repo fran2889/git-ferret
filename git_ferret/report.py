@@ -47,8 +47,8 @@ def _line_for(finding: Finding) -> str:
     some terminals advance it one cell while drawing it two cells wide, so the
     glyph paints over the space after it.
     """
-    emoji = finding.emoji or finding.status.EMOJI
-    parts = [f"{emoji} `{finding.branch}` {finding.status.MARKER}"]
+    emoji = finding.emoji or finding.status.emoji
+    parts = [f"{emoji} `{finding.branch}` {finding.status.marker}"]
     if finding.detail:
         parts.append(finding.detail)
     return "- " + " ".join(parts)

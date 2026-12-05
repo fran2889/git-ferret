@@ -43,7 +43,7 @@ def test_unmerged_remote_branch_is_not_reported_as_not_pushed(tmp_path: Path):
     rep = analyse_merged_candidates(clone, Config(), _base(clone), [], None)
     f = next(x for x in rep.findings if x.branch == "origin/open")
     assert f.status is not Status.NOT_PUSHED
-    assert f.status.MARKER == "[NOT MERGED]"
+    assert f.status.marker == "[NOT MERGED]"
 
 
 # --- I2: a second remote's main/master is a real branch -----------------------

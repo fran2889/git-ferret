@@ -224,7 +224,7 @@ def test_safe_to_delete_against_a_local_base_ref_is_marked_weaker(tmp_path: Path
     rep = analyse_merged_candidates(clone, Config(), resolve_base_ref(clone), [], None)
     f = next(x for x in rep.findings if x.branch == "origin/done")
     assert f.status is Status.SAFE_TO_DELETE
-    assert f.emoji == Status.UNKNOWN.EMOJI
+    assert f.emoji == Status.UNKNOWN.emoji
     assert "verify against the remote" in f.detail
 
 

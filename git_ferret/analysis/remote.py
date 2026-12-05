@@ -213,9 +213,9 @@ def analyse_merged_candidates(
                 # than one resting on the remote's, and is marked as such. This
                 # is the one place a status is not quite the verdict.
                 emoji=(
-                    Status.SAFE_TO_DELETE.EMOJI
+                    Status.SAFE_TO_DELETE.emoji
                     if base_ref_is_remote(base_ref)
-                    else Status.UNKNOWN.EMOJI
+                    else Status.UNKNOWN.emoji
                 ),
             )
         )

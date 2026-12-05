@@ -67,7 +67,7 @@ def test_finding_line_puts_the_marker_straight_after_the_branch():
         Finding(
             branch="feat/x",
             status=Status.NOT_PUSHED,
-            emoji=Status.NOT_PUSHED.EMOJI,
+            emoji=Status.NOT_PUSHED.emoji,
             detail="3 commits ahead",
         )
     )
@@ -122,7 +122,7 @@ def test_a_missing_emoji_falls_back_to_the_status_glyph():
     rep = _repo()
     rep.findings.append(Finding(branch="b", status=Status.DIRTY))
     out = render_report([rep], stale_count=0)
-    assert f"- {Status.DIRTY.EMOJI} `b` [DIRTY]" in out
+    assert f"- {Status.DIRTY.emoji} `b` [DIRTY]" in out
 
 
 def test_render_survives_missing_emoji_entirely():
@@ -131,7 +131,7 @@ def test_render_survives_missing_emoji_entirely():
     rep = _repo()
     rep.findings.append(Finding(branch="b", status=Status.DIRTY, emoji=""))
     out = render_report([rep], stale_count=0)
-    assert f"- {Status.DIRTY.EMOJI} `b` [DIRTY]" in out
+    assert f"- {Status.DIRTY.emoji} `b` [DIRTY]" in out
 
 
 def test_every_finding_separates_the_emoji_from_the_branch():
@@ -142,7 +142,7 @@ def test_every_finding_separates_the_emoji_from_the_branch():
         rep = _repo()
         rep.findings.append(Finding(branch="b", status=status))
         out = render_report([rep], stale_count=0)
-        assert f"- {status.EMOJI} `b` {status.MARKER}" in out
+        assert f"- {status.emoji} `b` {status.marker}" in out
 
 
 def test_render_shows_base_ref():
@@ -181,7 +181,7 @@ def test_safe_to_delete_reason_is_shown():
             branch="origin/done",
             status=Status.SAFE_TO_DELETE,
             detail="safe to delete: merged into origin/main",
-            emoji=Status.SAFE_TO_DELETE.EMOJI,
+            emoji=Status.SAFE_TO_DELETE.emoji,
         )
     )
     out = render_report([rep], stale_count=0)
@@ -369,8 +369,8 @@ def test_screen_keeps_the_gap_between_the_emoji_and_the_branch():
         rep = _repo()
         rep.findings.append(Finding(branch="b", status=status))
         lines = _on_screen(render_repo(rep))
-        finding = next(line for line in lines if status.MARKER in line)
-        assert f"{status.EMOJI} b {status.MARKER}" in finding
+        finding = next(line for line in lines if status.marker in line)
+        assert f"{status.emoji} b {status.marker}" in finding
 
 
 def test_screen_shows_a_skip_reason_where_the_file_does():
