@@ -178,7 +178,8 @@ def render_report(
 
 
 def _split_heading(text: str) -> tuple[str, str]:
-    """Split a leading ``##`` title line from the rest of the block, or return just the text.
+    """Split a leading ``##`` title line from the rest of the block, or return
+    just the text.
 
     A section title is rendered on its own so that the line beneath it stays
     beneath it. Rendered inside one markdown document, ``rich`` puts a blank
