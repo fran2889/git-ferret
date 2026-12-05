@@ -62,7 +62,7 @@ Analysis = Callable[
 ]
 
 ANALYSES: dict[str, Analysis] = {
-    "local": lambda repo, cfg, base, ids, bfilter: analyse_local(repo, cfg, base),
+    "local": lambda repo, cfg, base, _ids, _bfilter: analyse_local(repo, cfg, base),
     "remote": analyse_remote,
     "merged": analyse_merged_candidates,
 }
