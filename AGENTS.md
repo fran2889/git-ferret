@@ -35,7 +35,8 @@ Every target and its exact definition lives in the `Makefile`. Read it rather th
 
 `uv sync` builds `.venv`; `uv run --no-sync` uses it without resolving the lockfile again. Do not
 activate the environment or pass `PYTHON`; plain `make` falls back to the system interpreter and
-will not find ruff or pyright.
+will not find ruff or pyright. The import package lives under `src/`, so the checkout has to be
+installed before Python code can import it; `uv sync` is what installs it.
 
 `uvx` and `uv tool install` resolve the GitHub repository, not the checkout. Use `uv run` to test
 local edits, and `uvx` only to reproduce the released command.
@@ -62,8 +63,8 @@ staged Python files.
 
 ### Git boundary
 
-- In `git_ferret/`, every git invocation goes through `git_ferret/gitcmd.py`. It is the only module
-  that starts a process; keep it that way so the rest of the package stays testable.
+- In `src/git_ferret/`, every git invocation goes through `src/git_ferret/gitcmd.py`. It is the
+  only module that starts a process; keep it that way so the rest of the package stays testable.
 - Tests use real git repositories, never a mocked git. Fixtures are built with `tests.helpers`,
   which goes through the same `gitcmd` seam.
 - Decode subprocess output as UTF-8 and build paths with `pathlib`, so the nightly macOS and Windows
@@ -95,7 +96,7 @@ the time; do not rewrite them to match later code.
 
 ## Conventions
 
-- Every Python file under `git_ferret/`, `tests/`, and `scripts/` starts with:
+- Every Python file under `src/git_ferret/`, `tests/`, and `scripts/` starts with:
   ```python
   # SPDX-FileCopyrightText: 2026 Fran
   # SPDX-License-Identifier: GPL-3.0-only
@@ -129,7 +130,7 @@ the time; do not rewrite them to match later code.
 ### Code ordering
 
 - Imports are the enforced part: ruff sorts them (`I`) and `E402` keeps them above module code. In
-  `git_ferret/`, a function-level import is reserved for a deliberate lazy import or an import
+  `src/git_ferret/`, a function-level import is reserved for a deliberate lazy import or an import
   cycle; the lazy `rich` imports in `report.emit` are the reference.
 - Within a class, put fields before methods and dunder methods before other methods. ruff has no
   member-ordering rule, so this is review guidance, not a gate.
@@ -142,7 +143,7 @@ the time; do not rewrite them to match later code.
   fixture builders live in `tests/helpers.py`; there is deliberately no `conftest.py`.
 - Build real repositories with `make_repo`, `commit`, `clone_local`, and `run` from
   `tests.helpers`. The behaviour worth protecting is git's own, so mocking git tests nothing useful.
-- Coverage is measured over `git_ferret/`, including branch coverage, with a floor of 90 in
+- Coverage is measured over `src/git_ferret/`, including branch coverage, with a floor of 90 in
   `pyproject.toml`. Do not duplicate an existing test just to move the number; cover a distinct
   path or a distinct failure mode.
 - The suite runs on Linux on every pull request and on macOS and Windows nightly. Keep subprocess
@@ -197,7 +198,7 @@ Read these instead of a copy in this file:
 
 - `Makefile`: every local command and what each gate includes.
 - `pyproject.toml`: dependencies, extras, ruff, pyright, pytest, and the coverage floor.
-- `git_ferret/`: the package. `cli.py` is the entry point, `config.py` reads user configuration,
+- `src/git_ferret/`: the package. `cli.py` is the entry point, `config.py` reads user configuration,
   `gitcmd.py` is the only module that shells out to git, `report.py` renders the markdown, and
   `analysis/` holds the verdicts.
 - `tests/`: the suite plus `tests/helpers.py`, the real-repository fixture builders.

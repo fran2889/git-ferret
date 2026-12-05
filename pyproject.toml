@@ -53,7 +53,11 @@ Repository = "https://github.com/fran2889/git-ferret"
 Issues = "https://github.com/fran2889/git-ferret/issues"
 Changelog = "https://github.com/fran2889/git-ferret/releases"
 
+[tool.setuptools]
+package-dir = { "" = "src" }
+
 [tool.setuptools.packages.find]
+where = ["src"]
 include = ["git_ferret*"]
 
 [tool.pytest.ini_options]
@@ -141,12 +145,12 @@ ban-relative-imports = "all"
 [tool.ruff.lint.per-file-ignores]
 # Typer options are declared in parameter defaults by design; the entry point
 # is also the deliberate console boundary for its stderr warning.
-"git_ferret/cli.py" = ["B008", "T20", "FBT"]
+"src/git_ferret/cli.py" = ["B008", "T20", "FBT"]
 # The lazy rich imports keep non-TTY output from importing rich at all.
-"git_ferret/report.py" = ["PLC0415"]
+"src/git_ferret/report.py" = ["PLC0415"]
 # gitcmd is the one subprocess seam; it runs `git` from PATH with a fixed
 # argument list, so the bandit partial-path and shell checks are false positives.
-"git_ferret/gitcmd.py" = ["S603", "S607"]
+"src/git_ferret/gitcmd.py" = ["S603", "S607"]
 # Tests assert, use display-only /tmp paths, and exercise the subprocess seam.
 "tests/**" = [
     "ANN",
@@ -164,7 +168,7 @@ ban-relative-imports = "all"
 "scripts/**" = ["INP001", "T20"]
 
 [tool.pyright]
-include = ["git_ferret", "tests", "scripts"]
+include = ["src/git_ferret", "tests", "scripts"]
 typeCheckingMode = "strict"
 pythonVersion = "3.14"
 reportMissingTypeStubs = false
