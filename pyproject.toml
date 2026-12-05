@@ -92,6 +92,7 @@ select = [
     "RSE",
     "TC",
     "ISC",
+    "S",
 ]
 ignore = [
     # D203 conflicts with D211; D213 conflicts with D212. The project uses
@@ -107,9 +108,20 @@ ignore = [
 "git_ferret/cli.py" = ["B008"]
 # The lazy rich imports keep non-TTY output from importing rich at all.
 "git_ferret/report.py" = ["PLC0415"]
-# Test functions are not production API: no return annotations, and pytest
-# fixtures are parameters on purpose.
-"tests/**" = ["ANN", "ARG", "D", "PLR2004"]
+# gitcmd is the one subprocess seam; it runs `git` from PATH with a fixed
+# argument list, so the bandit partial-path and shell checks are false positives.
+"git_ferret/gitcmd.py" = ["S603", "S607"]
+# Tests assert, use display-only /tmp paths, and exercise the subprocess seam.
+"tests/**" = [
+    "ANN",
+    "ARG",
+    "D",
+    "PLR2004",
+    "S101",
+    "S108",
+    "S603",
+    "S607",
+]
 
 [tool.pyright]
 include = ["git_ferret", "tests", "scripts"]
