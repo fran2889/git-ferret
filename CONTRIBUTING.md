@@ -171,7 +171,7 @@ The suite builds real git repositories and runs real git commands. Mocking git w
 and the behaviour worth protecting here is git's own. Fixture builders live in `tests/helpers.py`;
 there is no `conftest.py`.
 
-Coverage is measured over `git_ferret/`, including branch coverage, with a floor of 90 in
+Coverage is measured over `src/git_ferret/`, including branch coverage, with a floor of 90 in
 `pyproject.toml`. Cover a distinct path or failure mode rather than duplicating an existing test to
 move the number. New scripts under `scripts/` need tests too. The cross-platform rules, test
 naming, and fixture details are in [`AGENTS.md`](AGENTS.md#testing).
@@ -184,12 +184,16 @@ removal condition. Never add a blanket `ignore`.
 
 ## Layout
 
-- `git_ferret/cli.py`: typer commands, usage errors, and the run loop.
-- `git_ferret/gitcmd.py`: the only module that calls `subprocess`; every git invocation goes here.
-- `git_ferret/discovery.py`: finding repositories and worktrees without descending into them.
-- `git_ferret/gitops.py`: fetch, base refs, branch state, and the merge test.
-- `git_ferret/analysis/`: the verdicts for `local`, `remote`, and `merged`.
-- `git_ferret/report.py`: markdown rendering and the TTY-only rich path.
+The import package lives under `src/`, so an editable install is required to import it from a
+checkout. The rest of the repository stays at the root:
+
+- `src/git_ferret/cli.py`: typer commands, usage errors, and the run loop.
+- `src/git_ferret/gitcmd.py`: the only module that calls `subprocess`; every git invocation goes
+  here.
+- `src/git_ferret/discovery.py`: finding repositories and worktrees without descending into them.
+- `src/git_ferret/gitops.py`: fetch, base refs, branch state, and the merge test.
+- `src/git_ferret/analysis/`: the verdicts for `local`, `remote`, and `merged`.
+- `src/git_ferret/report.py`: markdown rendering and the TTY-only rich path.
 - `tests/`: the suite and its fixture builders.
 - `scripts/`: commit-message checker and SPDX checker.
 - `.github/`: CI, release automation, and the issue and pull request templates.
@@ -218,7 +222,7 @@ same terms. See [LICENSE](LICENSE).
 
 ## Licence headers
 
-Every Python file under `git_ferret/`, `tests/`, and `scripts/` starts with:
+Every Python file under `src/git_ferret/`, `tests/`, and `scripts/` starts with:
 
 ```python
 # SPDX-FileCopyrightText: 2026 Fran
