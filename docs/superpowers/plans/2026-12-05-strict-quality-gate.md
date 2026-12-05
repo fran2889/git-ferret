@@ -1,6 +1,6 @@
 # Strict Python Quality Gate Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Make git-ferret's Ruff, pytest, coverage, and Pyright gate as strict as the project's Python conventions justify, with one rule family per commit.
 
@@ -72,13 +72,13 @@ A task that says "config only" has no code changes; its step 2 is empty.
 - Consumes: none.
 - Produces: the branch and the two documents every later task assumes.
 
-- [ ] **Step 1: Create the branch**
+- [x] **Step 1: Create the branch**
 
 ```bash
 git switch -c chore/strict-quality-gate
 ```
 
-- [ ] **Step 2: Stage only the design and plan**
+- [x] **Step 2: Stage only the design and plan**
 
 ```bash
 git add docs/superpowers/specs/2026-12-04-strict-quality-gate-design.md \
@@ -88,7 +88,7 @@ git status --short
 
 Expected: the two documents are staged; `docs/REVIEW.md` and `docs/ci-comparison.md` remain untracked and unstaged.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git commit -m "docs: record the strict quality gate design"
@@ -105,14 +105,14 @@ git commit -m "docs: record the strict quality gate design"
 - Consumes: none.
 - Produces: repository-wide `text=auto eol=lf` normalization.
 
-- [ ] **Step 1: Create `.gitattributes`**
+- [x] **Step 1: Create `.gitattributes`**
 
 ```gitattributes
 # Normalize every text file to LF on checkout and commit.
 * text=auto eol=lf
 ```
 
-- [ ] **Step 2: Verify Git attributes and current line endings**
+- [x] **Step 2: Verify Git attributes and current line endings**
 
 ```bash
 git check-attr text eol -- README.md
@@ -121,7 +121,7 @@ git ls-files --eol
 
 Expected: `README.md: text: auto`, `README.md: eol: lf`; every tracked file reports `i/lf w/lf`.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add .gitattributes
@@ -141,7 +141,7 @@ git commit -m "chore: enforce LF line endings"
 - Consumes: the LF baseline from Task 2.
 - Produces: the 88-column baseline every later rule commit is reviewed against.
 
-- [ ] **Step 1: Set the formatter configuration**
+- [x] **Step 1: Set the formatter configuration**
 
 In `pyproject.toml`, change `line-length = 100` to `line-length = 88`, and add:
 
@@ -151,7 +151,7 @@ docstring-code-format = true
 line-ending = "lf"
 ```
 
-- [ ] **Step 2: Reformat the Python sources**
+- [x] **Step 2: Reformat the Python sources**
 
 ```bash
 uv run --no-sync python -m ruff format git_ferret tests scripts
@@ -159,7 +159,7 @@ uv run --no-sync python -m ruff format git_ferret tests scripts
 
 Expected: `25 files reformatted, 13 files left unchanged`.
 
-- [ ] **Step 3: Fix the remaining long lines**
+- [x] **Step 3: Fix the remaining long lines**
 
 ```bash
 uv run --no-sync python -m ruff check --select E501 git_ferret tests scripts
@@ -167,7 +167,7 @@ uv run --no-sync python -m ruff check --select E501 git_ferret tests scripts
 
 Expected: seven findings: five string literals (one detail message and four Typer help strings), one trailing test comment, and one test docstring. Split string literals with implicit concatenation or shorten them; move the trailing comment above its line; rewrap the docstring. Do not add `# noqa: E501`.
 
-- [ ] **Step 4: Verify the formatter and lint pass**
+- [x] **Step 4: Verify the formatter and lint pass**
 
 ```bash
 uv run --no-sync python -m ruff format --check git_ferret tests scripts
@@ -177,7 +177,7 @@ uv run --no-sync make check
 
 Expected: all three pass.
 
-- [ ] **Step 5: Verify CRLF enforcement**
+- [x] **Step 5: Verify CRLF enforcement**
 
 Create `.crlf_probe.py` in the repository root with CRLF line endings, then:
 
@@ -189,7 +189,7 @@ Expected: exit 1 with "Would reformat". Run `uv run --no-sync python -m ruff for
 
 The probe must live inside the repository so Ruff discovers `pyproject.toml`; a file under `/tmp` would use Ruff's defaults instead.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add pyproject.toml git_ferret tests scripts
@@ -211,7 +211,7 @@ git commit -m "style: adopt 88-column formatting"
   - `_run(analysis: Analysis, options: RunOptions) -> None`
   - `run_command(command: str, options: RunOptions) -> None`
 
-- [ ] **Step 1: Record the current test result**
+- [x] **Step 1: Record the current test result**
 
 ```bash
 uv run --no-sync python -m pytest \
@@ -221,17 +221,17 @@ uv run --no-sync python -m pytest \
 
 Expected: pass. This is the regression baseline for the write path.
 
-- [ ] **Step 2: Add `RunOptions` and refactor the two call sites**
+- [x] **Step 2: Add `RunOptions` and refactor the two call sites**
 
 Add `dataclass` to the `dataclasses` import. Define `RunOptions` in `cli.py`. Replace the parameters of `_run` with `(analysis: Analysis, options: RunOptions)`, and read `options.path`, `options.no_fetch`, `options.author`, `options.branch_filter`, `options.quiet`, and `options.hide_unmerged`. Replace the parameters of `run_command` with `(command: str, options: RunOptions)` and call `_run(ANALYSES[command], replace(options, hide_unmerged=command == "merged"))`.
 
 Do not add `update` to `RunOptions`. `local` keeps its own scan loop and summary.
 
-- [ ] **Step 3: Update the Typer commands and tests**
+- [x] **Step 3: Update the Typer commands and tests**
 
 `remote` and `merged` construct `RunOptions(path=path, no_fetch=no_fetch, author=author, branch_filter=branch, quiet=quiet)` and pass it to `_run`. Update every `run_command` call in tests to build `RunOptions`.
 
-- [ ] **Step 4: Verify**
+- [x] **Step 4: Verify**
 
 ```bash
 uv run --no-sync python -m pytest \
@@ -242,7 +242,7 @@ uv run --no-sync python -m pyright
 
 Expected: all pass. `tests/test_update.py` proves the write path is untouched.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add git_ferret/cli.py tests
@@ -260,11 +260,11 @@ git commit -m "refactor(cli): pass run options through the read-only path"
 - Consumes: `Status.MARKER`, `Status.EMOJI`.
 - Produces: `Status.marker`, `Status.emoji`.
 
-- [ ] **Step 1: Rename the properties**
+- [x] **Step 1: Rename the properties**
 
 Rename `MARKER` to `marker` and `EMOJI` to `emoji` in `git_ferret/models.py`. Update every call site in `git_ferret/report.py`, `git_ferret/cli.py`, and tests.
 
-- [ ] **Step 2: Verify**
+- [x] **Step 2: Verify**
 
 ```bash
 uv run --no-sync python -m pytest tests/test_models.py tests/test_report.py -q
@@ -272,7 +272,7 @@ uv run --no-sync python -m pytest tests/test_models.py tests/test_report.py -q
 
 Expected: pass.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add git_ferret tests
@@ -290,11 +290,11 @@ git commit -m "refactor(models): lowercase status properties"
 - Consumes: `GitUnavailable`.
 - Produces: `GitUnavailableError`.
 
-- [ ] **Step 1: Rename the class and call sites**
+- [x] **Step 1: Rename the class and call sites**
 
 Rename `GitUnavailable` to `GitUnavailableError` in `git_ferret/gitcmd.py`, `git_ferret/cli.py`, and tests. Add `-> None` to `GitError.__init__` while you are in the class.
 
-- [ ] **Step 2: Verify**
+- [x] **Step 2: Verify**
 
 ```bash
 uv run --no-sync python -m pytest tests/test_gitcmd.py tests/test_cli_entrypoint.py -q
@@ -302,7 +302,7 @@ uv run --no-sync python -m pytest tests/test_gitcmd.py tests/test_cli_entrypoint
 
 Expected: pass.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add git_ferret tests
@@ -321,21 +321,21 @@ git commit -m "refactor(gitcmd): rename the unavailable exception"
 - Consumes: `datetime.fromtimestamp(value)` calls in `_fetch_head_time`, `refs_updated_at`, and `_report_shelves`.
 - Produces: the same functions returning aware datetimes; rendered text unchanged.
 
-- [ ] **Step 1: Add the failing awareness test**
+- [x] **Step 1: Add the failing awareness test**
 
 In `tests/test_gitops.py`, add a test named `test_refs_updated_at_is_timezone_aware`. Create a repository with `make_repo`, write a non-empty `.git/FETCH_HEAD`, call `refs_updated_at`, and assert the result is not `None` and `result.tzinfo is not None`.
 
 Run it and expect failure because the current result is naive.
 
-- [ ] **Step 2: Convert the source calls**
+- [x] **Step 2: Convert the source calls**
 
 In both modules, import `UTC` from `datetime` and change each `datetime.fromtimestamp(value)` to `datetime.fromtimestamp(value, tz=UTC).astimezone()`.
 
-- [ ] **Step 3: Update test datetimes**
+- [x] **Step 3: Update test datetimes**
 
 Add `tzinfo=UTC` to fixed `datetime(...)` constructor calls flagged by `DTZ001`, and `tz=UTC` to `fromtimestamp` calls flagged by `DTZ006`, in the test files listed above.
 
-- [ ] **Step 4: Verify**
+- [x] **Step 4: Verify**
 
 ```bash
 uv run --no-sync python -m pytest tests/test_gitops.py tests/test_freshness.py tests/test_models.py tests/test_report.py tests/test_local.py -q
@@ -344,7 +344,7 @@ uv run --no-sync python -m ruff check --select DTZ
 
 Expected: pass and zero `DTZ` findings.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add git_ferret tests
@@ -362,7 +362,7 @@ git commit -m "refactor: make timestamps timezone-aware"
 - Consumes: `TC001` and `TC003` findings.
 - Produces: no runtime interface change; imports move under `if TYPE_CHECKING:`.
 
-- [ ] **Step 1: Apply the type-checking fixes**
+- [x] **Step 1: Apply the type-checking fixes**
 
 ```bash
 uv run --no-sync python -m ruff check --select TC001,TC003 --fix --unsafe-fixes git_ferret scripts tests
@@ -370,7 +370,7 @@ uv run --no-sync python -m ruff check --select TC001,TC003 --fix --unsafe-fixes 
 
 Inspect the diff. Keep the `from __future__ import annotations` imports. If a fix is wrong because the import is used at runtime, move it back and leave a comment.
 
-- [ ] **Step 2: Verify**
+- [x] **Step 2: Verify**
 
 ```bash
 uv run --no-sync python -m ruff check --select TC
@@ -380,7 +380,7 @@ uv run --no-sync python -m pytest -q
 
 Expected: zero `TC` findings; Pyright clean; tests pass.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add git_ferret scripts tests
@@ -398,7 +398,7 @@ git commit -m "refactor: move type-only imports behind TYPE_CHECKING"
 - Consumes: `D103`, `D104`, `D107`, `D401`.
 - Produces: documented public functions, package, and `GitError.__init__`; imperative first lines.
 
-- [ ] **Step 1: Fix the findings**
+- [x] **Step 1: Fix the findings**
 
 ```bash
 uv run --no-sync python -m ruff check --select D103,D104,D107,D401
@@ -406,7 +406,7 @@ uv run --no-sync python -m ruff check --select D103,D104,D107,D401
 
 Add the missing package docstring to `git_ferret/analysis/__init__.py`, the missing `GitError.__init__` docstring, and docstrings for `scripts/check_commit_msg.main`, `scripts/check_spdx.has_header`, `scripts/check_spdx.python_files`, `scripts/check_spdx.missing_headers`, and `scripts/check_spdx.main`. Rewrite the 15 non-imperative first lines in the imperative mood without changing their meaning. Keep the prose and the reST roles.
 
-- [ ] **Step 2: Verify**
+- [x] **Step 2: Verify**
 
 ```bash
 uv run --no-sync python -m ruff check --select D103,D104,D107,D401
@@ -415,7 +415,7 @@ uv run --no-sync python -m pytest -q
 
 Expected: zero findings; tests pass.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add git_ferret scripts
@@ -454,7 +454,7 @@ run `make lint`, and commit. If the fix changes runtime code or tests, run
 | 27 | `chore(lint): enable boolean-trap checks` | `FBT` | none | `cli.py`: `FBT`; tests: `FBT` | `ruff check --select FBT` |
 | 28 | `chore(lint): enable package-layout checks` | `INP` | none | `scripts/**`: `INP001` | `ruff check --select INP` |
 | 29 | `chore(lint): enable private-access checks` | `SLF` | none | tests: `SLF001` | `ruff check --select SLF` |
-| 30 | `chore(lint): enable the remaining rule families` | `A`, `C4`, `C901`, `ERA`, `FA`, `FURB`, `G`, `ICN`, `LOG`, `PIE`, `PGH`, `PLR0915`, `PLW`, `RET`, `SIM`, `T10`, `TID`, `TRY` | Add `[tool.ruff.lint.mccabe] max-complexity = 10`; remove `PLW1510` because `PLW` covers it; keep `TRY003` in `ignore` | none | `ruff check` and `make lint` |
+| 30 | `chore(lint): enable the remaining rule families` | `A`, `C4`, `C901`, `ERA`, `FA`, `FURB`, `G`, `ICN`, `LOG`, `PIE`, `PGH`, `PLR0915`, `PLW`, `RET`, `SIM`, `T10`, `TID`, `TRY` | Add `[tool.ruff.lint.mccabe] max-complexity = 10`, `[tool.ruff.lint.isort] known-first-party = ["git_ferret"]`, and `[tool.ruff.lint.flake8-tidy-imports] ban-relative-imports = "all"`; remove `PLW1510` because `PLW` covers it; keep `TRY003` in `ignore` | none | `ruff check` and `make lint` |
 
 Task 19 is two commits: land the import move before adding `PLC0415`. Every other row is one commit.
 Do not add a rule to `select` until the refactor it depends on is already committed.
@@ -465,7 +465,7 @@ Do not add a rule to `select` until the refactor it depends on is already commit
 
 **Files:** `pyproject.toml`
 
-- [ ] **Step 1: Configure pytest**
+- [x] **Step 1: Configure pytest**
 
 ```toml
 [tool.pytest.ini_options]
@@ -475,7 +475,7 @@ xfail_strict = true
 filterwarnings = ["error"]
 ```
 
-- [ ] **Step 2: Verify and commit**
+- [x] **Step 2: Verify and commit**
 
 ```bash
 uv run --no-sync python -m pytest -q
@@ -489,7 +489,7 @@ git commit -m "test: make pytest strict"
 
 **Files:** `pyproject.toml`
 
-- [ ] **Step 1: Configure Pyright**
+- [x] **Step 1: Configure Pyright**
 
 ```toml
 [tool.pyright]
@@ -501,7 +501,7 @@ reportUnnecessaryTypeIgnoreComment = true
 enableTypeIgnoreComments = false
 ```
 
-- [ ] **Step 2: Verify and commit**
+- [x] **Step 2: Verify and commit**
 
 ```bash
 uv run --no-sync python -m pyright
@@ -515,7 +515,7 @@ git commit -m "chore(type): tighten Pyright"
 
 **Files:** `pyproject.toml`
 
-- [ ] **Step 1: Configure coverage**
+- [x] **Step 1: Configure coverage**
 
 ```toml
 [tool.coverage.run]
@@ -536,7 +536,7 @@ exclude_lines = [
 
 Do not raise `fail_under`.
 
-- [ ] **Step 2: Verify and commit**
+- [x] **Step 2: Verify and commit**
 
 ```bash
 uv run --no-sync make coverage
@@ -555,15 +555,15 @@ git commit -m "test: align coverage reporting"
 - Consumes: the final `pyproject.toml` and task list.
 - Produces: human and agent guidance that matches the gate.
 
-- [ ] **Step 1: Update `AGENTS.md`**
+- [x] **Step 1: Update `AGENTS.md`**
 
 Describe the rule families, Ruff's five-argument limit, the `RunOptions` refactor, the test exemptions, the no-bare-`noqa` policy, imperative docstrings, timezone-aware timestamps, and LF line endings through `.gitattributes`.
 
-- [ ] **Step 2: Update `CONTRIBUTING.md`**
+- [x] **Step 2: Update `CONTRIBUTING.md`**
 
 Keep the 90 percent coverage floor. Note that `make lint` now enforces the strict set.
 
-- [ ] **Step 3: Verify and commit**
+- [x] **Step 3: Verify and commit**
 
 ```bash
 uv run --no-sync make check
@@ -577,7 +577,7 @@ git commit -m "docs: document the strict quality gate"
 
 **Files:** none unless a check fails.
 
-- [ ] **Step 1: Run the fast gate**
+- [x] **Step 1: Run the fast gate**
 
 ```bash
 uv run --no-sync make check
@@ -585,7 +585,7 @@ uv run --no-sync make check
 
 Expected: pass.
 
-- [ ] **Step 2: Run the coverage gate**
+- [x] **Step 2: Run the coverage gate**
 
 ```bash
 uv run --no-sync make coverage
@@ -593,7 +593,7 @@ uv run --no-sync make coverage
 
 Expected: pass with at least 90 percent.
 
-- [ ] **Step 3: Run the full gate**
+- [x] **Step 3: Run the full gate**
 
 ```bash
 uv run --no-sync make check-full
@@ -601,7 +601,7 @@ uv run --no-sync make check-full
 
 Expected: pass. If actionlint, zizmor, or lychee are missing, install them or report the missing tool rather than skipping the gate.
 
-- [ ] **Step 4: Review the branch**
+- [x] **Step 4: Review the branch**
 
 ```bash
 git log --oneline main..HEAD
@@ -611,6 +611,6 @@ git status --short
 Expected: one rule family per rule commit, plus the formatting, refactor, test, type, coverage, and
 docs commits. No unstaged changes, and the untracked review and comparison documents still present.
 
-- [ ] **Step 5: Stop and report**
+- [x] **Step 5: Stop and report**
 
 Report the commit list, the three gate results, and the coverage total. Do not open a pull request without the user's confirmation.
