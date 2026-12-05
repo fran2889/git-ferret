@@ -19,7 +19,7 @@ import functools
 import subprocess
 import sys
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -63,6 +63,18 @@ ANALYSES: dict[str, Analysis] = {
     "remote": analyse_remote,
     "merged": analyse_merged_candidates,
 }
+
+
+@dataclass(frozen=True)
+class RunOptions:
+    """The shared options for one read-only analysis run."""
+
+    path: Path
+    no_fetch: bool
+    author: list[str] | None = None
+    branch_filter: str | list[str] | None = None
+    quiet: bool = False
+    hide_unmerged: bool = False
 
 
 def _show_version(value: bool) -> None:
@@ -217,7 +229,16 @@ def remote(
     ),
 ) -> None:
     """Remote branches matching the filters."""
-    _run(ANALYSES["remote"], path, no_fetch, author, branch, quiet)
+    _run(
+        ANALYSES["remote"],
+        RunOptions(
+            path=path,
+            no_fetch=no_fetch,
+            author=author,
+            branch_filter=branch,
+            quiet=quiet,
+        ),
+    )
 
 
 @app.command()
@@ -249,7 +270,17 @@ def merged(
     ),
 ) -> None:
     """Remote branches whose changes are already in the base branch."""
-    _run(ANALYSES["merged"], path, no_fetch, author, branch, quiet, hide_unmerged=True)
+    _run(
+        ANALYSES["merged"],
+        RunOptions(
+            path=path,
+            no_fetch=no_fetch,
+            author=author,
+            branch_filter=branch,
+            quiet=quiet,
+            hide_unmerged=True,
+        ),
+    )
 
 
 def build_parser() -> typer.Typer:
@@ -316,17 +347,9 @@ def _stamp_fetch(
             report.fetched_at = when
 
 
-def _run(
-    analysis: Analysis,
-    path: Path,
-    no_fetch: bool,
-    author: list[str] | None,
-    branch_filter: str | list[str] | None,
-    quiet: bool,
-    hide_unmerged: bool = False,
-) -> None:
+def _run(analysis: Analysis, options: RunOptions) -> None:
     config = Config.load()
-    root = _resolve_root(path)
+    root = _resolve_root(options.path)
     require_git()
 
     repos = discover_repos(root)
@@ -334,14 +357,14 @@ def _run(
     # Fetch each repository as its turn comes (see `local`): results stream as
     # each one is ready rather than waiting for every fetch to finish.
     for repo in repos:
-        fetch = _fetch_report(repo, no_fetch)
+        fetch = _fetch_report(repo, options.no_fetch)
         # Base ref resolved AFTER the fetch above. Resolving first would judge a
         # branch against a local `main` that this run's own fetch is about to
         # supersede, reporting live branches as unmerged.
         base_ref = resolve_base_ref(repo)
-        identities = resolve_identities(author or [], config, repo)
+        identities = resolve_identities(options.author or [], config, repo)
         try:
-            report = analysis(repo, config, base_ref, identities, branch_filter)
+            report = analysis(repo, config, base_ref, identities, options.branch_filter)
         except (GitError, OSError, subprocess.SubprocessError) as exc:
             _warn(f"error analysing {repo}: {exc}")
             continue
@@ -350,29 +373,14 @@ def _run(
         analysed += 1
         if report.is_stale:
             stale += 1
-        _emit_repo(report, root, quiet, hide_unmerged)
+        _emit_repo(report, root, options.quiet, options.hide_unmerged)
 
     _emit_footer(stale, analysed)
 
 
-def run_command(
-    command: str,
-    path: Path,
-    no_fetch: bool,
-    author: list[str] | None = None,
-    branch_filter: str | list[str] | None = None,
-    quiet: bool = False,
-) -> None:
-    """Run one named subcommand's analysis over *path*."""
-    _run(
-        ANALYSES[command],
-        path,
-        no_fetch,
-        author or [],
-        branch_filter,
-        quiet,
-        hide_unmerged=command == "merged",
-    )
+def run_command(command: str, options: RunOptions) -> None:
+    """Run one named subcommand's analysis over ``options.path``."""
+    _run(ANALYSES[command], replace(options, hide_unmerged=command == "merged"))
 
 
 def _emit_summary(updated: list[tuple[Path, str]], root: Path) -> None:

@@ -17,6 +17,7 @@ import pytest
 from git_ferret import cli as cli_module
 from git_ferret.analysis.merged import merge_verdict
 from git_ferret.cli import (
+    RunOptions,
     _stamp_fetch,  # pyright: ignore[reportPrivateUsage]
     run_command,
 )
@@ -61,7 +62,7 @@ def test_merged_uses_origin_base_after_fetching(
     run(repo, "remote", "add", "origin", src.resolve().as_uri())
     assert resolve_base_ref(repo) == "main"  # pre-fetch
 
-    run_command("merged", Path(tmp_path / "local"), False, [], None)
+    run_command("merged", RunOptions(path=Path(tmp_path / "local"), no_fetch=False))
 
     out = capsys.readouterr().out
     assert "base: origin/main" in out
@@ -75,7 +76,7 @@ def test_ground_truth_is_merged_after_the_run(tmp_path: Path):
     (repo / "f.txt").write_text("a\nb\n")
     commit(repo, "base")
     run(repo, "remote", "add", "origin", src.resolve().as_uri())
-    run_command("merged", Path(tmp_path / "local"), False, [], None)
+    run_command("merged", RunOptions(path=Path(tmp_path / "local"), no_fetch=False))
     assert resolve_base_ref(repo) == "origin/main"
     assert merge_verdict(repo, "origin/main", "origin/feat").value == "MERGED"
 
@@ -89,10 +90,10 @@ def test_stale_state_under_no_fetch_is_flagged_stale(
     (repo / "f.txt").write_text("a\nb\n")
     commit(repo, "base")
     run(repo, "remote", "add", "origin", src.resolve().as_uri())
-    run_command("local", Path(tmp_path / "r"), True, [], None)
+    run_command("local", RunOptions(path=Path(tmp_path / "r"), no_fetch=True))
     capsys.readouterr()
 
-    run_command("local", Path(tmp_path / "r"), True, [], None)
+    run_command("local", RunOptions(path=Path(tmp_path / "r"), no_fetch=True))
     out = capsys.readouterr().out
     assert "stale" in out.lower()
 
@@ -105,7 +106,7 @@ def test_heading_does_not_claim_a_fetch_that_did_not_happen(
     (repo / "f.txt").write_text("a\nb\n")
     commit(repo, "base")
     run(repo, "remote", "add", "origin", src.resolve().as_uri())
-    run_command("local", Path(tmp_path / "r"), True, [], None)
+    run_command("local", RunOptions(path=Path(tmp_path / "r"), no_fetch=True))
     out = capsys.readouterr().out
     # Under --no-fetch the heading must not read as a fresh fetch.
     assert "fetched 202" not in out or "stale" in out.lower()
@@ -119,7 +120,7 @@ def test_successful_fetch_is_not_reported_stale(
     (repo / "f.txt").write_text("a\nb\n")
     commit(repo, "base")
     run(repo, "remote", "add", "origin", src.resolve().as_uri())
-    run_command("local", Path(tmp_path / "r"), False, [], None)
+    run_command("local", RunOptions(path=Path(tmp_path / "r"), no_fetch=False))
     out = capsys.readouterr().out
     assert "stale" not in out.lower()
 
@@ -195,7 +196,7 @@ def test_stale_warning_counts_only_repositories_that_were_analysed(
 
     monkeypatch.setattr(cli_module, "analyse_local", fail_on_b)
 
-    run_command("local", scan, True, [], None)
+    run_command("local", RunOptions(path=scan, no_fetch=True))
     captured = capsys.readouterr()
 
     assert "1 of 1 repositories" in captured.out

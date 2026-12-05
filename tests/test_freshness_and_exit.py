@@ -191,14 +191,14 @@ def test_fetched_repo_uses_fetch_head(tmp_path: Path):
 def test_fresh_clone_reports_when_its_refs_were_written(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):
-    from git_ferret.cli import run_command
+    from git_ferret.cli import RunOptions, run_command
 
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
     clone_local(src, tmp_path / "clone")
 
-    run_command("local", tmp_path / "clone", True, [], None)
+    run_command("local", RunOptions(path=tmp_path / "clone", no_fetch=True))
     out = capsys.readouterr().out
     # A fresh clone writes refs but no FETCH_HEAD: the timestamp must come
     # from the refs rather than claiming the repository was never fetched.
@@ -211,7 +211,7 @@ def test_fresh_clone_reports_when_its_refs_were_written(
 def test_genuinely_stale_state_is_still_flagged(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):
-    from git_ferret.cli import run_command
+    from git_ferret.cli import RunOptions, run_command
 
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
@@ -225,7 +225,7 @@ def test_genuinely_stale_state_is_still_flagged(
         if path.is_file():
             os.utime(path, (old, old))
 
-    run_command("local", tmp_path / "clone", True, [], None)
+    run_command("local", RunOptions(path=tmp_path / "clone", no_fetch=True))
     assert "stale" in capsys.readouterr().out.lower()
 
 

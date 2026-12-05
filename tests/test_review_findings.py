@@ -99,14 +99,14 @@ def test_remote_and_merged_report_a_repo_without_a_remote(
     # `local` reported a missing remote but `remote` and `merged` stayed silent:
     # a repository with no remote produced a heading and nothing else, which
     # reads as "nothing to clean" rather than "could not look".
-    from git_ferret.cli import run_command
+    from git_ferret.cli import RunOptions, run_command
 
     repo = make_repo(tmp_path / "r")
     (repo / "f.txt").write_text("a\n")
     commit(repo, "base")
 
     for command in ("remote", "merged"):
-        run_command(command, tmp_path, False, [], None)
+        run_command(command, RunOptions(path=tmp_path, no_fetch=False))
         out = capsys.readouterr().out
         assert "[UNREACHABLE]" in out, command
         assert "no remote configured" in out, command

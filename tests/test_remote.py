@@ -14,7 +14,7 @@ from git_ferret.analysis.remote import (
     analyse_remote,
     local_branch_unpushed_map,
 )
-from git_ferret.cli import build_parser, run_command
+from git_ferret.cli import RunOptions, build_parser, run_command
 from git_ferret.config import Config
 from git_ferret.gitops import resolve_base_ref
 from git_ferret.models import RepoReport, Status
@@ -369,7 +369,9 @@ def test_author_filter_is_case_insensitive(filtered_repo: Path, command: str):
 def test_programmatic_single_branch_filter_still_works(
     filtered_repo: Path, command: str, capsys: pytest.CaptureFixture[str]
 ):
-    run_command(command, filtered_repo, True, branch_filter="DEF")
+    run_command(
+        command, RunOptions(path=filtered_repo, no_fetch=True, branch_filter="DEF")
+    )
     assert _reported_names(capsys.readouterr().out) == {"origin/DEF-open"}
 
 
