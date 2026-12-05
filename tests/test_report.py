@@ -163,7 +163,8 @@ def test_every_repo_gets_a_heading_even_when_clean():
         [_repo(), RepoReport(path=Path("/tmp/clean"), base_ref="origin/main")],
         stale_count=0,
     )
-    assert "/tmp/api" in out and "/tmp/clean" in out
+    assert "/tmp/api" in out
+    assert "/tmp/clean" in out
 
 
 def test_report_has_no_document_title():
@@ -245,7 +246,8 @@ def test_a_skipped_repo_is_separated_from_the_previous_one():
         ],
         stale_count=0,
     )
-    assert "## /tmp/api\n" in out and "\n\n## /tmp/web\n" in out
+    assert "## /tmp/api\n" in out
+    assert "\n\n## /tmp/web\n" in out
 
 
 def test_a_skip_reason_shares_the_header_line():

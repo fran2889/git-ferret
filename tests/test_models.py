@@ -12,12 +12,15 @@ from git_ferret.models import Finding, RepoReport, Status
 
 def test_finding_defaults():
     f = Finding(branch="feat/x", status=Status.NOT_PUSHED)
-    assert f.detail == "" and f.emoji == ""
+    assert f.detail == ""
+    assert f.emoji == ""
 
 
 def test_repo_report_is_empty_by_default():
     r = RepoReport(path=Path("/tmp/r"))
-    assert r.findings == [] and r.worktrees == [] and r.skipped_reason is None
+    assert r.findings == []
+    assert r.worktrees == []
+    assert r.skipped_reason is None
 
 
 def test_status_values_are_exactly_the_documented_set():
@@ -91,7 +94,8 @@ def test_every_status_glyph_is_a_single_wide_codepoint():
 
 def test_marker_and_emoji_are_separate_concerns():
     # The marker carries the meaning; the emoji is decoration and may be lost.
-    assert Status.OK.marker == "[OK]" and Status.OK.emoji == "🟢"
+    assert Status.OK.marker == "[OK]"
+    assert Status.OK.emoji == "🟢"
 
 
 def test_repo_report_is_stale_only_when_nothing_was_refreshed():

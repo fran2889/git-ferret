@@ -213,7 +213,8 @@ def test_every_finding_carries_a_marker(tmp_path: Path):
     res = runner.invoke(build_parser(), ["local", str(root), "--no-fetch"])
     for line in res.stdout.splitlines():
         if line.startswith("- ") and "`" in line:
-            assert "[" in line and "]" in line, f"unmarked finding: {line}"
+            assert "[" in line, f"unmarked finding: {line}"
+            assert "]" in line, f"unmarked finding: {line}"
 
 
 def test_findings_are_not_dashed_off_from_their_marker(tmp_path: Path):

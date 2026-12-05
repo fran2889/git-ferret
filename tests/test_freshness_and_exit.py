@@ -111,7 +111,8 @@ def test_empty_fetch_head_falls_back_to_packed_remote_refs(tmp_path: Path):
 
     stamp = refs_updated_at(clone)
 
-    assert stamp is not None and stamp.timestamp() == packed.stat().st_mtime
+    assert stamp is not None
+    assert stamp.timestamp() == packed.stat().st_mtime
 
 
 @pytest.mark.parametrize("skip_setting", [None, "skipFetchAll", "skipDefaultUpdate"])

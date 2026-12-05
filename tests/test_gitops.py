@@ -87,7 +87,8 @@ def test_fetch_failure_is_not_fatal(tmp_path: Path):
     repo = make_repo(tmp_path / "r")
     run(repo, "remote", "add", "origin", "/nonexistent/path.git")
     ok, when = fetch_all(repo)
-    assert ok is False and when is None
+    assert ok is False
+    assert when is None
 
 
 def test_has_fetch_target_is_false_for_a_local_only_repository(tmp_path: Path):
@@ -148,7 +149,8 @@ def test_fetch_success_records_fetch_head_mtime(tmp_path: Path):
     commit(src, "base")
     clone = clone_local(src, tmp_path / "clone")
     ok, when = fetch_all(clone)
-    assert ok is True and when is not None
+    assert ok is True
+    assert when is not None
     assert fetch_head_mtime(clone) is not None
 
 

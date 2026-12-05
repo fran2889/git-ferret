@@ -144,7 +144,8 @@ def test_load_reads_the_file_as_utf8_regardless_of_locale(tmp_path: Path):
 
 def test_load_missing_file_is_empty_not_an_error(tmp_path: Path):
     c = Config.load(tmp_path / "absent.toml")
-    assert c.author == [] and c.whitelist == []
+    assert c.author == []
+    assert c.whitelist == []
 
 
 @pytest.mark.parametrize(
