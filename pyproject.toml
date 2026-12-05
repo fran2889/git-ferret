@@ -184,7 +184,3 @@ precision = 1
 # A floor, not a target: it catches a large drop without forcing tests for
 # trivial code.
 fail_under = 90
-exclude_lines = [
-    "pragma: no cover",
-    "if TYPE_CHECKING:",
-]
