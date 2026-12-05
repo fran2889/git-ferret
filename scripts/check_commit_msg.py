@@ -106,7 +106,7 @@ NON_IMPERATIVE = frozenset(
 
 
 def subject_of(text: str, comment_char: str = "#") -> str | None:
-    """The first real line of a commit message, or ``None`` when there is none.
+    """Return the first real line of a commit message, or ``None`` when there is none.
 
     Git's editor buffer carries comments after the subject; a hook that read
     the first line blindly would check ``# Please enter ...`` on a message
@@ -150,6 +150,7 @@ def validate(subject: str) -> str | None:
 
 
 def main(argv: list[str]) -> int:
+    """Check the commit message and return the process exit code."""
     if len(argv) < 2:
         print(
             "usage: check_commit_msg.py COMMIT_MSG_FILE [COMMENT_CHAR]",

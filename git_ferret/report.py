@@ -132,7 +132,7 @@ def render_repo(report: RepoReport, root: Path | None = None) -> str:
 
 
 def render_stale_warning(stale_count: int, total: int) -> str:
-    """The stale-state warning, printed once after the report.
+    """Return the stale-state warning, printed once after the report.
 
     It sits at the end rather than the top because repositories are fetched one
     at a time as their analysis starts: the count is not knowable until the last
@@ -157,7 +157,7 @@ def render_stale_warning(stale_count: int, total: int) -> str:
 def render_report(
     reports: list[RepoReport], stale_count: int, root: Path | None = None
 ) -> str:
-    """The whole report as markdown text, for callers holding every result.
+    """Return the whole report as markdown text, for callers holding every result.
 
     Same lines as streaming them one at a time, so the two cannot drift; only
     the trailing blank line is dropped, because a document ends with one
@@ -178,7 +178,7 @@ def render_report(
 
 
 def _split_heading(text: str) -> tuple[str, str]:
-    """A leading ``##`` title line and the rest of the block, or just the text.
+    """Split a leading ``##`` title line from the rest of the block, or return just the text.
 
     A section title is rendered on its own so that the line beneath it stays
     beneath it. Rendered inside one markdown document, ``rich`` puts a blank

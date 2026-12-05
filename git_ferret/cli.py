@@ -287,7 +287,7 @@ def merged(
 
 
 def build_parser() -> typer.Typer:
-    """The configured app, exposed so tests can drive it."""
+    """Return the configured app so tests can drive it."""
     return app
 
 
@@ -311,7 +311,7 @@ _USAGE_ERRORS: tuple[type[Exception], ...] = (
 
 
 def _resolve_root(path: Path) -> Path:
-    """The scan root, or a usage error if it is not a directory.
+    """Return the scan root, or raise a usage error if it is not a directory.
 
     A mistyped path must not produce an empty, exit-0 report: in a weekly cron
     job that is indistinguishable from "everything is fine".
@@ -387,7 +387,7 @@ def run_command(command: str, options: RunOptions) -> None:
 
 
 def _emit_summary(updated: list[tuple[Path, str]], root: Path) -> None:
-    """The record of what this run wrote, one line per fast-forward.
+    """Record what this run wrote, one line per fast-forward.
 
     No marker on these lines: the section says what they are, and a status
     marker here would be a judgement about work that was simply done as asked.
@@ -418,7 +418,7 @@ def _emit_footer(stale: int, analysed: int) -> None:
 
 
 def fast_forward_branches(repo: Path) -> list[str]:
-    """The branches fast-forwarded in *repo*, and nothing else.
+    """Return the branches fast-forwarded in *repo*, and nothing else.
 
     The worktree pass runs first and owns every checked-out branch. The ref-only
     pass then moves branches no worktree has checked out. Only branches that
@@ -458,7 +458,7 @@ def _has_in_progress_operation(worktrees: list[tuple[Path, str | None]]) -> bool
 
 
 def _fast_forward_worktrees(worktrees: list[tuple[Path, str | None]]) -> list[str]:
-    """The checked-out branches fast-forwarded by the worktree pass.
+    """Return the checked-out branches fast-forwarded by the worktree pass.
 
     ``git merge --ff-only`` in each clean, attached worktree that is behind its
     upstream. Git itself refuses a fast-forward that would overwrite a locally

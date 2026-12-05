@@ -41,6 +41,7 @@ class GitError(Exception):
     """
 
     def __init__(self, args: list[str], returncode: int, stderr: str) -> None:
+        """Record the command, exit code, and stderr for reporting."""
         super().__init__(f"git {' '.join(args)} failed ({returncode}): {stderr}")
         self.returncode = returncode
         self.stderr = stderr

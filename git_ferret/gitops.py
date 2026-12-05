@@ -148,7 +148,7 @@ def refs_updated_at(repo: Path) -> datetime | None:
 
 
 def resolve_base_ref(repo: Path) -> str | None:
-    """The ref to treat as the base branch, or ``None`` when there is none.
+    """Return the ref to treat as the base branch, or ``None`` when there is none.
 
     Never guesses ``develop`` or ``trunk``: absence means the repository is
     skipped with a warning, not that a plausible guess is made.
@@ -184,7 +184,7 @@ def _ref_exists(repo: Path, ref: str) -> bool:
 
 
 def _merge_ref(repo: Path, branch: str) -> str | None:
-    """A comparison ref for a branch whose upstream ref has been deleted.
+    """Return a comparison ref for a branch whose upstream ref has been deleted.
 
     The remote-tracking ref is gone, so there is nothing left to compare
     against directly. The base branch is the best remaining yardstick: commits
