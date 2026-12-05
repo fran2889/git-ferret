@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 MIN_ARGS = 2
-COMMENT_CHAR_ARG = 2
+COMMENT_CHAR_INDEX = 2
 
 ALLOWED_TYPES = frozenset(
     {
@@ -167,8 +167,9 @@ def main(argv: list[str]) -> int:
         return 1
 
     comment_char = (
-        argv[COMMENT_CHAR_ARG]
-        if len(argv) > COMMENT_CHAR_ARG and argv[COMMENT_CHAR_ARG] not in ("", "auto")
+        argv[COMMENT_CHAR_INDEX]
+        if len(argv) > COMMENT_CHAR_INDEX
+        and argv[COMMENT_CHAR_INDEX] not in ("", "auto")
         else "#"
     )
     subject = subject_of(
