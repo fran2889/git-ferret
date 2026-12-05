@@ -105,7 +105,7 @@ the time; do not rewrite them to match later code.
 - Keep pyright strict clean. Add explicit types at boundaries and avoid `Any` unless it is genuinely
   the type.
 - Ruff enforces the strict gate in `pyproject.toml`: 88 columns, five parameters, complexity 10,
-  security, pathlib, timezone-aware timestamps, and type-only imports. Tests are exempt from the
+  security, pathlib, and timezone-aware timestamps. Tests are exempt from the
   annotation, argument, docstring, boolean-trap, and private-access rules listed under
   `[tool.ruff.lint.per-file-ignores]`; do not add a blanket ignore.
 - Suppress a finding with a rule code and a reason, for example `# noqa: BLE001`; never use a bare
