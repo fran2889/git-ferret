@@ -636,7 +636,7 @@ def main() -> None:
     # Anything else is an environment failure or a bug: the run could not
     # complete. That is the documented meaning of exit 2, and it is what tells
     # a crash apart from a usage error for anything scripting this tool.
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         _warn(f"error: {exc}")
         raise SystemExit(2) from None
     # Every command is annotated `-> None`, so a return value here is the exit
