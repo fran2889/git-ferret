@@ -84,7 +84,9 @@ def test_every_status_glyph_is_a_single_wide_codepoint():
     for status in Status:
         glyph = status.EMOJI
         assert len(glyph) == 1, f"{status}: {glyph!r} is not one codepoint"
-        assert unicodedata.east_asian_width(glyph) == "W", f"{status}: {glyph!r} is not wide"
+        assert unicodedata.east_asian_width(glyph) == "W", (
+            f"{status}: {glyph!r} is not wide"
+        )
 
 
 def test_marker_and_emoji_are_separate_concerns():
@@ -101,5 +103,7 @@ def test_repo_report_is_stale_only_when_nothing_was_refreshed():
     assert fresh.is_stale is False
     # No remote means nothing could have been refreshed: local-only is not
     # stale, however long it has been since anything touched it.
-    local_only = RepoReport(path=Path("/tmp/r"), fetch_attempted=False, has_remote=False)
+    local_only = RepoReport(
+        path=Path("/tmp/r"), fetch_attempted=False, has_remote=False
+    )
     assert local_only.is_stale is False

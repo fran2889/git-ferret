@@ -48,7 +48,9 @@ def test_never_fetched_repo_falls_back_to_local_base(tmp_path: Path):
     assert resolve_base_ref(repo) == "main"
 
 
-def test_merged_uses_origin_base_after_fetching(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+def test_merged_uses_origin_base_after_fetching(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
     # A repo with a remote configured but never fetched: before the run there is
     # no origin/main, so resolving the base first would judge against a local
     # main that is 40 commits behind.
@@ -109,7 +111,9 @@ def test_heading_does_not_claim_a_fetch_that_did_not_happen(
     assert "fetched 202" not in out or "stale" in out.lower()
 
 
-def test_successful_fetch_is_not_reported_stale(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+def test_successful_fetch_is_not_reported_stale(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
     src = _upstream_with_squash_merged(tmp_path)
     repo = make_repo(tmp_path / "r")
     (repo / "f.txt").write_text("a\nb\n")

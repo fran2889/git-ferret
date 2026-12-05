@@ -151,14 +151,17 @@ def test_render_shows_base_ref():
 
 
 def test_render_shows_skipped_reason():
-    rep = RepoReport(path=Path("/tmp/web"), base_ref=None, skipped_reason="no base branch")
+    rep = RepoReport(
+        path=Path("/tmp/web"), base_ref=None, skipped_reason="no base branch"
+    )
     out = render_report([rep], stale_count=0)
     assert "no base branch" in out
 
 
 def test_every_repo_gets_a_heading_even_when_clean():
     out = render_report(
-        [_repo(), RepoReport(path=Path("/tmp/clean"), base_ref="origin/main")], stale_count=0
+        [_repo(), RepoReport(path=Path("/tmp/clean"), base_ref="origin/main")],
+        stale_count=0,
     )
     assert "/tmp/api" in out and "/tmp/clean" in out
 
@@ -183,7 +186,10 @@ def test_safe_to_delete_reason_is_shown():
     )
     out = render_report([rep], stale_count=0)
     assert "safe to delete" in out
-    assert "- 🪣 `origin/done` [SAFE TO DELETE] safe to delete: merged into origin/main\n" in out
+    assert (
+        "- 🪣 `origin/done` [SAFE TO DELETE] safe to delete: merged into origin/main\n"
+        in out
+    )
 
 
 def test_empty_report_list_renders_nothing():
@@ -222,7 +228,8 @@ def test_findings_are_separated_from_the_fetch_line():
 
 def test_repos_are_separated_by_a_blank_line():
     out = render_report(
-        [_repo(), RepoReport(path=Path("/tmp/web"), base_ref="origin/main")], stale_count=0
+        [_repo(), RepoReport(path=Path("/tmp/web"), base_ref="origin/main")],
+        stale_count=0,
     )
     assert "## /tmp/api\n" in out
     assert "\n\n## /tmp/web\n" in out
@@ -232,7 +239,9 @@ def test_a_skipped_repo_is_separated_from_the_previous_one():
     out = render_report(
         [
             _repo(),
-            RepoReport(path=Path("/tmp/web"), base_ref=None, skipped_reason="no base branch"),
+            RepoReport(
+                path=Path("/tmp/web"), base_ref=None, skipped_reason="no base branch"
+            ),
         ],
         stale_count=0,
     )
@@ -242,7 +251,9 @@ def test_a_skipped_repo_is_separated_from_the_previous_one():
 def test_a_skip_reason_shares_the_header_line():
     # On a second source line it would be one paragraph with the header above
     # it, and the renderer would join them into one line on screen.
-    rep = RepoReport(path=Path("/tmp/web"), base_ref=None, skipped_reason="no base branch")
+    rep = RepoReport(
+        path=Path("/tmp/web"), base_ref=None, skipped_reason="no base branch"
+    )
     out = render_report([rep], stale_count=0)
     assert "## /tmp/web\nnever fetched · skipped: no base branch\n" in out
 
@@ -301,12 +312,16 @@ def test_streaming_one_repository_at_a_time_equals_the_whole_document():
     # about spacing, a report looks right on screen and wrong in a file.
     api = _repo()
     api.findings.append(Finding(branch="feat/x", status=Status.NOT_PUSHED))
-    web = RepoReport(path=Path("/tmp/web"), base_ref=None, skipped_reason="no base branch")
+    web = RepoReport(
+        path=Path("/tmp/web"), base_ref=None, skipped_reason="no base branch"
+    )
 
     streamed = render_repo(api, root=Path("/tmp")) + render_repo(web, root=Path("/tmp"))
     streamed += render_stale_warning(stale_count=0, total=2)
 
-    assert streamed.rstrip() + "\n" == render_report([api, web], stale_count=0, root=Path("/tmp"))
+    assert streamed.rstrip() + "\n" == render_report(
+        [api, web], stale_count=0, root=Path("/tmp")
+    )
 
 
 def test_streaming_a_stale_report_equals_the_whole_document():
@@ -318,7 +333,9 @@ def test_streaming_a_stale_report_equals_the_whole_document():
     streamed = render_repo(api, root=Path("/tmp"))
     streamed += render_stale_warning(stale_count=1, total=1)
 
-    assert streamed.rstrip() + "\n" == render_report([api], stale_count=1, root=Path("/tmp"))
+    assert streamed.rstrip() + "\n" == render_report(
+        [api], stale_count=1, root=Path("/tmp")
+    )
 
 
 def test_screen_keeps_the_fetch_line_directly_under_the_title():
@@ -357,7 +374,9 @@ def test_screen_keeps_the_gap_between_the_emoji_and_the_branch():
 
 
 def test_screen_shows_a_skip_reason_where_the_file_does():
-    rep = RepoReport(path=Path("/tmp/web"), base_ref=None, skipped_reason="no base branch")
+    rep = RepoReport(
+        path=Path("/tmp/web"), base_ref=None, skipped_reason="no base branch"
+    )
     lines = _on_screen(render_repo(rep))
     # Screen and file carry the same words, and the newline between them is
     # still a newline rather than a space.
@@ -374,7 +393,9 @@ def test_screen_starts_at_the_first_repository():
 
 
 def test_screen_shows_the_stale_warning_after_the_report():
-    lines = _on_screen(render_repo(_repo()), render_stale_warning(stale_count=1, total=3))
+    lines = _on_screen(
+        render_repo(_repo()), render_stale_warning(stale_count=1, total=3)
+    )
     assert any("1 of 3 repositories" in line for line in lines)
     assert lines.index("/tmp/api") < next(
         index for index, line in enumerate(lines) if "1 of 3 repositories" in line

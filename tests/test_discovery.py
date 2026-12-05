@@ -116,7 +116,9 @@ def test_a_directory_named_modules_outside_git_is_not_a_submodule(tmp_path: Path
     # a git directory, so its `modules` child is not a submodule's gitdir.
     plain = tmp_path / "foo.git" / "modules" / "plain"
     plain.mkdir(parents=True)
-    (plain / ".git").write_text(f"gitdir: {tmp_path / 'foo.git' / 'modules' / 'somewhere'}\n")
+    (plain / ".git").write_text(
+        f"gitdir: {tmp_path / 'foo.git' / 'modules' / 'somewhere'}\n"
+    )
     assert is_submodule(plain) is False
 
 

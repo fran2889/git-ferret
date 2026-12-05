@@ -47,7 +47,8 @@ def is_submodule(path: Path) -> bool:
     # submodule's git directory.
     parts = resolved.parts
     return any(
-        parts[index] == ".git" and parts[index + 1] == "modules" for index in range(len(parts) - 1)
+        parts[index] == ".git" and parts[index + 1] == "modules"
+        for index in range(len(parts) - 1)
     )
 
 

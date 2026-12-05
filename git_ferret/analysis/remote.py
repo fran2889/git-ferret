@@ -196,7 +196,10 @@ def analyse_merged_candidates(
                 Finding(
                     branch=ref,
                     status=Status.UNSAFE_TO_DELETE,
-                    detail=f"merged into {base_ref}, but local '{name}' has unpushed changes",
+                    detail=(
+                        f"merged into {base_ref}, but local '{name}' "
+                        "has unpushed changes"
+                    ),
                 )
             )
             continue

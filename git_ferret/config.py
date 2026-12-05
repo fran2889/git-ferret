@@ -113,13 +113,17 @@ class Config:
         if not config_path.exists():
             return cls()
         try:
-            data: dict[str, Any] = tomllib.loads(config_path.read_text(encoding="utf-8"))
+            data: dict[str, Any] = tomllib.loads(
+                config_path.read_text(encoding="utf-8")
+            )
         except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
             raise ConfigError(f"{config_path}: {_one_line(exc)}") from None
 
         author = _strings(data.get("author", []), allow_string=True)
         if author is None:
-            raise ConfigError(f"{config_path}: 'author' must be a string or a list of strings")
+            raise ConfigError(
+                f"{config_path}: 'author' must be a string or a list of strings"
+            )
 
         whitelist_table = data.get("whitelist", {})
         if not isinstance(whitelist_table, dict):
@@ -127,7 +131,9 @@ class Config:
         table = cast("dict[str, object]", whitelist_table)
         whitelist = _strings(table.get("patterns", []), allow_string=False)
         if whitelist is None:
-            raise ConfigError(f"{config_path}: 'whitelist.patterns' must be a list of strings")
+            raise ConfigError(
+                f"{config_path}: 'whitelist.patterns' must be a list of strings"
+            )
 
         return cls(author=split_identities(author), whitelist=whitelist)
 
@@ -161,7 +167,9 @@ def resolve_identities(cli_author: list[str], config: Config, repo: Path) -> lis
     return []
 
 
-def identity_matches(commits_author_strings: Iterable[str], identities: list[str]) -> bool:
+def identity_matches(
+    commits_author_strings: Iterable[str], identities: list[str]
+) -> bool:
     """Whether any commit was authored by any of *identities*.
 
     Substring, not equality: the user configures a fragment such as an email
@@ -173,7 +181,9 @@ def identity_matches(commits_author_strings: Iterable[str], identities: list[str
     would otherwise report every branch in the repository as the user's own.
     """
     usable = [
-        identity.strip().casefold() for identity in identities if identity and identity.strip()
+        identity.strip().casefold()
+        for identity in identities
+        if identity and identity.strip()
     ]
     if not usable:
         return False

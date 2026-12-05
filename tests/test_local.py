@@ -102,7 +102,9 @@ def test_whitelisted_unpushed_branch_is_still_reported(tmp_path: Path):
     commit(repo, "work")
     rep = _report(repo, Config(whitelist=["release/*"]))
     not_pushed = next(
-        f for f in rep.findings if f.branch == "release/1.0" and f.status is Status.NOT_PUSHED
+        f
+        for f in rep.findings
+        if f.branch == "release/1.0" and f.status is Status.NOT_PUSHED
     )
     assert not_pushed is not None
 
@@ -247,7 +249,9 @@ def test_a_branch_with_no_readable_commit_is_reported_without_an_age(tmp_path: P
 def _make_shelf(repo: Path, name: str, modified: float | None = None) -> Path:
     shelf = repo / ".idea" / "shelf" / name
     shelf.mkdir(parents=True)
-    (shelf / "shelved.patch").write_text("diff --git a/f.txt b/f.txt\n", encoding="utf-8")
+    (shelf / "shelved.patch").write_text(
+        "diff --git a/f.txt b/f.txt\n", encoding="utf-8"
+    )
     if modified is not None:
         os.utime(shelf, (modified, modified))
     return shelf
@@ -359,7 +363,9 @@ def test_a_loose_file_under_the_shelf_directory_is_not_a_shelf(tmp_path: Path):
     commit(repo, "base")
     shelf_root = repo / ".idea" / "shelf"
     shelf_root.mkdir(parents=True)
-    (shelf_root / "shelved.patch").write_text("diff --git a/f.txt b/f.txt\n", encoding="utf-8")
+    (shelf_root / "shelved.patch").write_text(
+        "diff --git a/f.txt b/f.txt\n", encoding="utf-8"
+    )
     assert _shelf_findings(_report(repo)) == []
 
 
@@ -378,7 +384,9 @@ def test_a_shelf_name_with_spaces_is_preserved(tmp_path: Path):
     (repo / "f.txt").write_text("a\n")
     commit(repo, "base")
     _make_shelf(repo, "before refactor")
-    assert 'IntelliJ shelf "before refactor"' in _shelf_findings(_report(repo))[0].detail
+    assert (
+        'IntelliJ shelf "before refactor"' in _shelf_findings(_report(repo))[0].detail
+    )
 
 
 def test_reports_a_shelf_in_a_detached_linked_worktree(tmp_path: Path):

@@ -60,8 +60,12 @@ include = ["git_ferret*"]
 testpaths = ["tests"]
 
 [tool.ruff]
-line-length = 100
+line-length = 88
 target-version = "py314"
+
+[tool.ruff.format]
+docstring-code-format = true
+line-ending = "lf"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "RUF", "PLW1510"]

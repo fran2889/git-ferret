@@ -46,7 +46,9 @@ def _hide_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PATH", str(empty))
 
 
-def test_a_successful_run_returns_zero(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+def test_a_successful_run_returns_zero(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
     make_repo(tmp_path / "r")
     assert _main(["local", str(tmp_path)]) == 0
     assert capsys.readouterr().err == ""
@@ -120,7 +122,9 @@ def test_git_disappearing_mid_scan_stops_the_run_with_exit_two(
     assert "Traceback" not in captured.err
 
 
-def test_a_missing_path_is_a_usage_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+def test_a_missing_path_is_a_usage_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
     # A mistyped path must not read as "nothing to report": an empty, exit-0
     # report is indistinguishable from a quiet week.
     assert _main(["local", str(tmp_path / "nope")]) == 1

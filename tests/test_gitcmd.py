@@ -41,7 +41,9 @@ def test_run_git_check_false_does_not_raise(tmp_path: Path):
     assert proc.returncode != 0
 
 
-def test_a_missing_git_binary_is_git_unavailable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_a_missing_git_binary_is_git_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     # A missing binary is an environment failure, not a repository one: it must
     # not arrive as the GitError that per-repository handlers skip.
     def missing(*args: object, **kwargs: object) -> None:

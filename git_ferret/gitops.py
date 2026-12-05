@@ -105,7 +105,9 @@ def fetch_head_mtime(repo: Path) -> datetime | None:
 def _has_packed_remote_refs(packed: Path) -> bool:
     # Packing only local branches and tags is not evidence of a fetch.
     with packed.open("rb") as refs:
-        return any(line.partition(b" ")[2].startswith(b"refs/remotes/") for line in refs)
+        return any(
+            line.partition(b" ")[2].startswith(b"refs/remotes/") for line in refs
+        )
 
 
 def refs_updated_at(repo: Path) -> datetime | None:

@@ -123,7 +123,9 @@ def test_has_fetch_target_honours_the_last_duplicate_skip_setting(tmp_path: Path
     assert _has_fetch_target(repo) is True
 
 
-def test_fetch_all_does_not_swallow_a_missing_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_fetch_all_does_not_swallow_a_missing_git(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     # A git that cannot run is an environment failure, not a failed fetch: it
     # has to reach the run boundary so the CLI exits 2 instead of claiming every
     # repository was merely stale.

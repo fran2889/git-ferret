@@ -117,7 +117,9 @@ def test_identity_matching_is_case_insensitive():
 
 def test_load_reads_list_form(tmp_path: Path):
     path = tmp_path / "c.toml"
-    path.write_text('author = ["a@x.com", "b@y.com"]\n\n[whitelist]\npatterns = ["release/*"]\n')
+    path.write_text(
+        'author = ["a@x.com", "b@y.com"]\n\n[whitelist]\npatterns = ["release/*"]\n'
+    )
     c = Config.load(path)
     assert c.author == ["a@x.com", "b@y.com"]
     assert c.is_whitelisted("release/9") is True

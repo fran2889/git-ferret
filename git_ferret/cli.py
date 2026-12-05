@@ -36,7 +36,13 @@ from git_ferret.analysis.remote import (
 )
 from git_ferret.config import Config, ConfigError, resolve_identities
 from git_ferret.discovery import discover_repos, list_worktrees
-from git_ferret.gitcmd import GitError, GitUnavailable, require_git, run_git, run_git_text
+from git_ferret.gitcmd import (
+    GitError,
+    GitUnavailable,
+    require_git,
+    run_git,
+    run_git_text,
+)
 from git_ferret.gitops import fetch_all, resolve_base_ref
 from git_ferret.models import RepoReport
 from git_ferret.report import (
@@ -48,7 +54,9 @@ from git_ferret.report import (
 
 app = typer.Typer(help="Audit many local git repositories at once. Reports only.")
 
-Analysis = Callable[[Path, Config, str | None, list[str], str | list[str] | None], RepoReport]
+Analysis = Callable[
+    [Path, Config, str | None, list[str], str | list[str] | None], RepoReport
+]
 
 ANALYSES: dict[str, Analysis] = {
     "local": lambda repo, cfg, base, ids, bfilter: analyse_local(repo, cfg, base),
@@ -100,7 +108,9 @@ def _aborts_on_interrupt(func: Callable[..., None]) -> Callable[..., None]:
     return wrapper
 
 
-def _emit_repo(report: RepoReport, root: Path, quiet: bool, hide_unmerged: bool = False) -> None:
+def _emit_repo(
+    report: RepoReport, root: Path, quiet: bool, hide_unmerged: bool = False
+) -> None:
     """Print one repository's section, unless quiet hides it.
 
     The filter lives here, after analysis and after the stale and analysed
@@ -116,7 +126,11 @@ def _emit_repo(report: RepoReport, root: Path, quiet: bool, hide_unmerged: bool 
         emit(render_repo(report, root))
         return
     visible = (
-        [finding for finding in report.findings if finding.status not in UNMERGED_STATUSES]
+        [
+            finding
+            for finding in report.findings
+            if finding.status not in UNMERGED_STATUSES
+        ]
         if hide_unmerged
         else report.findings
     )
@@ -185,12 +199,18 @@ def remote(
     author: list[str] = typer.Option(
         [],
         "--author",
-        help="Case-insensitive substring of 'Name <email>'. Repeatable, or comma-separated.",
+        help=(
+            "Case-insensitive substring of 'Name <email>'. "
+            "Repeatable, or comma-separated."
+        ),
     ),
     branch: list[str] = typer.Option(
         [],
         "--branch",
-        help="Case-insensitive substring of the branch name. Repeatable, or comma-separated.",
+        help=(
+            "Case-insensitive substring of the branch name. "
+            "Repeatable, or comma-separated."
+        ),
     ),
     quiet: bool = typer.Option(
         False, "--quiet", "-q", help="Print only repositories with findings."
@@ -208,12 +228,18 @@ def merged(
     author: list[str] = typer.Option(
         [],
         "--author",
-        help="Case-insensitive substring of 'Name <email>'. Repeatable, or comma-separated.",
+        help=(
+            "Case-insensitive substring of 'Name <email>'. "
+            "Repeatable, or comma-separated."
+        ),
     ),
     branch: list[str] = typer.Option(
         [],
         "--branch",
-        help="Case-insensitive substring of the branch name. Repeatable, or comma-separated.",
+        help=(
+            "Case-insensitive substring of the branch name. "
+            "Repeatable, or comma-separated."
+        ),
     ),
     quiet: bool = typer.Option(
         False,
@@ -275,14 +301,17 @@ def _fetch_report(repo: Path, no_fetch: bool) -> tuple[bool, datetime | None] | 
     return None if no_fetch else fetch_all(repo)
 
 
-def _stamp_fetch(report: RepoReport, fetch: tuple[bool, datetime | None] | None) -> None:
+def _stamp_fetch(
+    report: RepoReport, fetch: tuple[bool, datetime | None] | None
+) -> None:
     """Combine this run's fetch outcome with the timestamps found by the analysis."""
     report.fetch_attempted = fetch is not None
     if fetch is not None:
         ok, when = fetch
         report.fetch_failed = not ok
         if when is not None and (
-            report.fetched_at is None or when.timestamp() > report.fetched_at.timestamp()
+            report.fetched_at is None
+            or when.timestamp() > report.fetched_at.timestamp()
         ):
             report.fetched_at = when
 
@@ -358,7 +387,8 @@ def _emit_summary(updated: list[tuple[Path, str]], root: Path) -> None:
         return
     lines = ["## fast-forwarded", ""]
     lines += [
-        f"- {display_path(repo, root)}: `{branch}` fast-forwarded" for repo, branch in updated
+        f"- {display_path(repo, root)}: `{branch}` fast-forwarded"
+        for repo, branch in updated
     ]
     emit("\n".join(lines) + "\n\n")
 
@@ -445,7 +475,10 @@ def _fast_forward_worktrees(worktrees: list[tuple[Path, str | None]]) -> list[st
         if status.returncode != 0 or status.stdout.strip():
             continue
         has_upstream = (
-            run_git(worktree, "rev-parse", "--verify", "--quiet", "@{upstream}").returncode == 0
+            run_git(
+                worktree, "rev-parse", "--verify", "--quiet", "@{upstream}"
+            ).returncode
+            == 0
         )
         if not has_upstream:
             continue
@@ -460,7 +493,9 @@ def _fast_forward_worktrees(worktrees: list[tuple[Path, str | None]]) -> list[st
 
 def _fast_forward_refs(repo: Path, checked_out: set[str]) -> list[str]:
     """Move unchecked-out branches whose upstream descends from their tip."""
-    refs = run_git_text(repo, "for-each-ref", "--format=%(refname)%00%(upstream)", "refs/heads/")
+    refs = run_git_text(
+        repo, "for-each-ref", "--format=%(refname)%00%(upstream)", "refs/heads/"
+    )
     updated: list[str] = []
     for line in refs.splitlines():
         ref, _, upstream = line.partition("\0")

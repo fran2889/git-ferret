@@ -52,11 +52,15 @@ def branch_finding(branch: BranchInfo) -> Finding | None:
         )
     if not branch.has_upstream:
         return _finding(
-            branch, Status.NOT_PUSHED, f"no upstream configured{' · ' + age if age else ''}"
+            branch,
+            Status.NOT_PUSHED,
+            f"no upstream configured{' · ' + age if age else ''}",
         )
     if branch.ahead > 0:
         return _finding(
-            branch, Status.NOT_PUSHED, f"{branch.ahead} commits ahead{' · ' + age if age else ''}"
+            branch,
+            Status.NOT_PUSHED,
+            f"{branch.ahead} commits ahead{' · ' + age if age else ''}",
         )
     # Nothing to say beyond the marker: this branch is not the problem, and a
     # "fully pushed" line spends a finding's worth of attention restating that.
@@ -122,7 +126,9 @@ def analyse_local(repo: Path, config: Config, base_ref: str | None) -> RepoRepor
     for path, branch_name in list_worktrees(repo):
         dirty, detail = worktree_status(path)
         report.worktrees.append(
-            WorktreeInfo(path=path, branch=branch_name, dirty=dirty, dirty_detail=detail)
+            WorktreeInfo(
+                path=path, branch=branch_name, dirty=dirty, dirty_detail=detail
+            )
         )
         if branch_name is None:
             report.findings.append(
@@ -175,7 +181,9 @@ def analyse_local(repo: Path, config: Config, base_ref: str | None) -> RepoRepor
 def _report_shelves(worktree: Path, branch: str | None, report: RepoReport) -> None:
     """Report IntelliJ shelves: work parked where no git command can see it."""
     try:
-        entries = sorted((worktree / SHELF_ROOT).iterdir(), key=lambda entry: entry.name)
+        entries = sorted(
+            (worktree / SHELF_ROOT).iterdir(), key=lambda entry: entry.name
+        )
     except OSError:
         # No shelf directory, or one that cannot be read. Neither is a shelf.
         return

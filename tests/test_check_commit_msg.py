@@ -31,7 +31,8 @@ def _message(tmp_path: Path, body: str) -> Path:
         "perf: avoid a second fetch",
         "refactor: split the report renderer",
         "style: wrap the long line",
-        "chore: process the report",  # a word ending in "s" is not automatically rejected
+        # A word ending in "s" is not automatically rejected.
+        "chore: process the report",
     ],
 )
 def test_valid_subjects_pass(subject: str) -> None:
@@ -97,18 +98,31 @@ def test_subject_of_an_empty_message_is_none() -> None:
     assert subject_of("\n# only comments\n") is None
 
 
-def test_main_accepts_a_valid_message(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["check_commit_msg", str(_message(tmp_path, "feat: add --version\n"))]) == 0
+def test_main_accepts_a_valid_message(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert (
+        main(["check_commit_msg", str(_message(tmp_path, "feat: add --version\n"))])
+        == 0
+    )
     assert capsys.readouterr().err == ""
 
 
-def test_main_rejects_a_bad_message(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["check_commit_msg", str(_message(tmp_path, "feat: Add a thing.\n"))]) == 1
+def test_main_rejects_a_bad_message(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert (
+        main(["check_commit_msg", str(_message(tmp_path, "feat: Add a thing.\n"))]) == 1
+    )
     assert "description" in capsys.readouterr().err.lower()
 
 
-def test_main_rejects_an_empty_message(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["check_commit_msg", str(_message(tmp_path, "\n# nothing here\n"))]) == 1
+def test_main_rejects_an_empty_message(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert (
+        main(["check_commit_msg", str(_message(tmp_path, "\n# nothing here\n"))]) == 1
+    )
     assert "empty" in capsys.readouterr().err.lower()
 
 
@@ -120,6 +134,8 @@ def test_main_uses_a_configured_comment_char(
     assert "empty" in capsys.readouterr().err.lower()
 
 
-def test_main_reports_a_missing_file(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_main_reports_a_missing_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     assert main(["check_commit_msg", str(tmp_path / "absent")]) == 1
     assert "does not exist" in capsys.readouterr().err

@@ -57,7 +57,9 @@ def test_squash_merged_branch_is_merged(tmp_path: Path):
 
 def test_unmerged_branch_is_not_merged(tmp_path: Path):
     _src, clone = _clone_with_feature(tmp_path)
-    assert merge_verdict(clone, "origin/main", "origin/feature") is MergeVerdict.NOT_MERGED
+    assert (
+        merge_verdict(clone, "origin/main", "origin/feature") is MergeVerdict.NOT_MERGED
+    )
 
 
 def test_conflicting_branch_reports_conflicts(tmp_path: Path):
@@ -72,7 +74,9 @@ def test_conflicting_branch_reports_conflicts(tmp_path: Path):
     commit(src, "side b")
     clone = clone_local(src, tmp_path / "clone")
     run(clone, "fetch", "--all", "--prune")
-    assert merge_verdict(clone, "origin/main", "origin/conflict") is MergeVerdict.CONFLICTS
+    assert (
+        merge_verdict(clone, "origin/main", "origin/conflict") is MergeVerdict.CONFLICTS
+    )
 
 
 def test_unrelated_histories_report_unknown_not_conflicts(tmp_path: Path):
@@ -100,7 +104,9 @@ def test_shallow_repo_is_unknown_not_merged(tmp_path: Path):
     commit(src, "feature work")
     run(src, "checkout", "main")
     clone = clone_local(src, tmp_path / "shallow", depth=1)
-    assert merge_verdict(clone, "origin/main", "origin/feature") is not MergeVerdict.MERGED
+    assert (
+        merge_verdict(clone, "origin/main", "origin/feature") is not MergeVerdict.MERGED
+    )
 
 
 def test_remote_branches_lists_origin_refs(tmp_path: Path):

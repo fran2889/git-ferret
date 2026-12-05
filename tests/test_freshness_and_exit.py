@@ -72,7 +72,9 @@ def test_refs_updated_at_none_for_a_repo_with_no_refs(tmp_path: Path):
     assert refs_updated_at(repo) is None
 
 
-def test_local_only_packed_branches_and_empty_fetch_head_are_not_a_fetch(tmp_path: Path):
+def test_local_only_packed_branches_and_empty_fetch_head_are_not_a_fetch(
+    tmp_path: Path,
+):
     repo = make_repo(tmp_path / "solo")
     (repo / "f.txt").write_text("a\n")
     commit(repo, "base")
@@ -206,7 +208,9 @@ def test_fresh_clone_reports_when_its_refs_were_written(
     assert "stale" in out.lower()
 
 
-def test_genuinely_stale_state_is_still_flagged(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+def test_genuinely_stale_state_is_still_flagged(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
     from git_ferret.cli import run_command
 
     src = make_repo(tmp_path / "src")

@@ -73,7 +73,9 @@ def require_git() -> str:
             timeout=PROBE_TIMEOUT_SECONDS,
         )
     except subprocess.TimeoutExpired:
-        raise GitUnavailable(f"git did not respond within {PROBE_TIMEOUT_SECONDS}s") from None
+        raise GitUnavailable(
+            f"git did not respond within {PROBE_TIMEOUT_SECONDS}s"
+        ) from None
     except OSError as exc:
         raise GitUnavailable(f"cannot run git: {exc}") from None
     if proc.returncode != 0:
@@ -110,7 +112,9 @@ def run_git(repo: Path, *args: str, check: bool = False) -> CompletedProcess:
             timeout=TIMEOUT_SECONDS,
         )
     except subprocess.TimeoutExpired:
-        raise GitError(list(args), TIMEOUT_EXIT, f"timed out after {TIMEOUT_SECONDS}s") from None
+        raise GitError(
+            list(args), TIMEOUT_EXIT, f"timed out after {TIMEOUT_SECONDS}s"
+        ) from None
     except OSError as exc:
         raise GitUnavailable(f"cannot run git: {exc}") from None
     if check and proc.returncode != 0:

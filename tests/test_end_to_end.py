@@ -19,7 +19,9 @@ runner = CliRunner()
 
 
 def _tree(tmp_path: Path):
-    """A pushed+stale branch, a merged branch, a clean branch, and a remote-less repo."""
+    """A pushed+stale branch, a merged branch, a clean branch, and a remote-less
+    repo.
+    """
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\nb\nc\n")
     commit(src, "base")
@@ -292,7 +294,9 @@ def test_every_heading_is_preceded_by_a_blank_line(tmp_path: Path):
     root = _tree(tmp_path)
     res = runner.invoke(build_parser(), ["local", str(root), "--no-fetch"])
     # The terminal pads headings on the way out; the file must not depend on it.
-    for before, heading in zip(res.stdout.split("\n"), res.stdout.split("\n")[1:], strict=False):
+    for before, heading in zip(
+        res.stdout.split("\n"), res.stdout.split("\n")[1:], strict=False
+    ):
         if heading.startswith("## "):
             assert before == "", f"no blank line above: {heading!r}"
 
@@ -303,7 +307,9 @@ def test_every_heading_is_followed_by_its_fetch_line(tmp_path: Path):
     lines = res.stdout.split("\n")
     headings = [i for i, line in enumerate(lines) if line.startswith("## ")]
     for index in headings:
-        assert lines[index + 1] != "", f"title and its line split apart: {lines[index]!r}"
+        assert lines[index + 1] != "", (
+            f"title and its line split apart: {lines[index]!r}"
+        )
 
 
 def test_each_repository_is_fetched_just_before_its_section(
@@ -321,7 +327,9 @@ def test_each_repository_is_fetched_just_before_its_section(
     real_fetch = cli_module._fetch_report  # pyright: ignore[reportPrivateUsage]
     real_emit = cli_module.emit
 
-    def recording_fetch(repo: Path, no_fetch: bool) -> tuple[bool, datetime | None] | None:
+    def recording_fetch(
+        repo: Path, no_fetch: bool
+    ) -> tuple[bool, datetime | None] | None:
         events.append(("fetch", repo.name))
         return real_fetch(repo, no_fetch)
 
@@ -412,7 +420,9 @@ def test_quiet_keeps_the_fast_forwarded_block(tmp_path: Path):
     assert "## ." not in res.stdout
 
 
-def test_quiet_does_not_hide_an_analysis_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_quiet_does_not_hide_an_analysis_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     clone = _clean_clone(tmp_path, tmp_path / "clean")
 
     def refuse(*args: object, **kwargs: object) -> None:
@@ -433,7 +443,9 @@ def test_remote_quiet_hides_a_repository_with_no_matching_branches(tmp_path: Pat
 
 def test_remote_quiet_keeps_a_repository_with_matching_branches(tmp_path: Path):
     clone = _clone_with_branch(tmp_path, tmp_path / "clean", "feature")
-    res = runner.invoke(build_parser(), ["remote", str(clone), "--quiet", "--branch", "feature"])
+    res = runner.invoke(
+        build_parser(), ["remote", str(clone), "--quiet", "--branch", "feature"]
+    )
     assert res.exit_code == 0, res.output
     assert "## .\n" in res.stdout
     assert "`origin/feature` [OK]" in res.stdout

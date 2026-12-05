@@ -152,7 +152,9 @@ def render_stale_warning(stale_count: int, total: int) -> str:
     )
 
 
-def render_report(reports: list[RepoReport], stale_count: int, root: Path | None = None) -> str:
+def render_report(
+    reports: list[RepoReport], stale_count: int, root: Path | None = None
+) -> str:
     """The whole report as markdown text, for callers holding every result.
 
     Same lines as streaming them one at a time, so the two cannot drift; only
