@@ -88,7 +88,7 @@ def _show_version(value: bool) -> None:
     """
     if value:
         print(f"git-ferret {__version__}")
-        raise typer.Exit()
+        raise typer.Exit
 
 
 @app.callback()
