@@ -185,7 +185,7 @@ removal condition. Never add a blanket `ignore`.
 ## Layout
 
 The import package lives under `src/`, so an editable install is required to import it from a
-checkout. The rest of the repository stays at the root:
+checkout. The layout is:
 
 - `src/git_ferret/cli.py`: typer commands, usage errors, and the run loop.
 - `src/git_ferret/gitcmd.py`: the only module that calls `subprocess`; every git invocation goes
