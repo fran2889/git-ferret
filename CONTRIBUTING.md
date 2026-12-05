@@ -176,6 +176,12 @@ Coverage is measured over `git_ferret/`, including branch coverage, with a floor
 move the number. New scripts under `scripts/` need tests too. The cross-platform rules, test
 naming, and fixture details are in [`AGENTS.md`](AGENTS.md#testing).
 
+Warnings fail the suite (`filterwarnings = ["error"]` in `pyproject.toml`). Fix a warning that
+points at our own code, including a `ResourceWarning` from a subprocess or file handle. A warning
+raised inside a dependency is an upgrade signal: upgrade or pin first, and add a filter scoped to
+the package, category, and message only when no fixed release exists, with a comment naming the
+removal condition. Never add a blanket `ignore`.
+
 ## Layout
 
 - `git_ferret/cli.py`: typer commands, usage errors, and the run loop.
