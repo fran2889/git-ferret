@@ -95,6 +95,7 @@ select = [
     "S",
     "T20",
     "FBT",
+    "INP",
 ]
 ignore = [
     # D203 conflicts with D211; D213 conflicts with D212. The project uses
@@ -127,7 +128,7 @@ ignore = [
     "S607",
 ]
 # Scripts are run as entry points, so printing is their output.
-"scripts/**" = ["T20"]
+"scripts/**" = ["INP001", "T20"]
 
 [tool.pyright]
 include = ["git_ferret", "tests", "scripts"]
