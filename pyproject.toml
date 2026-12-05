@@ -68,14 +68,22 @@ docstring-code-format = true
 line-ending = "lf"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "RUF", "PLW1510", "ANN", "ARG", "BLE"]
+select = ["E", "F", "I", "UP", "B", "RUF", "PLW1510", "ANN", "ARG", "BLE", "D"]
+ignore = [
+    # D203 conflicts with D211; D213 conflicts with D212. The project uses
+    # summary-on-the-first-line docstrings and a blank line before a class.
+    "D203",
+    "D213",
+    # Docstrings are prose, not Google-style argument lists.
+    "D417",
+]
 
 [tool.ruff.lint.per-file-ignores]
 # Typer options are declared in parameter defaults by design.
 "git_ferret/cli.py" = ["B008"]
 # Test functions are not production API: no return annotations, and pytest
 # fixtures are parameters on purpose.
-"tests/**" = ["ANN", "ARG"]
+"tests/**" = ["ANN", "ARG", "D"]
 
 [tool.pyright]
 include = ["git_ferret", "tests", "scripts"]
