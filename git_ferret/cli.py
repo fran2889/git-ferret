@@ -159,7 +159,7 @@ def _emit_repo(
 @app.command()
 @_aborts_on_interrupt
 def local(
-    path: Path = typer.Argument(Path("."), help="Directory to scan recursively."),
+    path: Path = typer.Argument(Path(), help="Directory to scan recursively."),
     no_fetch: bool = typer.Option(
         False, "--no-fetch", help="Skip fetching; use existing local state."
     ),
@@ -209,7 +209,7 @@ def local(
 @app.command()
 @_aborts_on_interrupt
 def remote(
-    path: Path = typer.Argument(Path(".")),
+    path: Path = typer.Argument(Path()),
     no_fetch: bool = typer.Option(False, "--no-fetch"),
     author: list[str] = typer.Option(
         [],
@@ -247,7 +247,7 @@ def remote(
 @app.command()
 @_aborts_on_interrupt
 def merged(
-    path: Path = typer.Argument(Path(".")),
+    path: Path = typer.Argument(Path()),
     no_fetch: bool = typer.Option(False, "--no-fetch"),
     author: list[str] = typer.Option(
         [],
