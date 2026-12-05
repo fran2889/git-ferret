@@ -3,29 +3,26 @@
 
 """End-to-end coverage: all three subcommands over a realistic repository tree."""
 
-from __future__ import annotations
-
 import subprocess
-from typing import TYPE_CHECKING, TextIO
+from datetime import datetime
+from pathlib import Path
+from typing import TextIO
 
+import pytest
 from typer.testing import CliRunner
 
 from git_ferret import cli as cli_module
 from git_ferret.cli import build_parser
 from tests.helpers import clone_local, commit, make_repo, run
 
-if TYPE_CHECKING:
-    from datetime import datetime
-    from pathlib import Path
-
-    import pytest
-
 runner = CliRunner()
 
 
 def _tree(tmp_path: Path):
-    """A pushed+stale branch, a merged branch, a clean branch, and a remote-less
-    repo.
+    """Build the shared scan tree.
+
+    It holds a pushed+stale branch, a merged branch, a clean branch, and a
+    remote-less repository.
     """
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\nb\nc\n")

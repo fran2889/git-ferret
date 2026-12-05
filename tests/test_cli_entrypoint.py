@@ -17,17 +17,14 @@ import subprocess
 import sys
 from importlib.metadata import version
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import pytest
 import typer
 
 from git_ferret import __version__, cli
+from git_ferret.config import Config
 from git_ferret.gitcmd import GitUnavailableError
 from tests.helpers import commit, make_repo
-
-if TYPE_CHECKING:
-    from git_ferret.config import Config
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 

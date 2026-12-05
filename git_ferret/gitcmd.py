@@ -12,10 +12,7 @@ can do to a repository is the argv assembled by :func:`run_git`.
 from __future__ import annotations
 
 import subprocess
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pathlib import Path
 
 TIMEOUT_SECONDS = 120
 # A version probe should be immediate. A hang here means a broken installation,

@@ -15,12 +15,9 @@ module allowed to shell out.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 from git_ferret.gitcmd import CompletedProcess, run_git
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 DEV_NAME = "Dev"
 DEV_EMAIL = "dev@example.com"

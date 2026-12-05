@@ -19,12 +19,10 @@ repository from the next.
 from __future__ import annotations
 
 import sys
-from typing import TYPE_CHECKING, TextIO
+from pathlib import Path
+from typing import TextIO
 
-if TYPE_CHECKING:
-    from pathlib import Path
-
-    from git_ferret.models import Finding, RepoReport
+from git_ferret.models import Finding, RepoReport
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
 WARNING_EMOJI = "❗"

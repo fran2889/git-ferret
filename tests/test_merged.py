@@ -7,9 +7,9 @@ These are the load-bearing tests of the whole tool: they decide whether a
 branch is recommended for deletion.
 """
 
-from __future__ import annotations
+from pathlib import Path
 
-from typing import TYPE_CHECKING
+import pytest
 
 from git_ferret.analysis import merged as merged_module
 from git_ferret.analysis.merged import (
@@ -19,11 +19,6 @@ from git_ferret.analysis.merged import (
     remote_branches,
 )
 from tests.helpers import clone_local, commit, make_repo, run
-
-if TYPE_CHECKING:
-    from pathlib import Path
-
-    import pytest
 
 
 def _clone_with_feature(tmp_path: Path):

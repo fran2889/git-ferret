@@ -7,9 +7,9 @@ Each maps to a finding: a marker that misleads, a feature the spec requires and
 the plan assigned but never wired, or a correctness bug reachable in ordinary use.
 """
 
-from __future__ import annotations
+from pathlib import Path
 
-from typing import TYPE_CHECKING
+import pytest
 
 import git_ferret.analysis.remote as remote_mod
 from git_ferret.analysis.health import report_remote_health
@@ -21,11 +21,6 @@ from git_ferret.config import Config, identity_matches, resolve_identities
 from git_ferret.gitops import resolve_base_ref
 from git_ferret.models import BranchInfo, RepoReport, Status
 from tests.helpers import clone_local, commit, make_repo, run
-
-if TYPE_CHECKING:
-    from pathlib import Path
-
-    import pytest
 
 
 def _base(repo: Path) -> str | None:

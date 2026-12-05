@@ -3,12 +3,12 @@
 
 """Tests for local branch and worktree analysis."""
 
-from __future__ import annotations
-
 import os
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
+
+import pytest
 
 from git_ferret.analysis.local import analyse_local
 from git_ferret.config import Config
@@ -21,11 +21,6 @@ from tests.helpers import (
     make_repo,
     run,
 )
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator
-
-    import pytest
 
 
 def _report(repo: Path, config: Config | None = None) -> RepoReport:

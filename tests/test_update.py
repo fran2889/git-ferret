@@ -9,7 +9,7 @@ HEAD did not move, not merely that nothing was printed.
 """
 
 import shutil
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 from typer.testing import CliRunner
 
@@ -21,9 +21,6 @@ from git_ferret.cli import (
 )
 from git_ferret.gitcmd import run_git
 from tests.helpers import clone_local, commit, make_repo, run
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def _head(repo: Path) -> str:

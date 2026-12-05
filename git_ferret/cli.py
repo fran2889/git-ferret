@@ -20,8 +20,8 @@ import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import click
 import typer
@@ -51,9 +51,6 @@ from git_ferret.report import (
     render_repo,
     render_stale_warning,
 )
-
-if TYPE_CHECKING:
-    from datetime import datetime
 
 app = typer.Typer(help="Audit many local git repositories at once. Reports only.")
 

@@ -11,7 +11,6 @@
 
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import pytest
 
@@ -24,13 +23,11 @@ from git_ferret.cli import (
     _stamp_fetch,  # pyright: ignore[reportPrivateUsage]
     run_command,
 )
+from git_ferret.config import Config
 from git_ferret.gitcmd import GitError
 from git_ferret.gitops import resolve_base_ref
 from git_ferret.models import RepoReport
 from tests.helpers import clone_local, commit, make_repo, run
-
-if TYPE_CHECKING:
-    from git_ferret.config import Config
 
 
 def _upstream_with_squash_merged(tmp_path: Path):

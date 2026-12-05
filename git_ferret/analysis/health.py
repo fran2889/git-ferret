@@ -12,13 +12,10 @@ this takes a finished report rather than fetching itself.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 from git_ferret.gitcmd import run_git
 from git_ferret.models import Finding, RepoReport, Status
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def report_remote_health(repo: Path, report: RepoReport) -> None:

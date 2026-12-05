@@ -10,12 +10,9 @@ names and fields here are the contract between the two halves of the program.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from datetime import datetime
-    from pathlib import Path
+from pathlib import Path
 
 # `git merge-tree --write-tree` exit codes, verified empirically. They separate
 # the three failure modes without heuristics: 0 is a clean merge, 1 lists
