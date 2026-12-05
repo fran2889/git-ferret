@@ -82,6 +82,7 @@ select = [
     "D",
     "DTZ",
     "N",
+    "PERF",
 ]
 ignore = [
     # D203 conflicts with D211; D213 conflicts with D212. The project uses

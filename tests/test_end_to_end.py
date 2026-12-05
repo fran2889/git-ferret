@@ -339,9 +339,9 @@ def test_each_repository_is_fetched_just_before_its_section(
         return real_fetch(repo, no_fetch)
 
     def recording_emit(text: str, stream: TextIO | None = None) -> None:
-        for name in ("a", "b"):
-            if text.startswith(f"## {name}\n"):
-                events.append(("section", name))
+        events.extend(
+            ("section", name) for name in ("a", "b") if text.startswith(f"## {name}\n")
+        )
         real_emit(text, stream)
 
     monkeypatch.setattr(cli_module, "_fetch_report", recording_fetch)

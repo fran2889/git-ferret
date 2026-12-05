@@ -126,8 +126,7 @@ def render_repo(report: RepoReport, root: Path | None = None) -> str:
     where the file does not.
     """
     lines = [f"## {display_path(report.path, root)}", _header_line(report), ""]
-    for finding in report.findings:
-        lines.append(_line_for(finding))
+    lines.extend(_line_for(finding) for finding in report.findings)
     return _block(lines)
 
 
