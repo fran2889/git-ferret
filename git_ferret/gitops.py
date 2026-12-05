@@ -20,6 +20,7 @@ from git_ferret.models import BranchInfo
 # branch is absorbed into the branch the remote actually has. A stale local
 # `main` would report a live branch as safe to delete.
 BASE_CANDIDATES = ("origin/main", "origin/master", "main", "master")
+AHEAD_BEHIND_FIELDS = 2
 
 
 def _has_fetch_target(repo: Path) -> bool:
@@ -244,7 +245,7 @@ def list_branches(repo: Path) -> list[BranchInfo]:
                 if counts.returncode == 0:
                     # Output is tab-separated: <ahead>\t<behind>.
                     fields = counts.stdout.split()
-                    if len(fields) == 2:
+                    if len(fields) == AHEAD_BEHIND_FIELDS:
                         ahead, behind = int(fields[0]), int(fields[1])
 
         branches.append(

@@ -16,6 +16,9 @@ import re
 import sys
 from pathlib import Path
 
+MIN_ARGS = 2
+COMMENT_CHAR_ARG = 2
+
 ALLOWED_TYPES = frozenset(
     {
         "build",
@@ -151,7 +154,7 @@ def validate(subject: str) -> str | None:
 
 def main(argv: list[str]) -> int:
     """Check the commit message and return the process exit code."""
-    if len(argv) < 2:
+    if len(argv) < MIN_ARGS:
         print(
             "usage: check_commit_msg.py COMMIT_MSG_FILE [COMMENT_CHAR]",
             file=sys.stderr,
@@ -163,7 +166,11 @@ def main(argv: list[str]) -> int:
         print(f"check_commit_msg: {path} does not exist", file=sys.stderr)
         return 1
 
-    comment_char = argv[2] if len(argv) > 2 and argv[2] not in ("", "auto") else "#"
+    comment_char = (
+        argv[COMMENT_CHAR_ARG]
+        if len(argv) > COMMENT_CHAR_ARG and argv[COMMENT_CHAR_ARG] not in ("", "auto")
+        else "#"
+    )
     subject = subject_of(
         path.read_text(encoding="utf-8", errors="replace"),
         comment_char=comment_char,

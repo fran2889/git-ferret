@@ -84,6 +84,7 @@ select = [
     "N",
     "PERF",
     "PTH",
+    "PLR2004",
 ]
 ignore = [
     # D203 conflicts with D211; D213 conflicts with D212. The project uses
@@ -99,7 +100,7 @@ ignore = [
 "git_ferret/cli.py" = ["B008"]
 # Test functions are not production API: no return annotations, and pytest
 # fixtures are parameters on purpose.
-"tests/**" = ["ANN", "ARG", "D"]
+"tests/**" = ["ANN", "ARG", "D", "PLR2004"]
 
 [tool.pyright]
 include = ["git_ferret", "tests", "scripts"]

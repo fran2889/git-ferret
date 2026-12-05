@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
 COPYRIGHT = "# SPDX-FileCopyrightText: 2026 Fran"
 LICENSE = "# SPDX-License-Identifier: GPL-3.0-only"
+MIN_ARGS = 2
 
 
 def _leading_comments(path: Path) -> list[str]:
@@ -66,7 +67,7 @@ def missing_headers(roots: Iterable[Path]) -> list[Path]:
 
 def main(argv: list[str]) -> int:
     """Check the roots in ``argv[1:]`` and return the process exit code."""
-    if len(argv) < 2:
+    if len(argv) < MIN_ARGS:
         print(f"usage: {Path(argv[0]).name} ROOT [ROOT ...]", file=sys.stderr)
         return 2
 
