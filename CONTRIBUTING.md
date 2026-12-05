@@ -57,7 +57,9 @@ for you when it is missing.
     ```
 
     Code ordering follows the [code ordering rules](./AGENTS.md#code-ordering); ruff enforces import
-    order, and the rest is reviewed by hand.
+    order, and the rest is reviewed by hand. The Ruff rule set is strict: 88 columns, five
+    parameters, docstrings, security, pathlib, timezone, and type-only import rules. Suppress a
+    finding with a coded `# noqa` and a reason, never a bare one.
 
 The `uv run --no-sync` prefix uses the environment that `uv sync` just built, without resolving it
 again or requiring activation. Run every Python-backed Make target through it; do not activate
