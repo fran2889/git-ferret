@@ -21,6 +21,7 @@ from pathlib import Path
 
 import pytest
 
+from git_ferret.cli import RunOptions, run_command
 from git_ferret.gitops import fetch_head_mtime, refs_updated_at
 from tests.helpers import clone_local, commit, make_repo, run
 
@@ -191,8 +192,6 @@ def test_fetched_repo_uses_fetch_head(tmp_path: Path):
 def test_fresh_clone_reports_when_its_refs_were_written(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):
-    from git_ferret.cli import RunOptions, run_command
-
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
@@ -211,8 +210,6 @@ def test_fresh_clone_reports_when_its_refs_were_written(
 def test_genuinely_stale_state_is_still_flagged(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):
-    from git_ferret.cli import RunOptions, run_command
-
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
     commit(src, "base")

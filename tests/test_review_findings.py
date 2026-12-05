@@ -11,10 +11,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import git_ferret.analysis.remote as remote_mod
 from git_ferret.analysis.health import report_remote_health
 from git_ferret.analysis.local import analyse_local, worktree_status
 from git_ferret.analysis.merged import merge_verdict
 from git_ferret.analysis.remote import analyse_merged_candidates, analyse_remote
+from git_ferret.cli import RunOptions, run_command
 from git_ferret.config import Config, identity_matches, resolve_identities
 from git_ferret.gitops import resolve_base_ref
 from git_ferret.models import BranchInfo, RepoReport, Status
@@ -104,8 +106,6 @@ def test_remote_and_merged_report_a_repo_without_a_remote(
     # `local` reported a missing remote but `remote` and `merged` stayed silent:
     # a repository with no remote produced a heading and nothing else, which
     # reads as "nothing to clean" rather than "could not look".
-    from git_ferret.cli import RunOptions, run_command
-
     repo = make_repo(tmp_path / "r")
     (repo / "f.txt").write_text("a\n")
     commit(repo, "base")
@@ -216,8 +216,6 @@ def test_blank_entries_are_dropped_but_real_ones_kept(tmp_path: Path):
 def test_merged_does_not_rescan_branches_per_candidate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    import git_ferret.analysis.remote as remote_mod
-
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\nb\n")
     commit(src, "base")

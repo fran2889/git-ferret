@@ -19,6 +19,8 @@ from git_ferret import cli as cli_module
 from git_ferret.analysis.merged import merge_verdict
 from git_ferret.cli import (
     RunOptions,
+    UsageError,
+    _resolve_root,  # pyright: ignore[reportPrivateUsage]
     _stamp_fetch,  # pyright: ignore[reportPrivateUsage]
     run_command,
 )
@@ -134,8 +136,6 @@ def test_missing_path_is_a_usage_error(tmp_path: Path):
     # rather than degrading to an empty, exit-0 report.
     # _resolve_root is private, and reaching for it is the point: the exit code
     # is covered end to end elsewhere, this pins the refusal itself.
-    from git_ferret.cli import UsageError, _resolve_root  # pyright: ignore[reportPrivateUsage]
-
     with pytest.raises(UsageError):
         _resolve_root(tmp_path / "nope")
 

@@ -14,7 +14,13 @@ from git_ferret.analysis.local import analyse_local
 from git_ferret.config import Config
 from git_ferret.gitops import resolve_base_ref
 from git_ferret.models import Finding, RepoReport, Status
-from tests.helpers import add_branch_with_missing_commit, commit, make_repo, run
+from tests.helpers import (
+    add_branch_with_missing_commit,
+    clone_local,
+    commit,
+    make_repo,
+    run,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -32,8 +38,6 @@ def _statuses(rep: RepoReport) -> list[Status]:
 
 def _cloned_with_branch(tmp_path: Path, name: str) -> Path:
     """A clone with local *name* tracking a pushed branch: genuinely clean."""
-    from tests.helpers import clone_local
-
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
@@ -168,8 +172,6 @@ def test_reports_upstream_deleted(tmp_path: Path):
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
     run(src, "branch", "gone-branch")
-    from tests.helpers import clone_local
-
     clone = clone_local(src, tmp_path / "clone")
     run(clone, "checkout", "-b", "gone-branch", "origin/gone-branch")
     run(clone, "update-ref", "-d", "refs/remotes/origin/gone-branch")
@@ -183,8 +185,6 @@ def test_reports_diverged_when_ahead_and_behind(tmp_path: Path):
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
     run(src, "branch", "feat")
-    from tests.helpers import clone_local
-
     clone = clone_local(src, tmp_path / "clone")
     run(clone, "checkout", "-b", "feat", "origin/feat")
     (clone / "f.txt").write_text("a\nlocal\n")
@@ -223,8 +223,6 @@ def test_worktrees_are_recorded_on_the_report(tmp_path: Path):
 
 
 def test_analysis_stamps_the_age_of_the_refs(tmp_path: Path):
-    from tests.helpers import clone_local
-
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
     commit(src, "base")

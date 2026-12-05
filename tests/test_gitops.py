@@ -16,6 +16,7 @@ from git_ferret.gitops import (
     list_branches,
     refs_updated_at,
     resolve_base_ref,
+    stash_entries,
     tree_hash,
 )
 from tests.helpers import (
@@ -280,8 +281,6 @@ def test_list_branches_carries_last_commit_age(tmp_path: Path):
 
 
 def test_stash_entries_empty_for_clean_repo(tmp_path: Path):
-    from git_ferret.gitops import stash_entries
-
     repo = make_repo(tmp_path / "r")
     (repo / "f.txt").write_text("a\n")
     commit(repo, "base")
