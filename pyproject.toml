@@ -58,6 +58,9 @@ include = ["git_ferret*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = ["-ra", "--strict-config", "--strict-markers"]
+xfail_strict = true
+filterwarnings = ["error"]
 
 [tool.ruff]
 line-length = 88
