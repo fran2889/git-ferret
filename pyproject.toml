@@ -86,6 +86,8 @@ select = [
     "PTH",
     "PLR2004",
     "PLC0415",
+    "PLR0913",
+    "PLR0917",
 ]
 ignore = [
     # D203 conflicts with D211; D213 conflicts with D212. The project uses
