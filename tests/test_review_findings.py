@@ -11,10 +11,12 @@ from pathlib import Path
 
 import pytest
 
+import git_ferret.analysis.remote as remote_mod
 from git_ferret.analysis.health import report_remote_health
 from git_ferret.analysis.local import analyse_local, worktree_status
 from git_ferret.analysis.merged import merge_verdict
 from git_ferret.analysis.remote import analyse_merged_candidates, analyse_remote
+from git_ferret.cli import RunOptions, run_command
 from git_ferret.config import Config, identity_matches, resolve_identities
 from git_ferret.gitops import resolve_base_ref
 from git_ferret.models import BranchInfo, RepoReport, Status
@@ -43,7 +45,7 @@ def test_unmerged_remote_branch_is_not_reported_as_not_pushed(tmp_path: Path):
     rep = analyse_merged_candidates(clone, Config(), _base(clone), [], None)
     f = next(x for x in rep.findings if x.branch == "origin/open")
     assert f.status is not Status.NOT_PUSHED
-    assert f.status.MARKER == "[NOT MERGED]"
+    assert f.status.marker == "[NOT MERGED]"
 
 
 # --- I2: a second remote's main/master is a real branch -----------------------
@@ -99,14 +101,12 @@ def test_remote_and_merged_report_a_repo_without_a_remote(
     # `local` reported a missing remote but `remote` and `merged` stayed silent:
     # a repository with no remote produced a heading and nothing else, which
     # reads as "nothing to clean" rather than "could not look".
-    from git_ferret.cli import run_command
-
     repo = make_repo(tmp_path / "r")
     (repo / "f.txt").write_text("a\n")
     commit(repo, "base")
 
     for command in ("remote", "merged"):
-        run_command(command, tmp_path, False, [], None)
+        run_command(command, RunOptions(path=tmp_path, no_fetch=False))
         out = capsys.readouterr().out
         assert "[UNREACHABLE]" in out, command
         assert "no remote configured" in out, command
@@ -211,8 +211,6 @@ def test_blank_entries_are_dropped_but_real_ones_kept(tmp_path: Path):
 def test_merged_does_not_rescan_branches_per_candidate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    import git_ferret.analysis.remote as remote_mod
-
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\nb\n")
     commit(src, "base")

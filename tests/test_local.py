@@ -5,7 +5,7 @@
 
 import os
 from collections.abc import Iterator
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -14,7 +14,13 @@ from git_ferret.analysis.local import analyse_local
 from git_ferret.config import Config
 from git_ferret.gitops import resolve_base_ref
 from git_ferret.models import Finding, RepoReport, Status
-from tests.helpers import add_branch_with_missing_commit, commit, make_repo, run
+from tests.helpers import (
+    add_branch_with_missing_commit,
+    clone_local,
+    commit,
+    make_repo,
+    run,
+)
 
 
 def _report(repo: Path, config: Config | None = None) -> RepoReport:
@@ -27,8 +33,6 @@ def _statuses(rep: RepoReport) -> list[Status]:
 
 def _cloned_with_branch(tmp_path: Path, name: str) -> Path:
     """A clone with local *name* tracking a pushed branch: genuinely clean."""
-    from tests.helpers import clone_local
-
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
@@ -102,7 +106,9 @@ def test_whitelisted_unpushed_branch_is_still_reported(tmp_path: Path):
     commit(repo, "work")
     rep = _report(repo, Config(whitelist=["release/*"]))
     not_pushed = next(
-        f for f in rep.findings if f.branch == "release/1.0" and f.status is Status.NOT_PUSHED
+        f
+        for f in rep.findings
+        if f.branch == "release/1.0" and f.status is Status.NOT_PUSHED
     )
     assert not_pushed is not None
 
@@ -161,8 +167,6 @@ def test_reports_upstream_deleted(tmp_path: Path):
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
     run(src, "branch", "gone-branch")
-    from tests.helpers import clone_local
-
     clone = clone_local(src, tmp_path / "clone")
     run(clone, "checkout", "-b", "gone-branch", "origin/gone-branch")
     run(clone, "update-ref", "-d", "refs/remotes/origin/gone-branch")
@@ -176,8 +180,6 @@ def test_reports_diverged_when_ahead_and_behind(tmp_path: Path):
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
     run(src, "branch", "feat")
-    from tests.helpers import clone_local
-
     clone = clone_local(src, tmp_path / "clone")
     run(clone, "checkout", "-b", "feat", "origin/feat")
     (clone / "f.txt").write_text("a\nlocal\n")
@@ -216,8 +218,6 @@ def test_worktrees_are_recorded_on_the_report(tmp_path: Path):
 
 
 def test_analysis_stamps_the_age_of_the_refs(tmp_path: Path):
-    from tests.helpers import clone_local
-
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
@@ -247,7 +247,9 @@ def test_a_branch_with_no_readable_commit_is_reported_without_an_age(tmp_path: P
 def _make_shelf(repo: Path, name: str, modified: float | None = None) -> Path:
     shelf = repo / ".idea" / "shelf" / name
     shelf.mkdir(parents=True)
-    (shelf / "shelved.patch").write_text("diff --git a/f.txt b/f.txt\n", encoding="utf-8")
+    (shelf / "shelved.patch").write_text(
+        "diff --git a/f.txt b/f.txt\n", encoding="utf-8"
+    )
     if modified is not None:
         os.utime(shelf, (modified, modified))
     return shelf
@@ -263,7 +265,9 @@ def test_reports_a_shelf_by_name_and_mtime(tmp_path: Path):
     commit(repo, "base")
     stamp = 1_700_000_000
     _make_shelf(repo, "my-shelf", modified=stamp)
-    expected = datetime.fromtimestamp(stamp).strftime("%Y-%m-%d %H:%M")
+    expected = (
+        datetime.fromtimestamp(stamp, tz=UTC).astimezone().strftime("%Y-%m-%d %H:%M")
+    )
     shelves = _shelf_findings(_report(repo))
     assert len(shelves) == 1
     assert 'IntelliJ shelf "my-shelf"' in shelves[0].detail
@@ -359,7 +363,9 @@ def test_a_loose_file_under_the_shelf_directory_is_not_a_shelf(tmp_path: Path):
     commit(repo, "base")
     shelf_root = repo / ".idea" / "shelf"
     shelf_root.mkdir(parents=True)
-    (shelf_root / "shelved.patch").write_text("diff --git a/f.txt b/f.txt\n", encoding="utf-8")
+    (shelf_root / "shelved.patch").write_text(
+        "diff --git a/f.txt b/f.txt\n", encoding="utf-8"
+    )
     assert _shelf_findings(_report(repo)) == []
 
 
@@ -378,7 +384,9 @@ def test_a_shelf_name_with_spaces_is_preserved(tmp_path: Path):
     (repo / "f.txt").write_text("a\n")
     commit(repo, "base")
     _make_shelf(repo, "before refactor")
-    assert 'IntelliJ shelf "before refactor"' in _shelf_findings(_report(repo))[0].detail
+    assert (
+        'IntelliJ shelf "before refactor"' in _shelf_findings(_report(repo))[0].detail
+    )
 
 
 def test_reports_a_shelf_in_a_detached_linked_worktree(tmp_path: Path):

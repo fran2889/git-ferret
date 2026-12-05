@@ -21,6 +21,7 @@ from pathlib import Path
 
 import pytest
 
+from git_ferret.cli import RunOptions, run_command
 from git_ferret.gitops import fetch_head_mtime, refs_updated_at
 from tests.helpers import clone_local, commit, make_repo, run
 
@@ -72,7 +73,9 @@ def test_refs_updated_at_none_for_a_repo_with_no_refs(tmp_path: Path):
     assert refs_updated_at(repo) is None
 
 
-def test_local_only_packed_branches_and_empty_fetch_head_are_not_a_fetch(tmp_path: Path):
+def test_local_only_packed_branches_and_empty_fetch_head_are_not_a_fetch(
+    tmp_path: Path,
+):
     repo = make_repo(tmp_path / "solo")
     (repo / "f.txt").write_text("a\n")
     commit(repo, "base")
@@ -108,7 +111,8 @@ def test_empty_fetch_head_falls_back_to_packed_remote_refs(tmp_path: Path):
 
     stamp = refs_updated_at(clone)
 
-    assert stamp is not None and stamp.timestamp() == packed.stat().st_mtime
+    assert stamp is not None
+    assert stamp.timestamp() == packed.stat().st_mtime
 
 
 @pytest.mark.parametrize("skip_setting", [None, "skipFetchAll", "skipDefaultUpdate"])
@@ -189,14 +193,12 @@ def test_fetched_repo_uses_fetch_head(tmp_path: Path):
 def test_fresh_clone_reports_when_its_refs_were_written(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):
-    from git_ferret.cli import run_command
-
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
     clone_local(src, tmp_path / "clone")
 
-    run_command("local", tmp_path / "clone", True, [], None)
+    run_command("local", RunOptions(path=tmp_path / "clone", no_fetch=True))
     out = capsys.readouterr().out
     # A fresh clone writes refs but no FETCH_HEAD: the timestamp must come
     # from the refs rather than claiming the repository was never fetched.
@@ -206,9 +208,9 @@ def test_fresh_clone_reports_when_its_refs_were_written(
     assert "stale" in out.lower()
 
 
-def test_genuinely_stale_state_is_still_flagged(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
-    from git_ferret.cli import run_command
-
+def test_genuinely_stale_state_is_still_flagged(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
@@ -221,7 +223,7 @@ def test_genuinely_stale_state_is_still_flagged(tmp_path: Path, capsys: pytest.C
         if path.is_file():
             os.utime(path, (old, old))
 
-    run_command("local", tmp_path / "clone", True, [], None)
+    run_command("local", RunOptions(path=tmp_path / "clone", no_fetch=True))
     assert "stale" in capsys.readouterr().out.lower()
 
 

@@ -16,6 +16,9 @@ import re
 import sys
 from pathlib import Path
 
+MIN_ARGS = 2
+COMMENT_CHAR_INDEX = 2
+
 ALLOWED_TYPES = frozenset(
     {
         "build",
@@ -106,7 +109,7 @@ NON_IMPERATIVE = frozenset(
 
 
 def subject_of(text: str, comment_char: str = "#") -> str | None:
-    """The first real line of a commit message, or ``None`` when there is none.
+    """Return the first real line of a commit message, or ``None`` when there is none.
 
     Git's editor buffer carries comments after the subject; a hook that read
     the first line blindly would check ``# Please enter ...`` on a message
@@ -150,7 +153,8 @@ def validate(subject: str) -> str | None:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 2:
+    """Check the commit message and return the process exit code."""
+    if len(argv) < MIN_ARGS:
         print(
             "usage: check_commit_msg.py COMMIT_MSG_FILE [COMMENT_CHAR]",
             file=sys.stderr,
@@ -162,7 +166,12 @@ def main(argv: list[str]) -> int:
         print(f"check_commit_msg: {path} does not exist", file=sys.stderr)
         return 1
 
-    comment_char = argv[2] if len(argv) > 2 and argv[2] not in ("", "auto") else "#"
+    comment_char = (
+        argv[COMMENT_CHAR_INDEX]
+        if len(argv) > COMMENT_CHAR_INDEX
+        and argv[COMMENT_CHAR_INDEX] not in ("", "auto")
+        else "#"
+    )
     subject = subject_of(
         path.read_text(encoding="utf-8", errors="replace"),
         comment_char=comment_char,

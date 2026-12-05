@@ -117,7 +117,9 @@ def test_identity_matching_is_case_insensitive():
 
 def test_load_reads_list_form(tmp_path: Path):
     path = tmp_path / "c.toml"
-    path.write_text('author = ["a@x.com", "b@y.com"]\n\n[whitelist]\npatterns = ["release/*"]\n')
+    path.write_text(
+        'author = ["a@x.com", "b@y.com"]\n\n[whitelist]\npatterns = ["release/*"]\n'
+    )
     c = Config.load(path)
     assert c.author == ["a@x.com", "b@y.com"]
     assert c.is_whitelisted("release/9") is True
@@ -139,7 +141,8 @@ def test_load_reads_the_file_as_utf8_regardless_of_locale(tmp_path: Path):
 
 def test_load_missing_file_is_empty_not_an_error(tmp_path: Path):
     c = Config.load(tmp_path / "absent.toml")
-    assert c.author == [] and c.whitelist == []
+    assert c.author == []
+    assert c.whitelist == []
 
 
 @pytest.mark.parametrize(

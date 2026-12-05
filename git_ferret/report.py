@@ -47,8 +47,8 @@ def _line_for(finding: Finding) -> str:
     some terminals advance it one cell while drawing it two cells wide, so the
     glyph paints over the space after it.
     """
-    emoji = finding.emoji or finding.status.EMOJI
-    parts = [f"{emoji} `{finding.branch}` {finding.status.MARKER}"]
+    emoji = finding.emoji or finding.status.emoji
+    parts = [f"{emoji} `{finding.branch}` {finding.status.marker}"]
     if finding.detail:
         parts.append(finding.detail)
     return "- " + " ".join(parts)
@@ -124,13 +124,12 @@ def render_repo(report: RepoReport, root: Path | None = None) -> str:
     where the file does not.
     """
     lines = [f"## {display_path(report.path, root)}", _header_line(report), ""]
-    for finding in report.findings:
-        lines.append(_line_for(finding))
+    lines.extend(_line_for(finding) for finding in report.findings)
     return _block(lines)
 
 
 def render_stale_warning(stale_count: int, total: int) -> str:
-    """The stale-state warning, printed once after the report.
+    """Return the stale-state warning, printed once after the report.
 
     It sits at the end rather than the top because repositories are fetched one
     at a time as their analysis starts: the count is not knowable until the last
@@ -146,14 +145,18 @@ def render_stale_warning(stale_count: int, total: int) -> str:
         return ""
     return _block(
         [
-            f"> {WARNING_EMOJI} {stale_count} of {total} repositories "
-            f"analysed from stale local state (no successful fetch this run)",
+            (
+                f"> {WARNING_EMOJI} {stale_count} of {total} repositories "
+                "analysed from stale local state (no successful fetch this run)"
+            ),
         ]
     )
 
 
-def render_report(reports: list[RepoReport], stale_count: int, root: Path | None = None) -> str:
-    """The whole report as markdown text, for callers holding every result.
+def render_report(
+    reports: list[RepoReport], stale_count: int, root: Path | None = None
+) -> str:
+    """Return the whole report as markdown text, for callers holding every result.
 
     Same lines as streaming them one at a time, so the two cannot drift; only
     the trailing blank line is dropped, because a document ends with one
@@ -174,13 +177,14 @@ def render_report(reports: list[RepoReport], stale_count: int, root: Path | None
 
 
 def _split_heading(text: str) -> tuple[str, str]:
-    """A leading ``##`` title line and the rest of the block, or just the text.
+    """Split a leading ``##`` title line from the rest of the block.
 
-    A section title is rendered on its own so that the line beneath it stays
-    beneath it. Rendered inside one markdown document, ``rich`` puts a blank
-    line between a heading and whatever follows; here that "whatever" is the
-    fetch stamp, which belongs to the title, and the gap pushes the two halves
-    of one header apart.
+    Return just the text when there is no title line. A section title is
+    rendered on its own so that the line beneath it stays beneath it. Rendered
+    inside one markdown document, ``rich`` puts a blank line between a heading
+    and whatever follows; here that "whatever" is the fetch stamp, which
+    belongs to the title, and the gap pushes the two halves of one header
+    apart.
     """
     title, newline, body = text.partition("\n")
     if newline and title.startswith("## "):

@@ -101,9 +101,20 @@ the time; do not rewrite them to match later code.
   # SPDX-License-Identifier: GPL-3.0-only
   ```
 - Write a module docstring and docstrings at public-function boundaries. Explain why a rule exists,
-  not what the next line does.
+  not what the next line does. Public docstrings start in the imperative mood.
 - Keep pyright strict clean. Add explicit types at boundaries and avoid `Any` unless it is genuinely
   the type.
+- Ruff enforces the strict gate in `pyproject.toml`: 88 columns, five parameters, complexity 10,
+  security, pathlib, and timezone-aware timestamps. Tests are exempt from the
+  annotation, argument, docstring, boolean-trap, and private-access rules listed under
+  `[tool.ruff.lint.per-file-ignores]`; do not add a blanket ignore.
+- Suppress a finding with a rule code and a reason, for example `# noqa: BLE001`; never use a bare
+  `# noqa`. `RUF100` fails a stale suppression.
+- Timestamps are timezone-aware. Convert with
+  `datetime.fromtimestamp(value, tz=UTC).astimezone()` when displaying local wall time.
+- Line endings are LF: `.gitattributes` covers every text file, and the Ruff formatter covers Python.
+- `RunOptions` carries the read-only run options. `local --update` keeps its own loop; do not move
+  the only write path into `_run`.
 - Imports are sorted by ruff: standard library, third-party, then local. Use `from __future__ import
   annotations` in modules that benefit from it.
 - Prose is ASCII and avoids em-dashes. Use a hyphen or a comma.
