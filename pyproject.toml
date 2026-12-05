@@ -96,6 +96,7 @@ select = [
     "T20",
     "FBT",
     "INP",
+    "SLF",
 ]
 ignore = [
     # D203 conflicts with D211; D213 conflicts with D212. The project uses
@@ -126,6 +127,7 @@ ignore = [
     "S108",
     "S603",
     "S607",
+    "SLF001",
 ]
 # Scripts are run as entry points, so printing is their output.
 "scripts/**" = ["INP001", "T20"]
