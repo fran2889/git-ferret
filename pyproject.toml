@@ -93,6 +93,7 @@ select = [
     "TC",
     "ISC",
     "S",
+    "T20",
 ]
 ignore = [
     # D203 conflicts with D211; D213 conflicts with D212. The project uses
@@ -104,8 +105,9 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# Typer options are declared in parameter defaults by design.
-"git_ferret/cli.py" = ["B008"]
+# Typer options are declared in parameter defaults by design; the entry point
+# is also the deliberate console boundary for its stderr warning.
+"git_ferret/cli.py" = ["B008", "T20"]
 # The lazy rich imports keep non-TTY output from importing rich at all.
 "git_ferret/report.py" = ["PLC0415"]
 # gitcmd is the one subprocess seam; it runs `git` from PATH with a fixed
@@ -122,6 +124,8 @@ ignore = [
     "S603",
     "S607",
 ]
+# Scripts are run as entry points, so printing is their output.
+"scripts/**" = ["T20"]
 
 [tool.pyright]
 include = ["git_ferret", "tests", "scripts"]
