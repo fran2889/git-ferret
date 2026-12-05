@@ -187,7 +187,9 @@ Markdown; `gh` can start from one with `--template`, but that flag cannot combin
 
 - release-please is the only release path. Do not hand-edit versions, tags, or the release manifest;
   it opens the release pull request and the release workflow publishes the draft. The release flow
-  and the recovery procedure for a failed build are in `docs/releasing.md`.
+  and the recovery procedure for a failed build are in `docs/PYPI_PUBLISHING.md`.
+- PyPI publishing is manual and lives in `.github/workflows/publish-to-pypi.yml`. Do not add a stored
+  token; it uses trusted publishing through the protected `pypi` environment.
 
 ## Where to look
 
@@ -203,4 +205,5 @@ Read these instead of a copy in this file:
 - `.githooks/`: `commit-msg`, `pre-commit`, and `pre-push`, which chain to any global hooks.
 - `.github/`: workflows, the composite setup action, the actionlint and zizmor configs, issue and
   pull request templates, and Dependabot configuration.
-- `docs/releasing.md`: the release flow, the tag check, and the failed-build recovery procedure.
+- `docs/PYPI_PUBLISHING.md`: the release flow, the tag check, the failed-build recovery procedure,
+  and how to publish the released artifacts to PyPI.

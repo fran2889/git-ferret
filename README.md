@@ -539,7 +539,9 @@ $ uv run --no-sync make check
 hooks, the testing philosophy, and the pull request process. The merge gate is defined in
 `.github/workflows/ci.yml`; `make check-full` runs the local equivalents of the Linux checks, and
 CONTRIBUTING.md explains the workflow. Dependency review, CodeQL, and a nightly macOS and Windows
-run are separate checks. Releases are cut by release-please from Conventional Commits.
+run are separate checks. Releases are cut by release-please from Conventional Commits; the
+[publishing runbook](docs/PYPI_PUBLISHING.md) covers the flow, the recovery procedure for a failed
+build, and how to publish to PyPI.
 
 ---
 

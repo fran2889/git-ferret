@@ -203,7 +203,7 @@ equivalent, `make check-full`, before you push.
 ## Releases
 
 release-please is the only release path; do not hand-edit versions or tags. The flow and the
-recovery procedure for a failed build are in [docs/releasing.md](docs/releasing.md).
+recovery procedure for a failed build are in [docs/PYPI_PUBLISHING.md](docs/PYPI_PUBLISHING.md).
 
 ## Licence
 
