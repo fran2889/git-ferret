@@ -147,8 +147,10 @@ def render_stale_warning(stale_count: int, total: int) -> str:
         return ""
     return _block(
         [
-            f"> {WARNING_EMOJI} {stale_count} of {total} repositories "
-            f"analysed from stale local state (no successful fetch this run)",
+            (
+                f"> {WARNING_EMOJI} {stale_count} of {total} repositories "
+                "analysed from stale local state (no successful fetch this run)"
+            ),
         ]
     )
 
