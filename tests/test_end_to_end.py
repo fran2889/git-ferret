@@ -3,17 +3,22 @@
 
 """End-to-end coverage: all three subcommands over a realistic repository tree."""
 
-import subprocess
-from datetime import datetime
-from pathlib import Path
-from typing import TextIO
+from __future__ import annotations
 
-import pytest
+import subprocess
+from typing import TYPE_CHECKING, TextIO
+
 from typer.testing import CliRunner
 
 from git_ferret import cli as cli_module
 from git_ferret.cli import build_parser
 from tests.helpers import clone_local, commit, make_repo, run
+
+if TYPE_CHECKING:
+    from datetime import datetime
+    from pathlib import Path
+
+    import pytest
 
 runner = CliRunner()
 

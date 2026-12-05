@@ -3,11 +3,14 @@
 
 """Tests for the Conventional Commits subject checker the hook runs."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from scripts.check_commit_msg import main, subject_of, validate
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _message(tmp_path: Path, body: str) -> Path:

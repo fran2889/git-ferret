@@ -22,11 +22,14 @@ user can judge it.
 from __future__ import annotations
 
 from enum import StrEnum
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from git_ferret.gitcmd import run_git, run_git_text
 from git_ferret.gitops import tree_hash
 from git_ferret.models import CONFLICT_EXIT, MERGED_EXIT
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class MergeVerdict(StrEnum):

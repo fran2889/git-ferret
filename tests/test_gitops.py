@@ -3,7 +3,7 @@
 
 """Tests for fetch, base ref resolution, and local branch listing."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -25,6 +25,9 @@ from tests.helpers import (
     make_repo,
     run,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_resolve_base_ref_falls_back_to_local(tmp_path: Path):

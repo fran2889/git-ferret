@@ -3,7 +3,7 @@
 
 """Tests for repository and worktree discovery."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from git_ferret.discovery import (
     discover_repos,
@@ -13,6 +13,9 @@ from git_ferret.discovery import (
     repository_identity,
 )
 from tests.helpers import commit, make_repo, run
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_discovers_recursively(tmp_path: Path):

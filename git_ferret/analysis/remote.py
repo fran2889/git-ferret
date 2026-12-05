@@ -11,7 +11,7 @@ set.
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from git_ferret.analysis.local import NO_BASE_REASON, branch_status_is_clean
 from git_ferret.analysis.merged import (
@@ -28,6 +28,9 @@ from git_ferret.gitops import (
     refs_updated_at,
 )
 from git_ferret.models import Finding, RepoReport, Status
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 _STATUS_FOR_VERDICT = {
     # `merged` only ever iterates remote refs, so every branch it lists is

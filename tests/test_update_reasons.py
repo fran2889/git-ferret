@@ -11,7 +11,7 @@ repository's own section, where they are findings among the rest, so that is
 where they are asserted.
 """
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from git_ferret.analysis.local import analyse_local
 from git_ferret.cli import fast_forward_branches
@@ -19,6 +19,9 @@ from git_ferret.config import Config
 from git_ferret.gitops import resolve_base_ref
 from git_ferret.models import Finding, Status
 from tests.helpers import clone_local, commit, make_repo, run
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _behind_clone(tmp_path: Path) -> Path:

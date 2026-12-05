@@ -6,7 +6,7 @@
 import os
 import subprocess
 import sys
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -19,6 +19,9 @@ from git_ferret.gitcmd import (
     run_git_text,
 )
 from tests.helpers import commit, make_repo
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_run_git_text_returns_stdout(tmp_path: Path):

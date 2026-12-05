@@ -11,13 +11,15 @@ carry different local identities.
 from __future__ import annotations
 
 import tomllib
-from collections.abc import Iterable
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from git_ferret.gitcmd import run_git
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 DEFAULT_CONFIG_PATH = Path.home() / ".git-ferret.toml"
 

@@ -8,10 +8,13 @@ layout) has a `.git` file, so naive discovery reports the same repository twice
 and fetches it twice.
 """
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from git_ferret.discovery import discover_repos
 from tests.helpers import commit, make_repo, run
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _repo_with_sibling_worktree(tmp_path: Path):

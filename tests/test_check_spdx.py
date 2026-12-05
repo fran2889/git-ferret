@@ -3,11 +3,16 @@
 
 """Tests for the SPDX header check that runs in ``make check``."""
 
-from pathlib import Path
+from __future__ import annotations
 
-import pytest
+from typing import TYPE_CHECKING
 
 from scripts.check_spdx import COPYRIGHT, LICENSE, main, missing_headers
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    import pytest
 
 
 def _source(path: Path, header: str = f"{COPYRIGHT}\n{LICENSE}\n") -> Path:

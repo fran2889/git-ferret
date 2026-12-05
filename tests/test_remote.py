@@ -3,7 +3,7 @@
 
 """Tests for remote branch filtering and safe-to-delete gating."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from typer.testing import CliRunner
@@ -19,6 +19,9 @@ from git_ferret.config import Config
 from git_ferret.gitops import resolve_base_ref
 from git_ferret.models import RepoReport, Status
 from tests.helpers import clone_local, commit, make_repo, run
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 FRAN = "Fran <fran@z.com>"
 OTHER = "Other <o@x.com>"
