@@ -23,7 +23,7 @@ import typer
 
 from git_ferret import __version__, cli
 from git_ferret.config import Config
-from git_ferret.gitcmd import GitUnavailable
+from git_ferret.gitcmd import GitUnavailableError
 from tests.helpers import commit, make_repo
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -107,13 +107,13 @@ def test_a_bad_path_is_a_usage_error_even_when_git_cannot_run(
 def test_git_disappearing_mid_scan_stops_the_run_with_exit_two(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
-    # The per-repository handlers skip a broken repository, so GitUnavailable
+    # The per-repository handlers skip a broken repository, so GitUnavailableError
     # must not be one of the errors they catch: a git that vanishes mid-scan has
     # to stop the run rather than leave a partial report that looks complete.
     make_repo(tmp_path / "r")
 
     def vanish(*args: object, **kwargs: object) -> None:
-        raise GitUnavailable("cannot run git")
+        raise GitUnavailableError("cannot run git")
 
     monkeypatch.setattr(cli, "analyse_local", vanish)
     assert _main(["local", str(tmp_path)]) == 2

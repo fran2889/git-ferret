@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from git_ferret.gitcmd import GitUnavailable
+from git_ferret.gitcmd import GitUnavailableError
 from git_ferret.gitops import (
     _has_fetch_target,  # pyright: ignore[reportPrivateUsage]
     base_ref_is_remote,
@@ -130,10 +130,10 @@ def test_fetch_all_does_not_swallow_a_missing_git(
     # has to reach the run boundary so the CLI exits 2 instead of claiming every
     # repository was merely stale.
     def missing(*args: object, **kwargs: object) -> None:
-        raise GitUnavailable("cannot run git")
+        raise GitUnavailableError("cannot run git")
 
     monkeypatch.setattr("git_ferret.gitops.run_git", missing)
-    with pytest.raises(GitUnavailable):
+    with pytest.raises(GitUnavailableError):
         fetch_all(tmp_path)
 
 

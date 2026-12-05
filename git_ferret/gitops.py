@@ -69,7 +69,7 @@ def fetch_all(repo: Path) -> tuple[bool, datetime | None]:
             return True, None
         proc = run_git(repo, "fetch", "--all", "--prune")
     except GitError:
-        # A missing git raises GitUnavailable and must reach the run boundary.
+        # A missing git raises GitUnavailableError and must reach the run boundary.
         return False, None
     if proc.returncode != 0:
         return False, None

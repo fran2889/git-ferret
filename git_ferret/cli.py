@@ -38,7 +38,7 @@ from git_ferret.config import Config, ConfigError, resolve_identities
 from git_ferret.discovery import discover_repos, list_worktrees
 from git_ferret.gitcmd import (
     GitError,
-    GitUnavailable,
+    GitUnavailableError,
     require_git,
     run_git,
     run_git_text,
@@ -621,7 +621,7 @@ def main() -> None:
     except _USAGE_ERRORS as exc:
         _warn(f"error: {exc}")
         raise SystemExit(1) from None
-    except GitUnavailable as exc:
+    except GitUnavailableError as exc:
         # The documented meaning of 2: the run stopped before it could
         # complete. Git disappearing mid-scan reaches this too, because the
         # per-repository handlers deliberately do not catch it.
