@@ -211,7 +211,9 @@ combine with `--body-file`, so write a filled copy to a file and pass
 
 ### Branches, titles, and CI
 
-- Branches: `type/kebab-case-slug`, with the same type as the PR title.
+- Branches: `type/kebab-case-slug`, 2 to 4 words, where `type` matches the PR
+  title type. Match the prefix to the title (`refactor/`, not `feat/`, for a
+  `refactor:` PR).
 - PR titles are squash-merged and parsed by release-please, so they use
   Conventional Commits.
 - The `merge-gate` job in `.github/workflows/ci.yml` aggregates the required CI
