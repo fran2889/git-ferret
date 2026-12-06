@@ -9,7 +9,7 @@ ZIZMOR ?= zizmor
 TAPLO ?= taplo
 SOURCES := src/git_ferret tests scripts
 
-.PHONY: help install hooks format format-check format-py format-py-check format-md format-md-check format-toml format-toml-check lint lint-fix lint-yaml type-check clean build smoke test test-coverage check-spdx check-docs check-repo audit check check-full
+.PHONY: help install hooks format format-check format-py format-py-check format-md format-md-check format-toml format-toml-check lint lint-fix lint-yaml type-check check-spdx check-docs check-repo audit clean build smoke test test-coverage check check-full
 
 help: ## Show this help
 	@echo "Usage: make <target>"
@@ -58,26 +58,6 @@ lint-yaml: ## Lint YAML with yamllint
 type-check: ## Type check with pyright (strict)
 	$(PYTHON) -m pyright --pythonpath "$(PYTHON_EXE)"
 
-clean: ## Remove build artifacts and caches
-	rm -rf build dist .pytest_cache .ruff_cache htmlcov .coverage coverage.xml
-
-build: ## Build the sdist and wheel
-	rm -rf build dist
-	$(PYTHON) -m build
-	$(PYTHON) -m twine check dist/*
-
-# --no-project stops uv from syncing this checkout, so the smoke installs and
-# runs only the built wheel and its declared dependencies.
-smoke: build ## Run the built wheel's console script in a fresh environment
-	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --version
-	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --help
-
-test: ## Run the test suite
-	$(PYTHON) -m pytest
-
-test-coverage: ## Run tests with a coverage report
-	$(PYTHON) -m pytest --cov --cov-report=term-missing --cov-report=xml --cov-report=html
-
 check-spdx: ## Check that every Python source file names its licence
 	$(PYTHON) scripts/check_spdx.py $(SOURCES)
 
@@ -103,6 +83,26 @@ audit: ## Audit dependencies for known vulnerabilities
 	$(PYTHON) -m pip_audit . --skip-editable --strict --progress-spinner off
 	$(PYTHON) -m pip_audit --local --skip-editable --progress-spinner off
 
-check: format-check lint lint-yaml check-spdx type-check test ## Run the fast local checks
+clean: ## Remove build artifacts and caches
+	rm -rf build dist .pytest_cache .ruff_cache htmlcov .coverage coverage.xml
 
-check-full: format-check lint lint-yaml check-spdx check-repo type-check test-coverage smoke audit ## Run the full local CI gate
+build: ## Build the sdist and wheel
+	rm -rf build dist
+	$(PYTHON) -m build
+	$(PYTHON) -m twine check dist/*
+
+# --no-project stops uv from syncing this checkout, so the smoke installs and
+# runs only the built wheel and its declared dependencies.
+smoke: build ## Run the built wheel's console script in a fresh environment
+	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --version
+	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --help
+
+test: ## Run the test suite
+	$(PYTHON) -m pytest
+
+test-coverage: ## Run tests with a coverage report
+	$(PYTHON) -m pytest --cov --cov-report=term-missing --cov-report=xml --cov-report=html
+
+check: format-check lint lint-yaml type-check check-spdx test ## Run the fast local checks
+
+check-full: format-check lint lint-yaml type-check check-spdx check-repo audit smoke test-coverage ## Run the full local CI gate
