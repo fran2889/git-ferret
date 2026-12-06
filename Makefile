@@ -9,7 +9,7 @@ ZIZMOR ?= zizmor
 TAPLO ?= taplo
 SOURCES := src/git_ferret tests scripts
 
-.PHONY: help install sync hooks format format-check lint lint-fix check-spdx md-format md-check yaml-lint toml-format toml-check typecheck test coverage build audit workflow-lint workflow-security doc-links check-repo smoke clean check check-full
+.PHONY: help install sync hooks format format-py format-check lint lint-fix check-spdx md-format md-check yaml-lint toml-format toml-check docs-check typecheck test coverage build audit workflow-lint workflow-security doc-links check-repo smoke clean check check-full
 
 help: ## Show this help
 	@echo "Usage: make <target>"
@@ -24,7 +24,9 @@ sync: ## Install everything from uv.lock, failing if the lockfile is stale
 hooks: ## Use the checked-in git hooks for this repository only
 	git config --local core.hooksPath .githooks
 
-format: ## Format the code with ruff
+format: format-py md-format toml-format ## Format Python, Markdown, and TOML
+
+format-py:
 	$(PYTHON) -m ruff format $(SOURCES)
 
 format-check: ## Check formatting
@@ -55,6 +57,8 @@ toml-format: ## Format TOML with taplo
 
 toml-check: ## Check TOML formatting with taplo
 	git ls-files -z -- '*.toml' | xargs -0 $(TAPLO) fmt --check --no-auto-config
+
+docs-check: md-check yaml-lint toml-check ## Check Markdown, YAML, and TOML
 
 typecheck: ## Type check with pyright (strict)
 	$(PYTHON) -m pyright --pythonpath "$(PYTHON_EXE)"
@@ -103,6 +107,6 @@ smoke: build ## Run the built wheel's console script in a fresh environment
 clean: ## Remove build artifacts and caches
 	rm -rf build dist .pytest_cache .ruff_cache htmlcov .coverage coverage.xml
 
-check: format-check lint check-spdx typecheck test ## Run the fast local checks
+check: format-check lint check-spdx docs-check typecheck test ## Run the fast local checks
 
-check-full: format-check lint check-spdx check-repo typecheck coverage smoke audit ## Run the full local CI gate
+check-full: format-check lint check-spdx docs-check check-repo typecheck coverage smoke audit ## Run the full local CI gate

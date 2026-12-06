@@ -37,7 +37,7 @@ jobs:
             - uses: $/.github/actions/setup
               with:
                   extras: lint
-            - run: make format-check lint check-spdx PYTHON=python
+            - run: make format-check lint check-spdx docs-check PYTHON=python
 
     doc-links:
         runs-on: ubuntu-latest

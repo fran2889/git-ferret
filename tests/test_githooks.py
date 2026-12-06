@@ -227,6 +227,7 @@ def test_pre_push_runs_typecheck_and_tests(tmp_path: Path) -> None:
     assert args_file.read_text(encoding="utf-8").splitlines() == [
         "typecheck",
         "test",
+        "docs-check",
         f"PYTHON={sys.executable}",
     ]
 
