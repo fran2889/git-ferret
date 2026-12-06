@@ -33,17 +33,20 @@
 4. Taplo reorders `pyproject.toml` sections or keys, changing packaging metadata. Covered by the section-order check in Task 6.
 5. Untracked review files are swept into a format pass. Covered by the `git status` check in Task 7.
 
----
+______________________________________________________________________
 
 ### Task 1: Branch and record the design and plan
 
 **Files:**
+
 - Create: branch `chore/extended-quality-gate`
 - Commit: `docs/superpowers/specs/2026-12-06-extended-quality-gate-design.md`
 - Commit: `docs/superpowers/plans/2026-12-06-extended-quality-gate.md`
 
 **Interfaces:**
+
 - Consumes: the approved design.
+
 - Produces: the branch and the two documents every later task assumes.
 
 - [ ] **Step 1: Create the branch**
@@ -65,16 +68,19 @@ git commit -m "docs: record the extended quality gate design and plan"
 Run: `git status --short`
 Expected: only `?? docs/REVIEW.md` and `?? docs/ci-comparison.md`.
 
----
+______________________________________________________________________
 
 ### Task 2: Add the docs and config tools
 
 **Files:**
+
 - Modify: `pyproject.toml` (`[project.optional-dependencies]`, the `lint` extra)
 - Modify: `uv.lock`
 
 **Interfaces:**
+
 - Consumes: the locked uv environment from `main`.
+
 - Produces: `mdformat`, `mdformat-gfm`, `mdformat-frontmatter`, `yamllint`, and `taplo` importable or executable through `uv run --no-sync`.
 
 - [ ] **Step 1: Replace the `lint` extra**
@@ -132,16 +138,19 @@ git add pyproject.toml uv.lock
 git commit -m "build(deps): add the docs and config quality tools"
 ```
 
----
+______________________________________________________________________
 
 ### Task 3: Normalize Markdown structure
 
 **Files:**
+
 - Create: `.mdformat.toml`
 - Modify: every tracked `*.md` except `CHANGELOG.md`, as selected by `git ls-files`. The measured set is 12 existing files, including `AGENTS.md`, `CONTRIBUTING.md`, `README.md`, `docs/`, and `.github/ISSUE_TEMPLATE/enhancement.md`.
 
 **Interfaces:**
+
 - Consumes: mdformat and its plugins from Task 2.
+
 - Produces: `.mdformat.toml` with `wrap = 80`, `number = true`, and `extensions = ["gfm", "frontmatter"]`; structurally normalized Markdown for Task 4 to reflow.
 
 - [ ] **Step 1: Create `.mdformat.toml`**
@@ -182,16 +191,19 @@ git commit -m "style: normalize Markdown structure"
 
 `git add -u` stages tracked modifications only, so the two untracked review files stay out.
 
----
+______________________________________________________________________
 
 ### Task 4: Reflow Markdown and add the Markdown check
 
 **Files:**
+
 - Modify: `Makefile` (add `md-format` and `md-check`)
 - Modify: every tracked `*.md` except `CHANGELOG.md`
 
 **Interfaces:**
+
 - Consumes: `.mdformat.toml` and the structural pass from Task 3.
+
 - Produces: `make md-format` and `make md-check`, plus a nested-config guard that both targets run.
 
 - [ ] **Step 1: Add the Markdown targets**
@@ -256,17 +268,20 @@ git add -u -- '*.md'
 git commit -m "docs: reflow Markdown prose at 80 columns"
 ```
 
----
+______________________________________________________________________
 
 ### Task 5: Lint YAML
 
 **Files:**
+
 - Create: `.yamllint.yml`
 - Modify: `.github/ISSUE_TEMPLATE/bug-report.yml` (two `description` values)
 - Modify: `Makefile` (add `yaml-lint`)
 
 **Interfaces:**
+
 - Consumes: yamllint from Task 2.
+
 - Produces: `make yaml-lint` and a YAML corpus with no findings.
 
 - [ ] **Step 1: Create `.yamllint.yml`**
@@ -346,16 +361,19 @@ git add .yamllint.yml .github/ISSUE_TEMPLATE/bug-report.yml Makefile
 git commit -m "chore(quality): lint YAML with yamllint"
 ```
 
----
+______________________________________________________________________
 
 ### Task 6: Format TOML
 
 **Files:**
+
 - Modify: `Makefile` (add `TAPLO` and the TOML targets)
 - Modify: `pyproject.toml` (taplo's formatting pass)
 
 **Interfaces:**
+
 - Consumes: taplo from Task 2.
+
 - Produces: `TAPLO ?= taplo`, `make toml-format`, and `make toml-check`.
 
 - [ ] **Step 1: Add the variable and targets**
@@ -412,17 +430,20 @@ git add Makefile pyproject.toml
 git commit -m "chore(quality): format TOML with taplo"
 ```
 
----
+______________________________________________________________________
 
 ### Task 7: Wire the aggregate into the gates
 
 **Files:**
+
 - Modify: `Makefile` (`docs-check`, `check`, `check-full`, `format`)
 - Modify: `.github/workflows/ci.yml` (the `lint` job's make line)
 - Modify: `.githooks/pre-push`
 
 **Interfaces:**
+
 - Consumes: `md-check`, `yaml-lint`, and `toml-check` from Tasks 4 to 6.
+
 - Produces: `make docs-check`; `docs-check` in `check` and `check-full`; `format` as an aggregate; CI and pre-push wiring.
 
 - [ ] **Step 1: Add the aggregate and wire it in**
@@ -516,16 +537,19 @@ git status --short
 
 Expected: only `?? docs/REVIEW.md` and `?? docs/ci-comparison.md`.
 
----
+______________________________________________________________________
 
 ### Task 8: Remove the dead field
 
 **Files:**
+
 - Modify: `src/git_ferret/models.py` (`WorktreeInfo`)
 - Modify: `src/git_ferret/analysis/local.py` (the `WorktreeInfo(...)` call)
 
 **Interfaces:**
+
 - Consumes: the existing `worktree_status(worktree: Path) -> tuple[bool, str]`, whose detail still feeds the `DIRTY` finding.
+
 - Produces: `WorktreeInfo(path, branch, dirty)` with no `dirty_detail` field.
 
 - [ ] **Step 1: Remove the field**
@@ -566,16 +590,19 @@ git add src/git_ferret/models.py src/git_ferret/analysis/local.py
 git commit -m "refactor(models): drop unused dirty_detail field"
 ```
 
----
+______________________________________________________________________
 
 ### Task 9: Document the extended gate
 
 **Files:**
+
 - Modify: `AGENTS.md`
 - Modify: `CONTRIBUTING.md`
 
 **Interfaces:**
+
 - Consumes: the final targets and the dead-code decision from Tasks 4 to 8.
+
 - Produces: contributor documentation that matches the Makefile.
 
 - [ ] **Step 1: Update `AGENTS.md`**

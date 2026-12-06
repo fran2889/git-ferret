@@ -68,12 +68,12 @@ The decisions taken in this round:
 
 Counts from `HEAD`:
 
-| Kind | Tracked | Notes |
-| --- | --- | --- |
-| Markdown | 18 | 17 excluding `CHANGELOG.md` |
-| YAML | 12 | workflows, issue forms, dependabot, tool configs |
-| TOML | 2 | `pyproject.toml`, `.lychee.toml` |
-| JSON | 2 | release-please config and manifest |
+| Kind     | Tracked | Notes                                            |
+| -------- | ------- | ------------------------------------------------ |
+| Markdown | 18      | 17 excluding `CHANGELOG.md`                      |
+| YAML     | 12      | workflows, issue forms, dependabot, tool configs |
+| TOML     | 2       | `pyproject.toml`, `.lychee.toml`                 |
+| JSON     | 2       | release-please config and manifest               |
 
 Existing coverage:
 

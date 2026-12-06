@@ -19,7 +19,7 @@ Without that flag, every command is read-only.
 $ git-ferret merged ~/src
 ```
 
----
+______________________________________________________________________
 
 ## Table of Contents
 
@@ -34,7 +34,7 @@ $ git-ferret merged ~/src
 - [Development](#development)
 - [Licence](#licence)
 
----
+______________________________________________________________________
 
 ## Installation
 
@@ -117,7 +117,7 @@ From a checkout, use `uv run git-ferret ...`; with `uvx`, use the
 
 A run over a directory of real repositories prints a report and exits 0.
 
----
+______________________________________________________________________
 
 ## Features
 
@@ -138,16 +138,16 @@ A run over a directory of real repositories prints a report and exits 0.
   are decorative; the bracketed marker carries the meaning.
 - **Script friendly**: `--quiet` hides clean repositories, and findings never change the exit code.
 
----
+______________________________________________________________________
 
 ## Usage
 
 Every command takes an optional directory, defaulting to `.`.
 
-| Question | Command |
-|---|---|
-| What am I sitting on? | `git-ferret local ~/src` |
-| Which remote branches can go? | `git-ferret remote ~/src` |
+| Question                                   | Command                   |
+| ------------------------------------------ | ------------------------- |
+| What am I sitting on?                      | `git-ferret local ~/src`  |
+| Which remote branches can go?              | `git-ferret remote ~/src` |
 | Which remote branches are already in main? | `git-ferret merged ~/src` |
 
 ### `local`: What Am I Sitting On?
@@ -248,22 +248,22 @@ of prose you have to read. A branch that is merged but must be kept comes out as
 
 ### Options and Arguments
 
-| Option / argument | Commands | Meaning |
-|---|---|---|
-| `PATH` | `local`, `remote`, `merged` | Directory to scan recursively. Defaults to `.`. |
-| `--no-fetch` | `local`, `remote`, `merged` | Skip `git fetch --all --prune` and read the existing refs. |
-| `--quiet`, `-q` | `local`, `remote`, `merged` | Hide clean repositories; `merged` also hides unmerged branches. |
-| `--update` | `local` | Fast-forward clean worktrees and unchecked-out branches behind their upstream. The only write path. |
-| `--author SUBSTR` | `remote`, `merged` | Substring of `Name <email>`. Repeatable, or comma-separated. |
-| `--branch SUBSTR` | `remote`, `merged` | Substring of the branch name. Repeatable, or comma-separated. |
-| `--help` | every command | Show help and exit 0. |
-| `--version` | top level | Show the installed version and exit 0. Use `git-ferret --version`, not after a subcommand. |
-| `--install-completion`, `--show-completion` | top level | Install or print shell completion for the command. |
+| Option / argument                           | Commands                    | Meaning                                                                                             |
+| ------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------- |
+| `PATH`                                      | `local`, `remote`, `merged` | Directory to scan recursively. Defaults to `.`.                                                     |
+| `--no-fetch`                                | `local`, `remote`, `merged` | Skip `git fetch --all --prune` and read the existing refs.                                          |
+| `--quiet`, `-q`                             | `local`, `remote`, `merged` | Hide clean repositories; `merged` also hides unmerged branches.                                     |
+| `--update`                                  | `local`                     | Fast-forward clean worktrees and unchecked-out branches behind their upstream. The only write path. |
+| `--author SUBSTR`                           | `remote`, `merged`          | Substring of `Name <email>`. Repeatable, or comma-separated.                                        |
+| `--branch SUBSTR`                           | `remote`, `merged`          | Substring of the branch name. Repeatable, or comma-separated.                                       |
+| `--help`                                    | every command               | Show help and exit 0.                                                                               |
+| `--version`                                 | top level                   | Show the installed version and exit 0. Use `git-ferret --version`, not after a subcommand.          |
+| `--install-completion`, `--show-completion` | top level                   | Install or print shell completion for the command.                                                  |
 
 `local` does not accept `--author` or `--branch`: they describe remote branches, and local worktree
 state has no equivalent.
 
----
+______________________________________________________________________
 
 ## Reading the Report
 
@@ -278,23 +278,23 @@ always carries the meaning on its own, so a terminal without an emoji font loses
 output is decoded as UTF-8 regardless of the console code page, and the report is written as UTF-8
 too, so redirecting it is lossless.
 
-| Marker | Meaning |
-|---|---|
-| `[OK]` | Nothing to see, or clean |
-| `[NOT PUSHED]` | Commits here that are not on the upstream |
-| `[NOT MERGED]` | Changes not yet in the base branch |
-| `[DIVERGED]` | Has both unpushed commits *and* missing upstream commits |
-| `[UPSTREAM DELETED]` | The upstream branch no longer exists on the remote |
-| `[CONFLICTS]` | Cannot be applied to the base branch cleanly |
-| `[UNKNOWN]` | Cannot be determined: shallow clone, unrelated histories |
-| `[DIRTY]` | Uncommitted changes in this worktree |
-| `[DETACHED]` | Worktree HEAD is detached |
-| `[STASH]` | Stashed work, with its message |
-| `[SHELF]` | IntelliJ shelf directories, with name and modification time |
-| `[UNREACHABLE]` | No remote configured, or the fetch failed |
-| `[SAFE TO DELETE]` | Merged into the base branch, nothing local depends on it: a deletion candidate |
-| `[UNSAFE TO DELETE]` | Merged, but a same-named local branch has unpushed work: keep it |
-| `[NO BASE]` | No `main` or `master`; nothing to compare branches against |
+| Marker               | Meaning                                                                        |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `[OK]`               | Nothing to see, or clean                                                       |
+| `[NOT PUSHED]`       | Commits here that are not on the upstream                                      |
+| `[NOT MERGED]`       | Changes not yet in the base branch                                             |
+| `[DIVERGED]`         | Has both unpushed commits *and* missing upstream commits                       |
+| `[UPSTREAM DELETED]` | The upstream branch no longer exists on the remote                             |
+| `[CONFLICTS]`        | Cannot be applied to the base branch cleanly                                   |
+| `[UNKNOWN]`          | Cannot be determined: shallow clone, unrelated histories                       |
+| `[DIRTY]`            | Uncommitted changes in this worktree                                           |
+| `[DETACHED]`         | Worktree HEAD is detached                                                      |
+| `[STASH]`            | Stashed work, with its message                                                 |
+| `[SHELF]`            | IntelliJ shelf directories, with name and modification time                    |
+| `[UNREACHABLE]`      | No remote configured, or the fetch failed                                      |
+| `[SAFE TO DELETE]`   | Merged into the base branch, nothing local depends on it: a deletion candidate |
+| `[UNSAFE TO DELETE]` | Merged, but a same-named local branch has unpushed work: keep it               |
+| `[NO BASE]`          | No `main` or `master`; nothing to compare branches against                     |
 
 `[UNKNOWN]` is deliberately distinct from `[CONFLICTS]`. A shallow clone may not have the merge
 base locally, and reporting that as a conflict would invent a problem you do not have.
@@ -304,7 +304,7 @@ repeated above every one of them. A repository that *is* the root you scanned is
 line under a heading belongs to it, which is where that repository's refs came from, and
 repositories are separated from each other by a blank line.
 
----
+______________________________________________________________________
 
 ## How It Decides
 
@@ -385,7 +385,7 @@ Once you have a fresh set of refs, repeat runs are cheap and touch no network:
 $ git-ferret merged ~/src --no-fetch
 ```
 
----
+______________________________________________________________________
 
 ## Configuration
 
@@ -417,7 +417,7 @@ Identity resolves in this order, first match wins:
 2. `author` in this file
 3. `git config user.name` / `user.email`, read per repository
 
----
+______________________________________________________________________
 
 ## Using It Regularly
 
@@ -430,11 +430,11 @@ merged-but-unsafe branches remain. `[NO BASE]` and `[UNREACHABLE]` always print.
 and a non-empty `## fast-forwarded` block still print; a quiet run with nothing left to say prints
 nothing, which is easy to test for in a script.
 
-| Exit code | Meaning |
-|---|---|
-| `0` | The run completed. Findings do **not** change this. |
-| `1` | Usage error: unknown command or flag, a path that is not a directory, or an unusable config file. |
-| `2` | The run could not start or finish: `git` could not be run, or an unexpected error stopped it before the report finished. |
+| Exit code | Meaning                                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `0`       | The run completed. Findings do **not** change this.                                                                      |
+| `1`       | Usage error: unknown command or flag, a path that is not a directory, or an unusable config file.                        |
+| `2`       | The run could not start or finish: `git` could not be run, or an unexpected error stopped it before the report finished. |
 
 A repository that cannot be read is reported and skipped, not fatal.
 
@@ -443,7 +443,7 @@ $ git-ferret local ~/src --no-fetch > ~/reports/$(date +%F).md
 $ diff ~/reports/yesterday.md ~/reports/today.md
 ```
 
----
+______________________________________________________________________
 
 ## Troubleshooting
 
@@ -523,7 +523,7 @@ https://github.com/fran2889/git-ferret/issues
 Include the output of `git-ferret --version`, `python --version`, `uv --version`, and
 `git --version`, the exact command you ran, and the full report or the error and exit code.
 
----
+______________________________________________________________________
 
 ## Development
 
@@ -543,7 +543,7 @@ run are separate checks. Releases are cut by release-please from Conventional Co
 [publishing runbook](docs/PYPI_PUBLISHING.md) covers the flow, the recovery procedure for a failed
 build, and how to publish to PyPI.
 
----
+______________________________________________________________________
 
 ## Licence
 

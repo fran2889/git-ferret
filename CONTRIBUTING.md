@@ -10,56 +10,56 @@ authoritative if the two disagree.
 You need git 2.38 or newer, GNU make, and [uv](https://docs.astral.sh/uv/). uv installs Python 3.14
 for you when it is missing.
 
-1.  **Clone the repository:**
+1. **Clone the repository:**
 
-    ```bash
-    git clone https://github.com/fran2889/git-ferret.git
-    cd git-ferret
-    ```
+   ```bash
+   git clone https://github.com/fran2889/git-ferret.git
+   cd git-ferret
+   ```
 
-2.  **Install dependencies:**
+2. **Install dependencies:**
 
-    ```bash
-    uv sync --all-extras --locked
-    make hooks
-    ```
+   ```bash
+   uv sync --all-extras --locked
+   make hooks
+   ```
 
-    The lockfile is committed, and CI installs with `uv sync --locked`, so a dependency change has
-    to update `uv.lock` in the same pull request. Dependabot uses the `uv` ecosystem for that
-    reason.
+   The lockfile is committed, and CI installs with `uv sync --locked`, so a dependency change has
+   to update `uv.lock` in the same pull request. Dependabot uses the `uv` ecosystem for that
+   reason.
 
-    `make hooks` installs the checked-in hooks for this checkout; see [Git hooks](#git-hooks).
+   `make hooks` installs the checked-in hooks for this checkout; see [Git hooks](#git-hooks).
 
-3.  **Run the tests:**
+3. **Run the tests:**
 
-    ```bash
-    uv run --no-sync make test      # the pytest suite
-    uv run --no-sync make coverage  # same tests with a coverage report
-    ```
+   ```bash
+   uv run --no-sync make test      # the pytest suite
+   uv run --no-sync make coverage  # same tests with a coverage report
+   ```
 
-4.  **Lint and format:**
+4. **Lint and format:**
 
-    The project uses ruff for formatting and linting, and pyright in strict mode for types. Run the
-    read-only checks first:
+   The project uses ruff for formatting and linting, and pyright in strict mode for types. Run the
+   read-only checks first:
 
-    ```bash
-    uv run --no-sync make format-check
-    uv run --no-sync make lint
-    uv run --no-sync make check-spdx
-    uv run --no-sync make typecheck
-    ```
+   ```bash
+   uv run --no-sync make format-check
+   uv run --no-sync make lint
+   uv run --no-sync make check-spdx
+   uv run --no-sync make typecheck
+   ```
 
-    Apply fixes with:
+   Apply fixes with:
 
-    ```bash
-    uv run --no-sync make format
-    uv run --no-sync make lint-fix
-    ```
+   ```bash
+   uv run --no-sync make format
+   uv run --no-sync make lint-fix
+   ```
 
-    Code ordering follows the [code ordering rules](./AGENTS.md#code-ordering); ruff enforces import
-    order, and the rest is reviewed by hand. The Ruff rule set is strict: 88 columns, five
-    parameters, docstrings, security, pathlib, and timezone rules. Suppress a
-    finding with a coded `# noqa` and a reason, never a bare one.
+   Code ordering follows the [code ordering rules](./AGENTS.md#code-ordering); ruff enforces import
+   order, and the rest is reviewed by hand. The Ruff rule set is strict: 88 columns, five
+   parameters, docstrings, security, pathlib, and timezone rules. Suppress a
+   finding with a coded `# noqa` and a reason, never a bare one.
 
 The `uv run --no-sync` prefix uses the environment that `uv sync` just built, without resolving it
 again or requiring activation. Run every Python-backed Make target through it; do not activate
@@ -123,47 +123,47 @@ Every issue and pull request template under [`.github/`](.github/) follows these
 
 ## Pull request process
 
-1.  **Create a feature branch:** Name branches `type/kebab-case-slug`, where `type` is a
-    Conventional Commits type (for example `feat`, `fix`, `docs`, or `test`). Match the branch
-    prefix to the type in your PR title.
+1. **Create a feature branch:** Name branches `type/kebab-case-slug`, where `type` is a
+   Conventional Commits type (for example `feat`, `fix`, `docs`, or `test`). Match the branch
+   prefix to the type in your PR title.
 
-    ```bash
-    git checkout -b feat/report-local-upstreams
-    ```
+   ```bash
+   git checkout -b feat/report-local-upstreams
+   ```
 
-2.  **Conventional Commits:** We follow the
-    [Conventional Commits](https://www.conventionalcommits.org/) specification, and the checked-in
-    `commit-msg` hook enforces it. Merge, revert, fixup, and squash subjects pass through
-    unchanged. The allowed types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
-    `refactor`, `revert`, `style`, and `test`. Example commit message:
-    `feat: report local upstreams`.
+2. **Conventional Commits:** We follow the
+   [Conventional Commits](https://www.conventionalcommits.org/) specification, and the checked-in
+   `commit-msg` hook enforces it. Merge, revert, fixup, and squash subjects pass through
+   unchanged. The allowed types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
+   `refactor`, `revert`, `style`, and `test`. Example commit message:
+   `feat: report local upstreams`.
 
-    A pull request title is squash-merged and parsed by release-please, so it must also be a
-    Conventional Commit. Do not add `Generated by` or `Co-Authored-By` footers to commit messages.
+   A pull request title is squash-merged and parsed by release-please, so it must also be a
+   Conventional Commit. Do not add `Generated by` or `Co-Authored-By` footers to commit messages.
 
-3.  **Write tests:** Add or update tests for behaviour changes. A bug fix needs a test that failed
-    before the fix; a feature needs tests for the new path. The suite builds real git repositories;
-    see [Tests](#tests).
+3. **Write tests:** Add or update tests for behaviour changes. A bug fix needs a test that failed
+   before the fix; a feature needs tests for the new path. The suite builds real git repositories;
+   see [Tests](#tests).
 
-4.  **Run the checks:** Run the local equivalents of the
-    [CI checks](.github/workflows/ci.yml) before you push:
+4. **Run the checks:** Run the local equivalents of the
+   [CI checks](.github/workflows/ci.yml) before you push:
 
-    ```bash
-    uv run --no-sync make check-full
-    ```
+   ```bash
+   uv run --no-sync make check-full
+   ```
 
-    `make check` runs the fast checks while you iterate. See [Make targets](#make-targets) for the
-    gates and [`AGENTS.md`](AGENTS.md#interpreter-and-environment) for the tools they need. For
-    workflow or documentation changes only, `make check-repo` runs the workflow and link checks.
+   `make check` runs the fast checks while you iterate. See [Make targets](#make-targets) for the
+   gates and [`AGENTS.md`](AGENTS.md#interpreter-and-environment) for the tools they need. For
+   workflow or documentation changes only, `make check-repo` runs the workflow and link checks.
 
-5.  **Submit your PR:** Push your branch and open a Pull Request against the `main` branch. Follow
-    the [body template](.github/PULL_REQUEST_TEMPLATE.md) and its inline guidance. `gh pr create`
-    does not apply the template automatically; pass a filled copy with `--body-file`.
+5. **Submit your PR:** Push your branch and open a Pull Request against the `main` branch. Follow
+   the [body template](.github/PULL_REQUEST_TEMPLATE.md) and its inline guidance. `gh pr create`
+   does not apply the template automatically; pass a filled copy with `--body-file`.
 
-    Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
-    [enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in `.github/ISSUE_TEMPLATE/`. They
-    apply the `bug` and `enhancement` labels. Add any other label deliberately. Do not hand-apply
-    Dependabot's automation labels.
+   Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
+   [enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in `.github/ISSUE_TEMPLATE/`. They
+   apply the `bug` and `enhancement` labels. Add any other label deliberately. Do not hand-apply
+   Dependabot's automation labels.
 
 ## Tests
 

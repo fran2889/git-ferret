@@ -286,21 +286,21 @@ that need administrator access; that one is filed like any other. Every other
 item gets one issue, written in the enhancement template, with the phase in the
 body and a label where one applies.
 
-| Phase | Issue | Labels |
-|---|---|---|
-| 0 | chore: complete repository metadata and private vulnerability reporting | |
-| 1 | docs: add CONTRIBUTING.md | documentation |
-| 1 | docs: add AGENTS.md for AI agents | documentation |
-| 1 | docs: restructure README and split troubleshooting and development guides | documentation |
-| 2 | chore: add Conventional Commits and git hooks | |
-| 2 | chore: adopt SPDX headers and enforce them in make check | |
-| 2 | build: add uv lockfile and uv-based install path | |
-| 3 | ci: run the test suite on macOS and Windows | |
-| 3 | ci: add dependency review as a required check | |
-| 3 | ci: add weekly compatibility canary | |
-| 4 | docs: add releasing runbook | documentation |
-| 4 | build: complete package metadata for an index page | |
-| 4 | ci: publish to PyPI with trusted publishing | enhancement |
+| Phase | Issue                                                                     | Labels        |
+| ----- | ------------------------------------------------------------------------- | ------------- |
+| 0     | chore: complete repository metadata and private vulnerability reporting   |               |
+| 1     | docs: add CONTRIBUTING.md                                                 | documentation |
+| 1     | docs: add AGENTS.md for AI agents                                         | documentation |
+| 1     | docs: restructure README and split troubleshooting and development guides | documentation |
+| 2     | chore: add Conventional Commits and git hooks                             |               |
+| 2     | chore: adopt SPDX headers and enforce them in make check                  |               |
+| 2     | build: add uv lockfile and uv-based install path                          |               |
+| 3     | ci: run the test suite on macOS and Windows                               |               |
+| 3     | ci: add dependency review as a required check                             |               |
+| 3     | ci: add weekly compatibility canary                                       |               |
+| 4     | docs: add releasing runbook                                               | documentation |
+| 4     | build: complete package metadata for an index page                        |               |
+| 4     | ci: publish to PyPI with trusted publishing                               | enhancement   |
 
 Dependencies: the hooks issue depends on the commit-message script, which ships
 inside it; the README restructure depends on `docs/troubleshooting.md`
@@ -321,4 +321,3 @@ is made and is not scheduled.
   smoke scan over a fixed set of generated repositories.
 - Whether the SPDX header check is a ruff preview rule or a small script, and
   the exact copyright line.
-

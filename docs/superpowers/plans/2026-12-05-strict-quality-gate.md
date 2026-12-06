@@ -59,17 +59,20 @@ For every rule task that follows, the cycle is:
 
 A task that says "config only" has no code changes; its step 2 is empty.
 
----
+______________________________________________________________________
 
 ### Task 1: Branch and record the design and plan
 
 **Files:**
+
 - Create: branch `chore/strict-quality-gate`
 - Commit: `docs/superpowers/specs/2026-12-04-strict-quality-gate-design.md`
 - Commit: `docs/superpowers/plans/2026-12-05-strict-quality-gate.md`
 
 **Interfaces:**
+
 - Consumes: none.
+
 - Produces: the branch and the two documents every later task assumes.
 
 - [x] **Step 1: Create the branch**
@@ -94,15 +97,18 @@ Expected: the two documents are staged; `docs/REVIEW.md` and `docs/ci-comparison
 git commit -m "docs: record the strict quality gate design"
 ```
 
----
+______________________________________________________________________
 
 ### Task 2: Enforce LF line endings
 
 **Files:**
+
 - Create: `.gitattributes`
 
 **Interfaces:**
+
 - Consumes: none.
+
 - Produces: repository-wide `text=auto eol=lf` normalization.
 
 - [x] **Step 1: Create `.gitattributes`**
@@ -128,17 +134,20 @@ git add .gitattributes
 git commit -m "chore: enforce LF line endings"
 ```
 
----
+______________________________________________________________________
 
 ### Task 3: Adopt 88-column formatting
 
 **Files:**
+
 - Modify: `pyproject.toml` (`line-length`, `[tool.ruff.format]`)
 - Modify: `git_ferret/analysis/remote.py`, `git_ferret/cli.py`, `tests/test_check_commit_msg.py`, `tests/test_end_to_end.py`
 - Reformatted: 25 Python files under `git_ferret/`, `tests/`, and `scripts/`
 
 **Interfaces:**
+
 - Consumes: the LF baseline from Task 2.
+
 - Produces: the 88-column baseline every later rule commit is reviewed against.
 
 - [x] **Step 1: Set the formatter configuration**
@@ -196,17 +205,21 @@ git add pyproject.toml git_ferret tests scripts
 git commit -m "style: adopt 88-column formatting"
 ```
 
----
+______________________________________________________________________
 
 ### Task 4: Pass run options through the read-only path
 
 **Files:**
+
 - Modify: `git_ferret/cli.py`
 - Modify: `tests/test_freshness.py`, `tests/test_freshness_and_exit.py`, `tests/test_remote.py`, `tests/test_update.py`, `tests/test_cli.py`, `tests/test_cli_entrypoint.py`
 
 **Interfaces:**
+
 - Consumes: `Analysis`, `ANALYSES`, `_run`, `run_command` in `git_ferret/cli.py`.
+
 - Produces:
+
   - `RunOptions` frozen dataclass with `path: Path`, `no_fetch: bool`, `author: list[str] | None`, `branch_filter: str | list[str] | None`, `quiet: bool`, `hide_unmerged: bool`.
   - `_run(analysis: Analysis, options: RunOptions) -> None`
   - `run_command(command: str, options: RunOptions) -> None`
@@ -249,15 +262,18 @@ git add git_ferret/cli.py tests
 git commit -m "refactor(cli): pass run options through the read-only path"
 ```
 
----
+______________________________________________________________________
 
 ### Task 5: Lowercase status properties
 
 **Files:**
+
 - Modify: `git_ferret/models.py`, `git_ferret/report.py`, `tests/`
 
 **Interfaces:**
+
 - Consumes: `Status.MARKER`, `Status.EMOJI`.
+
 - Produces: `Status.marker`, `Status.emoji`.
 
 - [x] **Step 1: Rename the properties**
@@ -279,15 +295,18 @@ git add git_ferret tests
 git commit -m "refactor(models): lowercase status properties"
 ```
 
----
+______________________________________________________________________
 
 ### Task 6: Rename the unavailable exception
 
 **Files:**
+
 - Modify: `git_ferret/gitcmd.py`, `git_ferret/cli.py`, `tests/`
 
 **Interfaces:**
+
 - Consumes: `GitUnavailable`.
+
 - Produces: `GitUnavailableError`.
 
 - [x] **Step 1: Rename the class and call sites**
@@ -309,16 +328,19 @@ git add git_ferret tests
 git commit -m "refactor(gitcmd): rename the unavailable exception"
 ```
 
----
+______________________________________________________________________
 
 ### Task 7: Make timestamps timezone-aware
 
 **Files:**
+
 - Modify: `git_ferret/gitops.py`, `git_ferret/analysis/local.py`
 - Modify: `tests/test_freshness.py`, `tests/test_models.py`, `tests/test_report.py`, `tests/test_local.py`, `tests/test_gitops.py`
 
 **Interfaces:**
+
 - Consumes: `datetime.fromtimestamp(value)` calls in `_fetch_head_time`, `refs_updated_at`, and `_report_shelves`.
+
 - Produces: the same functions returning aware datetimes; rendered text unchanged.
 
 - [x] **Step 1: Add the failing awareness test**
@@ -351,15 +373,18 @@ git add git_ferret tests
 git commit -m "refactor: make timestamps timezone-aware"
 ```
 
----
+______________________________________________________________________
 
 ### Task 8: Move type-only imports behind `TYPE_CHECKING`
 
 **Files:**
+
 - Modify: `git_ferret/analysis/health.py`, `git_ferret/analysis/merged.py`, `git_ferret/analysis/remote.py`, `git_ferret/cli.py`, `git_ferret/config.py`, `git_ferret/gitcmd.py`, `git_ferret/models.py`, `git_ferret/report.py`, `scripts/check_spdx.py`, `tests/helpers.py`
 
 **Interfaces:**
+
 - Consumes: `TC001` and `TC003` findings.
+
 - Produces: no runtime interface change; imports move under `if TYPE_CHECKING:`.
 
 - [x] **Step 1: Apply the type-checking fixes**
@@ -387,15 +412,18 @@ git add git_ferret scripts tests
 git commit -m "refactor: move type-only imports behind TYPE_CHECKING"
 ```
 
----
+______________________________________________________________________
 
 ### Task 9: Tighten public docstrings
 
 **Files:**
+
 - Modify: `git_ferret/analysis/__init__.py`, `git_ferret/cli.py`, `git_ferret/discovery.py`, `git_ferret/gitcmd.py`, `git_ferret/gitops.py`, `git_ferret/report.py`, `scripts/check_commit_msg.py`, `scripts/check_spdx.py`
 
 **Interfaces:**
+
 - Consumes: `D103`, `D104`, `D107`, `D401`.
+
 - Produces: documented public functions, package, and `GitError.__init__`; imperative first lines.
 
 - [x] **Step 1: Fix the findings**
@@ -422,7 +450,7 @@ git add git_ferret scripts
 git commit -m "docs: tighten public docstrings"
 ```
 
----
+______________________________________________________________________
 
 ### Tasks 10-30: Rule-by-rule enablement
 
@@ -431,35 +459,35 @@ the fix, add the codes to `select` and the listed per-file ignores, rerun the ru
 run `make lint`, and commit. If the fix changes runtime code or tests, run
 `uv run --no-sync python -m pytest -q` before committing.
 
-| Task | Commit | `select` | Fix | Per-file ignores | Rule check |
-|---|---|---|---|---|---|
-| 10 | `chore(lint): enable annotations` | `ANN` | Add `-> None` to `GitError.__init__` | tests: `ANN` | `ruff check --select ANN` |
-| 11 | `chore(lint): enable unused-argument checks` | `ARG` | Rename the `ANALYSES` lambda's unused arguments to `_ids` and `_bfilter` | tests: `ARG` | `ruff check --select ARG` |
-| 12 | `chore(lint): enable blind-except checks` | `BLE` | Add `# noqa: BLE001` and a reason to the top-level `except Exception` | none | `ruff check --select BLE,RUF100` |
-| 13 | `chore(lint): enable docstring checks` | `D` | none; add `D203`, `D213`, `D417` to `ignore` | tests: `D` | `ruff check --select D` |
-| 14 | `chore(lint): enable timezone checks` | `DTZ` | none | none | `ruff check --select DTZ` |
-| 15 | `chore(lint): enable naming checks` | `N` | none | none | `ruff check --select N` |
-| 16 | `chore(lint): enable performance checks` | `PERF` | Replace the manual list-building loops with `list.extend` or a comprehension in `report.py` and `tests/test_end_to_end.py` | none | `ruff check --select PERF` and `pytest` |
-| 17 | `chore(lint): enable pathlib checks` | `PTH` | Change the three `Path(".")` calls in `cli.py` to `Path()` | none | `ruff check --select PTH` |
-| 18 | `chore(lint): enable magic-value checks` | `PLR2004` | Name the four magic `2` values in `gitops.py` and the scripts | tests: `PLR2004` | `ruff check --select PLR2004` and `pytest` |
-| 19a | `refactor(tests): move function-local imports to module scope` | none | Move eleven function-local imports in the test suite to module scope; keep the `# pyright: ignore[reportPrivateUsage]` comment on `_resolve_root` | none | `ruff check --select PLC0415 tests` and `pytest` |
-| 19b | `chore(lint): exempt the lazy rich imports` | `PLC0415` | none | `report.py`: `PLC0415` | `ruff check --select PLC0415` |
-| 20 | `chore(lint): enable parameter-count checks` | `PLR0913`, `PLR0917` | none | none | `ruff check --select PLR0913,PLR0917` |
-| 21 | `chore(lint): enable pytest-style checks` | `PT` | Split the ten `PT018` composite assertions | none | `ruff check --select PT` and `pytest` |
-| 22 | `chore(lint): enable raise-style checks` | `RSE` | Change `raise typer.Exit()` to `raise typer.Exit` | none | `ruff check --select RSE` |
-| 23 | `chore(lint): enable type-checking import checks` | `TC` | none | none | `ruff check --select TC` and `pyright` |
-| 24 | `chore(lint): enable implicit-concatenation checks` | `ISC` | Parenthesize the implicit concatenation in `report.py` | none | `ruff check --select ISC` |
-| 25 | `chore(lint): enable security checks` | `S` | none | tests: `S101`, `S108`, `S603`, `S607`; `gitcmd.py`: `S603`, `S607` | `ruff check --select S` |
-| 26 | `chore(lint): enable print checks` | `T20` | none | `cli.py`: `T20`; `scripts/**`: `T20` | `ruff check --select T20` |
-| 27 | `chore(lint): enable boolean-trap checks` | `FBT` | none | `cli.py`: `FBT`; tests: `FBT` | `ruff check --select FBT` |
-| 28 | `chore(lint): enable package-layout checks` | `INP` | none | `scripts/**`: `INP001` | `ruff check --select INP` |
-| 29 | `chore(lint): enable private-access checks` | `SLF` | none | tests: `SLF001` | `ruff check --select SLF` |
-| 30 | `chore(lint): enable the remaining rule families` | `A`, `C4`, `C901`, `ERA`, `FA`, `FURB`, `G`, `ICN`, `LOG`, `PIE`, `PGH`, `PLR0915`, `PLW`, `RET`, `SIM`, `T10`, `TID`, `TRY` | Add `[tool.ruff.lint.mccabe] max-complexity = 10`, `[tool.ruff.lint.isort] known-first-party = ["git_ferret"]`, and `[tool.ruff.lint.flake8-tidy-imports] ban-relative-imports = "all"`; remove `PLW1510` because `PLW` covers it; keep `TRY003` in `ignore` | none | `ruff check` and `make lint` |
+| Task | Commit                                                         | `select`                                                                                                                     | Fix                                                                                                                                                                                                                                                          | Per-file ignores                                                   | Rule check                                       |
+| ---- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ------------------------------------------------ |
+| 10   | `chore(lint): enable annotations`                              | `ANN`                                                                                                                        | Add `-> None` to `GitError.__init__`                                                                                                                                                                                                                         | tests: `ANN`                                                       | `ruff check --select ANN`                        |
+| 11   | `chore(lint): enable unused-argument checks`                   | `ARG`                                                                                                                        | Rename the `ANALYSES` lambda's unused arguments to `_ids` and `_bfilter`                                                                                                                                                                                     | tests: `ARG`                                                       | `ruff check --select ARG`                        |
+| 12   | `chore(lint): enable blind-except checks`                      | `BLE`                                                                                                                        | Add `# noqa: BLE001` and a reason to the top-level `except Exception`                                                                                                                                                                                        | none                                                               | `ruff check --select BLE,RUF100`                 |
+| 13   | `chore(lint): enable docstring checks`                         | `D`                                                                                                                          | none; add `D203`, `D213`, `D417` to `ignore`                                                                                                                                                                                                                 | tests: `D`                                                         | `ruff check --select D`                          |
+| 14   | `chore(lint): enable timezone checks`                          | `DTZ`                                                                                                                        | none                                                                                                                                                                                                                                                         | none                                                               | `ruff check --select DTZ`                        |
+| 15   | `chore(lint): enable naming checks`                            | `N`                                                                                                                          | none                                                                                                                                                                                                                                                         | none                                                               | `ruff check --select N`                          |
+| 16   | `chore(lint): enable performance checks`                       | `PERF`                                                                                                                       | Replace the manual list-building loops with `list.extend` or a comprehension in `report.py` and `tests/test_end_to_end.py`                                                                                                                                   | none                                                               | `ruff check --select PERF` and `pytest`          |
+| 17   | `chore(lint): enable pathlib checks`                           | `PTH`                                                                                                                        | Change the three `Path(".")` calls in `cli.py` to `Path()`                                                                                                                                                                                                   | none                                                               | `ruff check --select PTH`                        |
+| 18   | `chore(lint): enable magic-value checks`                       | `PLR2004`                                                                                                                    | Name the four magic `2` values in `gitops.py` and the scripts                                                                                                                                                                                                | tests: `PLR2004`                                                   | `ruff check --select PLR2004` and `pytest`       |
+| 19a  | `refactor(tests): move function-local imports to module scope` | none                                                                                                                         | Move eleven function-local imports in the test suite to module scope; keep the `# pyright: ignore[reportPrivateUsage]` comment on `_resolve_root`                                                                                                            | none                                                               | `ruff check --select PLC0415 tests` and `pytest` |
+| 19b  | `chore(lint): exempt the lazy rich imports`                    | `PLC0415`                                                                                                                    | none                                                                                                                                                                                                                                                         | `report.py`: `PLC0415`                                             | `ruff check --select PLC0415`                    |
+| 20   | `chore(lint): enable parameter-count checks`                   | `PLR0913`, `PLR0917`                                                                                                         | none                                                                                                                                                                                                                                                         | none                                                               | `ruff check --select PLR0913,PLR0917`            |
+| 21   | `chore(lint): enable pytest-style checks`                      | `PT`                                                                                                                         | Split the ten `PT018` composite assertions                                                                                                                                                                                                                   | none                                                               | `ruff check --select PT` and `pytest`            |
+| 22   | `chore(lint): enable raise-style checks`                       | `RSE`                                                                                                                        | Change `raise typer.Exit()` to `raise typer.Exit`                                                                                                                                                                                                            | none                                                               | `ruff check --select RSE`                        |
+| 23   | `chore(lint): enable type-checking import checks`              | `TC`                                                                                                                         | none                                                                                                                                                                                                                                                         | none                                                               | `ruff check --select TC` and `pyright`           |
+| 24   | `chore(lint): enable implicit-concatenation checks`            | `ISC`                                                                                                                        | Parenthesize the implicit concatenation in `report.py`                                                                                                                                                                                                       | none                                                               | `ruff check --select ISC`                        |
+| 25   | `chore(lint): enable security checks`                          | `S`                                                                                                                          | none                                                                                                                                                                                                                                                         | tests: `S101`, `S108`, `S603`, `S607`; `gitcmd.py`: `S603`, `S607` | `ruff check --select S`                          |
+| 26   | `chore(lint): enable print checks`                             | `T20`                                                                                                                        | none                                                                                                                                                                                                                                                         | `cli.py`: `T20`; `scripts/**`: `T20`                               | `ruff check --select T20`                        |
+| 27   | `chore(lint): enable boolean-trap checks`                      | `FBT`                                                                                                                        | none                                                                                                                                                                                                                                                         | `cli.py`: `FBT`; tests: `FBT`                                      | `ruff check --select FBT`                        |
+| 28   | `chore(lint): enable package-layout checks`                    | `INP`                                                                                                                        | none                                                                                                                                                                                                                                                         | `scripts/**`: `INP001`                                             | `ruff check --select INP`                        |
+| 29   | `chore(lint): enable private-access checks`                    | `SLF`                                                                                                                        | none                                                                                                                                                                                                                                                         | tests: `SLF001`                                                    | `ruff check --select SLF`                        |
+| 30   | `chore(lint): enable the remaining rule families`              | `A`, `C4`, `C901`, `ERA`, `FA`, `FURB`, `G`, `ICN`, `LOG`, `PIE`, `PGH`, `PLR0915`, `PLW`, `RET`, `SIM`, `T10`, `TID`, `TRY` | Add `[tool.ruff.lint.mccabe] max-complexity = 10`, `[tool.ruff.lint.isort] known-first-party = ["git_ferret"]`, and `[tool.ruff.lint.flake8-tidy-imports] ban-relative-imports = "all"`; remove `PLW1510` because `PLW` covers it; keep `TRY003` in `ignore` | none                                                               | `ruff check` and `make lint`                     |
 
 Task 19 is two commits: land the import move before adding `PLC0415`. Every other row is one commit.
 Do not add a rule to `select` until the refactor it depends on is already committed.
 
----
+______________________________________________________________________
 
 ### Task 31: Make pytest strict
 
@@ -483,7 +511,7 @@ git add pyproject.toml
 git commit -m "test: make pytest strict"
 ```
 
----
+______________________________________________________________________
 
 ### Task 32: Tighten Pyright
 
@@ -509,7 +537,7 @@ git add pyproject.toml
 git commit -m "chore(type): tighten Pyright"
 ```
 
----
+______________________________________________________________________
 
 ### Task 33: Align coverage reporting
 
@@ -544,15 +572,18 @@ git add pyproject.toml
 git commit -m "test: align coverage reporting"
 ```
 
----
+______________________________________________________________________
 
 ### Task 34: Document the gate
 
 **Files:**
+
 - Modify: `AGENTS.md`, `CONTRIBUTING.md`
 
 **Interfaces:**
+
 - Consumes: the final `pyproject.toml` and task list.
+
 - Produces: human and agent guidance that matches the gate.
 
 - [x] **Step 1: Update `AGENTS.md`**
@@ -571,7 +602,7 @@ git add AGENTS.md CONTRIBUTING.md
 git commit -m "docs: document the strict quality gate"
 ```
 
----
+______________________________________________________________________
 
 ### Task 35: Final gate
 

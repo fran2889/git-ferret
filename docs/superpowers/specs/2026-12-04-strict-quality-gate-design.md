@@ -105,20 +105,20 @@ It is filed as issue #87 so it does not block this work.
 
 ## Rule mapping
 
-| flix-monkey rule | Python equivalent |
-|---|---|
-| `complexity: 10`, `sonarjs/cognitive-complexity` | `C901` at Ruff's default `max-complexity = 10` |
-| `max-params: 4` | `PLR0913` and `PLR0917` at Ruff's default of 5; flix-monkey's 4 is not adopted |
-| `no-explicit-any`, explicit return types | Pyright strict plus `ANN` |
-| `consistent-type-imports` | `TC001`, `TC002`, `TC003` |
-| `no-unused-vars`, unused imports | `F401`, `F841`, `ARG`, `B007` |
-| `no-console` | `T20`, with the CLI and scripts as documented entry-point exceptions |
-| `no-shadow` | `A` (builtin shadowing), `PLW0621` |
-| `eqeqeq` | `E711`, `E712` |
-| `simple-import-sort` | `I001` |
-| `jsdoc` on the exported surface | `D` on public functions, classes, and modules |
-| `headers/header-format` | `scripts/check_spdx.py` (unchanged) |
-| `ban-ts-comment` | `PGH003`, `PGH004`, and Pyright's unnecessary-ignore report |
+| flix-monkey rule                                 | Python equivalent                                                              |
+| ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `complexity: 10`, `sonarjs/cognitive-complexity` | `C901` at Ruff's default `max-complexity = 10`                                 |
+| `max-params: 4`                                  | `PLR0913` and `PLR0917` at Ruff's default of 5; flix-monkey's 4 is not adopted |
+| `no-explicit-any`, explicit return types         | Pyright strict plus `ANN`                                                      |
+| `consistent-type-imports`                        | `TC001`, `TC002`, `TC003`                                                      |
+| `no-unused-vars`, unused imports                 | `F401`, `F841`, `ARG`, `B007`                                                  |
+| `no-console`                                     | `T20`, with the CLI and scripts as documented entry-point exceptions           |
+| `no-shadow`                                      | `A` (builtin shadowing), `PLW0621`                                             |
+| `eqeqeq`                                         | `E711`, `E712`                                                                 |
+| `simple-import-sort`                             | `I001`                                                                         |
+| `jsdoc` on the exported surface                  | `D` on public functions, classes, and modules                                  |
+| `headers/header-format`                          | `scripts/check_spdx.py` (unchanged)                                            |
+| `ban-ts-comment`                                 | `PGH003`, `PGH004`, and Pyright's unnecessary-ignore report                    |
 
 ## Decided configuration
 

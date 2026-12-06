@@ -116,8 +116,7 @@ the time; do not rewrite them to match later code.
 - Line endings are LF: `.gitattributes` covers every text file, and the Ruff formatter covers Python.
 - `RunOptions` carries the read-only run options. `local --update` keeps its own loop; do not move
   the only write path into `_run`.
-- Imports are sorted by ruff: standard library, third-party, then local. Use `from __future__ import
-  annotations` in modules that benefit from it.
+- Imports are sorted by ruff: standard library, third-party, then local. Use `from __future__ import annotations` in modules that benefit from it.
 - Prose is ASCII and avoids em-dashes. Use a hyphen or a comma.
 - Commits use Conventional Commits: `type(scope)?: description`, lowercase imperative description,
   no trailing period. Allowed types: `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,

@@ -30,18 +30,22 @@
 - A diverged or ahead unchecked-out branch must be left alone and keep its existing finding.
 - A branch deleted between listing and the write must not be recreated. The compare-and-swap must fail on a missing destination instead of creating it.
 
----
+______________________________________________________________________
 
 ### Task 1: Ref-only fast-forward path
 
 **Files:**
+
 - Modify: `git_ferret/cli.py:34-35`, `git_ferret/cli.py:154-155`, `git_ferret/cli.py:344-383`
 - Modify: `tests/test_update.py`
 - Modify: `tests/test_update_reasons.py`
 
 **Interfaces:**
+
 - Consumes: `list_worktrees(repo: Path) -> list[tuple[Path, str | None]]`, `list_branches(repo: Path) -> list[BranchInfo]`, `run_git(repo: Path, *args: str, check: bool = False) -> CompletedProcess[str]`.
+
 - Produces: `fast_forward_branches(repo: Path) -> list[str]`; internal helpers `_fast_forward_worktrees`, `_fast_forward_refs`, `_fast_forward_ref`, `_upstream_ref`, and `_move_ref`.
+
 - `fast_forward_branches` replaces `fast_forward_worktrees` as the name imported by the CLI and tests. It returns only the branches that moved.
 
 - [ ] **Step 1: Replace the old import in both update test modules**
@@ -337,9 +341,13 @@ def _move_ref(repo: Path, branch: str, new: str, old: str) -> bool:
 Implementation rules:
 
 - `_fast_forward_refs` iterates `list_branches(repo)`. Skip a branch whose name is in `checked_out`. Skip a branch with no configured upstream. Append the branch name only when `_fast_forward_ref` returns true.
+
 - Do not gate on `BranchInfo.ahead` or `BranchInfo.behind`. Those counts are measured against the short upstream name, which a local branch can shadow. The full upstream ref plus the ancestry check is authoritative.
+
 - `_upstream_ref` requires `branch.remote` and `branch.upstream`. Return `None` when either is missing or when the remote is `"."`. Remove the `f"{remote}/"` prefix from `upstream`; return `None` if the prefix is absent. Return `f"refs/remotes/{remote}/{short}"`.
+
 - `_fast_forward_ref` resolves `refs/heads/<branch.name>` and the full upstream ref with `git rev-parse --verify --quiet`. Return false if either command fails, or if either output is empty. Return false when the two object names are equal. Run `git merge-base --is-ancestor <old> <new>` and return false unless it exits 0. Then return `_move_ref(repo, branch.name, new, old)`.
+
 - `_move_ref` runs `git update-ref refs/heads/<branch> <new> <old>` and returns whether the exit code is 0. Passing `old` is mandatory: it is the compare-and-swap that refuses a branch that moved or disappeared.
 
 - [ ] **Step 7: Run the update tests and confirm they pass**
@@ -358,12 +366,15 @@ git commit -m "feat(cli): fast-forward unchecked-out branches"
 ### Task 2: Describe the widened update path
 
 **Files:**
+
 - Modify: `README.md:50-67`, `README.md:291`
 - Modify: `AGENTS.md:11`, `AGENTS.md:48`
 - Modify: `git_ferret/cli.py:10-11`, `git_ferret/cli.py:119-123`
 
 **Interfaces:**
+
 - Consumes: the behaviour and helper names from Task 1.
+
 - Produces: user-facing copy that matches the new write path. No production logic changes.
 
 - [ ] **Step 1: Update the README update section**
@@ -412,10 +423,13 @@ git commit -m "docs: describe ref-only updates"
 ### Task 3: Verify the branch
 
 **Files:**
+
 - No production files expected to change.
 
 **Interfaces:**
+
 - Consumes: all work from Tasks 1 and 2.
+
 - Produces: a branch that passes the repository's fast gate and coverage floor.
 
 - [ ] **Step 1: Run the fast gate**

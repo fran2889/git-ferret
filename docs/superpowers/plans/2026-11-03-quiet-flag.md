@@ -38,18 +38,22 @@
 - `remote --quiet` with a filter that matches nothing versus one that matches: header-only versus a full section, since every `remote` finding is `[OK]`.
 - An analysis failure during a quiet run: the `error analysing ...` line still reaches stderr, the run continues, and the exit code stays 0.
 
----
+______________________________________________________________________
 
 ### Task 1: Quiet filtering for `local`
 
 **Files:**
+
 - Modify: `git_ferret/cli.py` (add helper, flag, and call site in `local`)
 - Test: `tests/test_end_to_end.py`
 - Test: `tests/test_cli.py`
 
 **Interfaces:**
+
 - Consumes: existing `RepoReport.findings`, `render_repo`, `emit`.
+
 - Produces:
+
   - `_emit_repo(report: RepoReport, root: Path, quiet: bool, hide_unmerged: bool = False) -> None`
   - `QUIET_HIDDEN_STATUSES: frozenset[Status]`
   - `local(..., quiet: bool = typer.Option(False, "--quiet", "-q", ...))`
@@ -242,18 +246,22 @@ git add git_ferret/cli.py tests/test_end_to_end.py tests/test_cli.py
 git commit -m "feat(cli): add quiet filtering to local"
 ```
 
----
+______________________________________________________________________
 
 ### Task 2: Quiet filtering for `remote` and `merged`
 
 **Files:**
+
 - Modify: `git_ferret/cli.py` (flags on `remote` and `merged`, `_run`, `run_command`)
 - Test: `tests/test_end_to_end.py`
 - Test: `tests/test_cli.py`
 
 **Interfaces:**
+
 - Consumes: `_emit_repo(report, root, quiet, hide_unmerged=False)`, `QUIET_HIDDEN_STATUSES`, and the `_clean_clone(tmp_path, dest)` test helper from Task 1.
+
 - Produces:
+
   - `remote(..., quiet: bool = typer.Option(False, "--quiet", "-q", ...))`
   - `merged(..., quiet: bool = typer.Option(False, "--quiet", "-q", ...))`
   - `_run(analysis, path, no_fetch, author, branch_filter, quiet, hide_unmerged=False) -> None`
@@ -491,15 +499,18 @@ git add git_ferret/cli.py tests/test_end_to_end.py tests/test_cli.py
 git commit -m "feat(cli): add quiet filtering to remote and merged"
 ```
 
----
+______________________________________________________________________
 
 ### Task 3: Document the flag
 
 **Files:**
+
 - Modify: `README.md` (command reference and output section)
 
 **Interfaces:**
+
 - Consumes: the behaviour implemented in Tasks 1 and 2.
+
 - Produces: user-facing documentation only.
 
 - [ ] **Step 1: Add the command reference row**

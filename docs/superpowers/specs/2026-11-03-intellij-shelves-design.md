@@ -70,8 +70,7 @@ promise against deletion or cleanup.
 - The finding's branch field is the worktree's branch name, or the worktree
   path when detached. This makes a linked worktree's shelf traceable, matching
   how dirty worktrees are named.
-- The detail is `IntelliJ shelf "<name>", modified YYYY-MM-DD HH:MM, contents
-  not inspected`. The timestamp is the shelf directory's own `st_mtime` in
+- The detail is `IntelliJ shelf "<name>", modified YYYY-MM-DD HH:MM, contents not inspected`. The timestamp is the shelf directory's own `st_mtime` in
   local time. A shelf is the directory; inspecting its newest file would
   undermine the promise that contents were not read.
 - Sort shelves by name so reports stay deterministic.

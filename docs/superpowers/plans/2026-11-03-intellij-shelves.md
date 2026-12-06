@@ -27,16 +27,19 @@
 - A shelf name containing spaces: preserved exactly in the finding.
 - A shelf in a detached linked worktree: found, and named by the worktree path because there is no branch.
 
----
+______________________________________________________________________
 
 ### Task 1: Add the shelf status
 
 **Files:**
+
 - Modify: `git_ferret/models.py`
 - Test: `tests/test_models.py`
 
 **Interfaces:**
+
 - Consumes: nothing.
+
 - Produces: `Status.SHELF` whose `MARKER` is `[SHELF]` and whose `EMOJI` is `🗄️`.
 
 - [x] **Step 1: Write the failing model tests**
@@ -75,16 +78,19 @@ git add git_ferret/models.py tests/test_models.py
 git commit -m "feat: add a shelf finding status"
 ```
 
----
+______________________________________________________________________
 
 ### Task 2: Detect shelves in every worktree
 
 **Files:**
+
 - Modify: `git_ferret/analysis/local.py`
 - Test: `tests/test_local.py`
 
 **Interfaces:**
+
 - Consumes: `Status.SHELF` from Task 1.
+
 - Produces: `_report_shelves(worktree: Path, branch: str | None, report: RepoReport) -> None`,
   called once per worktree from `analyse_local`. It appends one `Finding` per
   non-auto-generated shelf directory.
@@ -314,17 +320,20 @@ git add git_ferret/analysis/local.py tests/test_local.py
 git commit -m "feat(local): report IntelliJ shelves"
 ```
 
----
+______________________________________________________________________
 
 ### Task 3: Document the marker and run the full gate
 
 **Files:**
+
 - Modify: `README.md`
 - Add: `docs/superpowers/specs/2026-11-03-intellij-shelves-design.md`
 - Add: `docs/superpowers/plans/2026-11-03-intellij-shelves.md`
 
 **Interfaces:**
+
 - Consumes: the `[SHELF]` marker and finding shape from Tasks 1 and 2.
+
 - Produces: user-facing documentation; no code interface.
 
 - [x] **Step 1: Update the `local` section**

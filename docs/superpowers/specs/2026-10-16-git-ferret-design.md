@@ -45,7 +45,7 @@ These would make the tool a failure even if every stated goal were met:
 - Shell out to `git` via `subprocess`. Do not reimplement git behaviour in a library.
 - Repository read-only except `merge --ff-only` behind an explicit flag.
 
----
+______________________________________________________________________
 
 ## Commands
 
@@ -278,12 +278,12 @@ index, and no ref, and works on bare repositories.
 Failure modes are distinguished rather than collapsed, because each is a different answer and two
 of them are "cannot determine":
 
-| Outcome | Condition | Reported as |
-|---|---|---|
-| merged | exit 0, tree equals base tree | merged |
-| not merged | exit 0, tree differs | not merged |
-| conflicts | merge reports conflicting hunks | conflicts |
-| unknown | no merge base (unrelated histories, or shallow clone missing the base) | unknown |
+| Outcome    | Condition                                                              | Reported as |
+| ---------- | ---------------------------------------------------------------------- | ----------- |
+| merged     | exit 0, tree equals base tree                                          | merged      |
+| not merged | exit 0, tree differs                                                   | not merged  |
+| conflicts  | merge reports conflicting hunks                                        | conflicts   |
+| unknown    | no merge base (unrelated histories, or shallow clone missing the base) | unknown     |
 
 Anything other than a clean merge is **never** reported as `merged`, and anything indeterminate is
 reported as `unknown` rather than `conflicts`. Distinguishing these matters: the alternative design
@@ -326,7 +326,7 @@ finding**, surfaced through different evidence depending on mode:
 When a repository's fetch fails, its heading states that it was analysed against stale state, and
 its `remote`/`merged` findings — if any — derive from that stale state.
 
----
+______________________________________________________________________
 
 ## Updating
 
@@ -348,7 +348,7 @@ Skipped, each reported with its reason:
 
 With the flag off (the default), `local` performs no writes of any kind.
 
----
+______________________________________________________________________
 
 ## Output
 
@@ -370,19 +370,19 @@ Findings are marked with **capitalised bracketed status**, so they stand out whe
 list and survive copy-paste into an issue tracker, a commit message, or a terminal that renders no
 emoji:
 
-| marker | meaning |
-|---|---|
-| `[NOT PUSHED]` | commits exist locally that are not on the upstream |
-| `[DIVERGED]` | has both unpushed commits and missing upstream commits |
-| `[UPSTREAM DELETED]` | the upstream branch no longer exists on the remote |
-| `[CONFLICTS]` | cannot be applied to the base ref cleanly |
-| `[UNKNOWN]` | cannot be determined — shallow clone, unrelated histories |
-| `[DIRTY]` | uncommitted changes in this worktree |
-| `[DETACHED]` | worktree HEAD is detached |
-| `[UNREACHABLE]` | remote missing, or fetch failed |
-| `[OK]` | no findings — the clean case, stated positively |
-| `[SAFE TO DELETE]` | merged into the base branch, nothing local depends on it: a deletion candidate |
-| `[UNSAFE TO DELETE]` | merged, but a same-named local branch has unpushed work: keep it |
+| marker               | meaning                                                                        |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `[NOT PUSHED]`       | commits exist locally that are not on the upstream                             |
+| `[DIVERGED]`         | has both unpushed commits and missing upstream commits                         |
+| `[UPSTREAM DELETED]` | the upstream branch no longer exists on the remote                             |
+| `[CONFLICTS]`        | cannot be applied to the base ref cleanly                                      |
+| `[UNKNOWN]`          | cannot be determined — shallow clone, unrelated histories                      |
+| `[DIRTY]`            | uncommitted changes in this worktree                                           |
+| `[DETACHED]`         | worktree HEAD is detached                                                      |
+| `[UNREACHABLE]`      | remote missing, or fetch failed                                                |
+| `[OK]`               | no findings — the clean case, stated positively                                |
+| `[SAFE TO DELETE]`   | merged into the base branch, nothing local depends on it: a deletion candidate |
+| `[UNSAFE TO DELETE]` | merged, but a same-named local branch has unpushed work: keep it               |
 
 Every branch line carries a marker, so a reader never has to infer "no marker means fine". The two
 deletion markers are the point of `merged`: a branch that is merged and a branch that is merged *and
@@ -398,22 +398,22 @@ There is **one glyph per status**, not one per severity. Three symbols across tw
 the reader nothing at a glance, which is the only glance a long list gets; a distinct glyph each is
 what makes skimming possible.
 
-| emoji | used for | reads as |
-|---|---|---|
-| `✓` | `OK` | fine |
-| `⬆️` | `NOT_PUSHED` | commits waiting to go up |
-| `🔀` | `NOT_MERGED` | not in the base branch yet |
-| `↔️` | `DIVERGED` | local and upstream pulled apart |
-| `🧹` | `UPSTREAM_DELETED` | gone from the remote |
-| `💥` | `CONFLICTS` | the merge genuinely breaks |
-| `🔌` | `UNREACHABLE` | no route to the remote |
-| `❓` | `UNKNOWN` | cannot be determined |
-| `✏️` | `DIRTY` | uncommitted edits |
-| `📦` | `STASH` | work put aside |
-| `📍` | `DETACHED` | HEAD not on a branch |
-| `🧭` | `NO_BASE` | nothing to compare against |
-| `🗑️` | `SAFE_TO_DELETE` | a deletion candidate |
-| `🚫` | `UNSAFE_TO_DELETE` | merged, but keep it |
+| emoji | used for           | reads as                        |
+| ----- | ------------------ | ------------------------------- |
+| `✓`   | `OK`               | fine                            |
+| `⬆️`  | `NOT_PUSHED`       | commits waiting to go up        |
+| `🔀`  | `NOT_MERGED`       | not in the base branch yet      |
+| `↔️`  | `DIVERGED`         | local and upstream pulled apart |
+| `🧹`  | `UPSTREAM_DELETED` | gone from the remote            |
+| `💥`  | `CONFLICTS`        | the merge genuinely breaks      |
+| `🔌`  | `UNREACHABLE`      | no route to the remote          |
+| `❓`  | `UNKNOWN`          | cannot be determined            |
+| `✏️`  | `DIRTY`            | uncommitted edits               |
+| `📦`  | `STASH`            | work put aside                  |
+| `📍`  | `DETACHED`         | HEAD not on a branch            |
+| `🧭`  | `NO_BASE`          | nothing to compare against      |
+| `🗑️`  | `SAFE_TO_DELETE`   | a deletion candidate            |
+| `🚫`  | `UNSAFE_TO_DELETE` | merged, but keep it             |
 
 One case carries a glyph other than its status would give it: a safe-to-delete claim resting on a
 local base ref is marked `❓`, because the claim is weaker than the marker says and the detail text
@@ -468,7 +468,7 @@ Headings are **relative to the scanned root**: the root the user typed is the pa
 already know, so repeating it above every heading is noise that wraps. A repository that *is* the
 root is named `.`.
 
-**A finding line carries no separator** between the branch and its marker: `\`branch\` [MARKER] detail`.
+**A finding line carries no separator** between the branch and its marker: `\`branch\` [MARKER] detail\`.
 The marker delimits itself, so a dash in front of it is a third thing to read past.
 
 **A heading and the line under it are one unit.** The fetch stamp says where that repository's refs
@@ -537,7 +537,7 @@ This is the payoff of doing the merge test properly.
 Findings alone do not produce a non-zero exit. This is deliberate: a weekly cron job should be able
 to alert on *new* findings via output diffing rather than on exit status.
 
----
+______________________________________________________________________
 
 ## Configuration
 

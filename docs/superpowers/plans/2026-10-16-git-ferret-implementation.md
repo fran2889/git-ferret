@@ -41,18 +41,18 @@ Probed empirically; do not re-derive, do not change the assumptions:
 
 Failure modes the spec implies that are easy to miss. Each has a test pinned to the task that owns the code.
 
-1. **Squash-merged branch** — ancestry says "not merged", tree test says "merged". A `merged` run that uses ancestry silently reports live work as deletable. *(Task 7)*
-2. **Stale local `main`** — comparing against a local base 40 commits behind `origin/main` marks a live remote branch as safe to delete. *(Task 5)*
-3. **Unpushed work on a same-named local branch** — remote branch is merged, but the user's local copy holds commits that exist nowhere else. Must withhold the safe-to-delete annotation. *(Task 8)*
-4. **Shallow clone** — merge base absent locally, `merge-tree` fails in a way resembling a conflict. Must report `unknown`, never `merged`. *(Task 7)*
-5. **Unrelated histories** — exit 128 is *unknown*, not *conflicts*. Collapsing non-zero exits into "conflicts" confidently mislabels the repo. *(Task 7)*
-6. **Empty `--author`** — git's own `--author=""` matches *every* commit, so an unset identity silently reports all branches as the user's. *(Task 3)*
-7. **Whitelisted branch with unpushed commits** — the whitelist must suppress "exists and is fine" locally, not suppress a real problem. *(Task 6)*
-8. **Fetch failure** — must analyse against stale local state and say so, not crash and not claim freshness. *(Task 5)*
-9. **Nested repository** — a repo inside a repo must not be fetched and reported twice. *(Task 4)*
+01. **Squash-merged branch** — ancestry says "not merged", tree test says "merged". A `merged` run that uses ancestry silently reports live work as deletable. *(Task 7)*
+02. **Stale local `main`** — comparing against a local base 40 commits behind `origin/main` marks a live remote branch as safe to delete. *(Task 5)*
+03. **Unpushed work on a same-named local branch** — remote branch is merged, but the user's local copy holds commits that exist nowhere else. Must withhold the safe-to-delete annotation. *(Task 8)*
+04. **Shallow clone** — merge base absent locally, `merge-tree` fails in a way resembling a conflict. Must report `unknown`, never `merged`. *(Task 7)*
+05. **Unrelated histories** — exit 128 is *unknown*, not *conflicts*. Collapsing non-zero exits into "conflicts" confidently mislabels the repo. *(Task 7)*
+06. **Empty `--author`** — git's own `--author=""` matches *every* commit, so an unset identity silently reports all branches as the user's. *(Task 3)*
+07. **Whitelisted branch with unpushed commits** — the whitelist must suppress "exists and is fine" locally, not suppress a real problem. *(Task 6)*
+08. **Fetch failure** — must analyse against stale local state and say so, not crash and not claim freshness. *(Task 5)*
+09. **Nested repository** — a repo inside a repo must not be fetched and reported twice. *(Task 4)*
 10. **Piped output** — ANSI colour or box-drawing characters reaching a pipe corrupts the markdown file. *(Task 9)*
 
----
+______________________________________________________________________
 
 ## File Structure
 
@@ -82,31 +82,36 @@ tests/test_report.py
 
 `gitcmd.py` is the single seam for git. No other module imports `subprocess`. This is what makes "read-only" auditable in one place.
 
----
+______________________________________________________________________
 
 ## Task 1: Packaging and git subprocess seam
 
 The foundation. Every later task depends on `run_git` and the repo fixture helpers, so this lands first.
 
 **Files:**
+
 - Create: `pyproject.toml`, `git_ferret/__init__.py`, `git_ferret/gitcmd.py`, `tests/__init__.py`, `tests/helpers.py`, `tests/conftest.py`, `tests/test_gitcmd.py`
 
 **Interfaces:**
+
 - Produces:
+
   - `run_git(repo: Path, *args: str, check: bool = False) -> CompletedProcess` — never raises on non-zero when `check=False`; returns the process with `.returncode`, `.stdout`, `.stderr` as `str`.
   - `run_git_text(repo: Path, *args: str) -> str` — stdout stripped; raises `GitError` when `returncode != 0`.
   - `git_available() -> bool`
   - `GitError(Exception)` with `.returncode`, `.stderr`.
-Test helpers in `tests/conftest.py`. Because every later task imports them, they live in a normal
-importable module `tests/helpers.py`, and `conftest.py` re-exports them as fixtures. Add
-`tests/__init__.py` (empty) so `from tests.helpers import ...` resolves under pytest's default
-import mode.
+    Test helpers in `tests/conftest.py`. Because every later task imports them, they live in a normal
+    importable module `tests/helpers.py`, and `conftest.py` re-exports them as fixtures. Add
+    `tests/__init__.py` (empty) so `from tests.helpers import ...` resolves under pytest's default
+    import mode.
 
 - `tests/helpers.py` (importable from any test module):
+
   - `make_repo(path: Path) -> Path` — `git init -b main`, sets local `user.name`/`user.email` to `Dev`/`dev@example.com`.
   - `commit(repo: Path, message: str, author: str = "Dev <dev@example.com>") -> None` — `git add -A`, then commit with explicit `--author` so fixtures can commit as other identities.
   - `run(repo: Path, *args: str) -> subprocess.CompletedProcess` — thin wrapper over `run_git` returning `.stdout` as text.
   - `clone_local(src: Path, dest: Path, depth: int | None = None) -> Path` — file-protocol clone so the remote is real and fetchable; `depth` produces a shallow clone for the shallow test.
+
 - `tests/conftest.py` — fixtures `make_repo`, `clone_local` wrapping the helpers as pytest fixtures. A `make_repo` **fixture** takes no `path` argument and returns a `tmp_path`-based path; tests needing a specific path call the helper directly from `tests.helpers`.
 
 All test modules import helpers as `from tests.helpers import commit, make_repo, run` — never
@@ -233,18 +238,21 @@ git add pyproject.toml git_ferret tests
 git commit -m "feat: add packaging and git subprocess seam"
 ```
 
----
+______________________________________________________________________
 
 ## Task 2: Findings and report models
 
 Shared dataclasses. Locking these now prevents the type drift that bites in Task 6-9.
 
 **Files:**
+
 - Create: `git_ferret/models.py`
 - Test: `tests/test_models.py`
 
 **Interfaces:**
+
 - Produces:
+
   - `Status` — `StrEnum`: `OK`, `NOT_PUSHED`, `DIVERGED`, `UPSTREAM_DELETED`, `CONFLICTS`, `UNKNOWN`, `DIRTY`, `DETACHED`, `UNREACHABLE`, `NO_BASE`.
   - `Finding` — frozen dataclass: `branch: str`, `status: Status`, `detail: str = ""`, `emoji: str = ""`, `safe_to_delete: bool = False`.
   - `BranchInfo` — dataclass: `name: str`, `remote: str | None`, `upstream: str | None`, `upstream_gone: bool`, `ahead: int`, `behind: int`, `has_upstream: bool`, `last_commit_rel: str`.
@@ -299,19 +307,23 @@ git add git_ferret/models.py tests/test_models.py
 git commit -m "feat: add shared finding and report models"
 ```
 
----
+______________________________________________________________________
 
 ## Task 3: Config, identity resolution, whitelist
 
 Identity precedence is the spec's `--author` > TOML > `git config`, with the empty-match trap called out in Review Focus.
 
 **Files:**
+
 - Create: `git_ferret/config.py`
 - Test: `tests/test_config.py`
 
 **Interfaces:**
+
 - Consumes: `run_git_text`, `run_git` from Task 1.
+
 - Produces:
+
   - `Config.load(path: Path | None = None) -> Config` — defaults to `Path.home() / ".git-ferret.toml"`.
   - `Config.author: list[str]`, `Config.whitelist: list[str]`.
   - `Config.is_whitelisted(branch: str) -> bool` — `fnmatch.fnmatchcase`, so `*` and `?` work and matching is case-sensitive.
@@ -386,6 +398,7 @@ Expected: FAIL — `ModuleNotFoundError: No module named 'git_ferret.config'`
 `Config.load` reads TOML via `tomllib.loads(path.read_text())`. A missing file is not an error — return an empty `Config`. `author` accepts either a bare string or a list; normalise both to `list[str]`.
 
 `resolve_identities`:
+
 1. non-empty `cli_author` → return it
 2. non-empty `config.author` → return it
 3. else read `user.name` and `user.email` **per repository** via `run_git(repo, "config", "--get", ...)` with `check=False`; return `[f"{name} <{email}>"]` if both resolve, else `[]`
@@ -404,19 +417,23 @@ git add git_ferret/config.py tests/test_config.py
 git commit -m "feat: add config loading, identity resolution, and whitelist globbing"
 ```
 
----
+______________________________________________________________________
 
 ## Task 4: Repository and worktree discovery
 
 Nested-repo handling is Review Focus #9 and needs a test here, not in the CLI.
 
 **Files:**
+
 - Create: `git_ferret/discovery.py`
 - Test: `tests/test_discovery.py`
 
 **Interfaces:**
+
 - Consumes: `run_git_text` from Task 1.
+
 - Produces:
+
   - `is_git_dir(path: Path) -> bool`
   - `discover_repos(root: Path) -> list[Path]` — sorted, stops descending at a repo, skips `.git` internals.
   - `is_submodule(path: Path) -> bool` — true when `.git` is a file whose target lives under `.git/modules/`.
@@ -494,19 +511,23 @@ git add git_ferret/discovery.py tests/test_discovery.py
 git commit -m "feat: add repository and worktree discovery"
 ```
 
----
+______________________________________________________________________
 
 ## Task 5: Fetch, base ref resolution, staleness
 
 Owns Review Focus #2 (stale local main) and #8 (fetch failure).
 
 **Files:**
+
 - Create: `git_ferret/gitops.py` — fetch, base resolution, tree hashes, ahead/behind, gone detection
 - Test: `tests/test_gitops.py`
 
 **Interfaces:**
+
 - Consumes: `run_git`, `run_git_text` (Task 1); `Config` (Task 3); `BranchInfo`, `RepoReport` (Task 2).
+
 - Produces:
+
   - `fetch_all(repo: Path) -> tuple[bool, Path | None]` — `(success, fetched_at)`. Runs `git fetch --all --prune` with `check=False`. On success returns `repo/.git/FETCH_HEAD` mtime as a `datetime`; on failure returns `(False, None)` and never raises.
   - `fetch_head_mtime(repo: Path) -> datetime | None`
   - `resolve_base_ref(repo: Path) -> str | None` — `origin/main`, else `origin/master`, else local `main`, else local `master`, else `None`. Returns the full ref name as git knows it (`origin/main` or `main`).
@@ -609,19 +630,23 @@ git add git_ferret/gitops.py tests/test_gitops.py
 git commit -m "feat: add fetch, base ref resolution, and branch listing"
 ```
 
----
+______________________________________________________________________
 
 ## Task 6: `local` analysis
 
 The largest task. Worktree state plus per-branch status, with the asymmetric whitelist rule.
 
 **Files:**
+
 - Create: `git_ferret/analysis/__init__.py`, `git_ferret/analysis/local.py`
 - Test: `tests/test_local.py`
 
 **Interfaces:**
+
 - Consumes: `gitops` (Task 5), `list_worktrees` (Task 4), `Config` (Task 3), models (Task 2).
+
 - Produces:
+
   - `analyse_local(repo: Path, config: Config, base_ref: str | None, do_fetch: bool) -> RepoReport`
   - `worktree_status(repo: Path, worktree: Path) -> tuple[bool, str]` — `(dirty, detail)`
   - `branch_finding(branch: BranchInfo, config: Config) -> Finding | None` — primary status by precedence: upstream deleted > diverged > not pushed.
@@ -731,19 +756,23 @@ git add git_ferret/analysis tests/test_local.py
 git commit -m "feat: add local branch and worktree analysis"
 ```
 
----
+______________________________________________________________________
 
 ## Task 7: Merge test and `merged` analysis
 
 The technically hardest part, and where the verified exit codes earn their keep. Owns Review Focus #1, #4, #5.
 
 **Files:**
+
 - Create: `git_ferret/analysis/merged.py`
 - Test: `tests/test_merged.py`
 
 **Interfaces:**
+
 - Consumes: `gitops` (Task 5), `Config` (Task 3), models (Task 2).
+
 - Produces:
+
   - `MergeVerdict` — `StrEnum`: `MERGED`, `NOT_MERGED`, `CONFLICTS`, `UNKNOWN`.
   - `merge_verdict(repo: Path, base_ref: str, branch_ref: str) -> MergeVerdict`
   - `remote_branches(repo: Path) -> list[str]` — `origin/...` style refs across all remotes.
@@ -880,19 +909,23 @@ git add git_ferret/analysis/merged.py tests/test_merged.py
 git commit -m "feat: add tree-based merge verdict analysis"
 ```
 
----
+______________________________________________________________________
 
 ## Task 8: `remote` analysis and safe-to-delete gating
 
 Owns Review Focus #3 — the gate that stops the tool recommending deletion of a branch with unpushed local work.
 
 **Files:**
+
 - Create: `git_ferret/analysis/remote.py`
 - Test: `tests/test_remote.py`
 
 **Interfaces:**
+
 - Consumes: `merged` (Task 7), `gitops` (Task 5), `Config` (Task 3), models (Task 2).
+
 - Produces:
+
   - `local_branch_unpushed(repo: Path, branch: str) -> bool` — true when a local branch of this name has unpushed commits or a gone upstream.
   - `analyse_remote(repo, config, base_ref, identities, branch_filter, do_fetch) -> RepoReport`
   - `analyse_merged_candidates(repo, config, base_ref, identities, branch_filter, do_fetch) -> RepoReport` — the `merged` subcommand.
@@ -1017,19 +1050,23 @@ git add git_ferret/analysis/remote.py tests/test_remote.py
 git commit -m "feat: add remote branch filtering and safe-to-delete gating"
 ```
 
----
+______________________________________________________________________
 
 ## Task 9: Markdown report and CLI
 
 Owns Review Focus #10 (piped output must be clean markdown).
 
 **Files:**
+
 - Create: `git_ferret/report.py`, `git_ferret/cli.py`
 - Test: `tests/test_report.py`, `tests/test_cli.py`
 
 **Interfaces:**
+
 - Consumes: models (Task 2), `Config` (Task 3), discovery (Task 4), analyses (Tasks 6-8).
+
 - Produces:
+
   - `render_report(reports: list[RepoReport], stale_count: int) -> str` — pure markdown text, no ANSI.
   - `emit(text: str, stream=None) -> None` — renders through `rich.markdown.Markdown` only when `stream.isatty()`; writes raw text otherwise.
   - `main() -> None` — typer entry point.
@@ -1157,17 +1194,20 @@ git add git_ferret/report.py git_ferret/cli.py tests
 git commit -m "feat: add markdown report and CLI entry point"
 ```
 
----
+______________________________________________________________________
 
 ## Task 10: End-to-end smoke test against real repositories
 
 Proves the three subcommands run against a realistic multi-repo tree and emit valid markdown.
 
 **Files:**
+
 - Create: `tests/test_end_to_end.py`
 
 **Interfaces:**
+
 - Consumes: `build_parser` (Task 9) and every layer beneath it.
+
 - Produces: no new code. Verifies integration only.
 
 - [ ] **Step 1: Write the failing test**
@@ -1240,7 +1280,7 @@ git add tests/test_end_to_end.py
 git commit -m "test: add end-to-end coverage across all subcommands"
 ```
 
----
+______________________________________________________________________
 
 ## Self-Review Notes
 
