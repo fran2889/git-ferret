@@ -122,7 +122,7 @@ def test_reports_dirty_worktree(tmp_path: Path):
     assert Status.DIRTY in _statuses(rep)
 
 
-def test_dirty_detail_counts_untracked_files(tmp_path: Path):
+def test_dirty_finding_counts_untracked_files(tmp_path: Path):
     repo = make_repo(tmp_path / "r")
     (repo / "f.txt").write_text("a\n")
     commit(repo, "base")

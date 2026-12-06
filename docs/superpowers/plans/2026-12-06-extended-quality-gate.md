@@ -636,7 +636,7 @@ uv run --no-sync make typecheck test
 ```
 
 Expected: `field removed`; type checking and the suite pass. The test named
-`test_dirty_detail_counts_untracked_files` stays: it asserts the
+`test_dirty_finding_counts_untracked_files` stays: it asserts the
 `Finding.detail` text, not the removed field.
 
 - [x] **Step 4: Commit**
