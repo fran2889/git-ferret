@@ -6,9 +6,10 @@ PYTHON_EXE = $(shell $(PYTHON) -c 'import sys; print(sys.executable)')
 ACTIONLINT ?= actionlint
 LYCHEE ?= lychee
 ZIZMOR ?= zizmor
+TAPLO ?= taplo
 SOURCES := src/git_ferret tests scripts
 
-.PHONY: help install sync hooks format format-check lint lint-fix check-spdx md-format md-check yaml-lint typecheck test coverage build audit workflow-lint workflow-security doc-links check-repo smoke clean check check-full
+.PHONY: help install sync hooks format format-check lint lint-fix check-spdx md-format md-check yaml-lint toml-format toml-check typecheck test coverage build audit workflow-lint workflow-security doc-links check-repo smoke clean check check-full
 
 help: ## Show this help
 	@echo "Usage: make <target>"
@@ -48,6 +49,12 @@ md-check: ## Check Markdown formatting with mdformat
 
 yaml-lint: ## Lint YAML with yamllint
 	git ls-files -z -- '*.yml' '*.yaml' | xargs -0 $(PYTHON) -m yamllint -c .yamllint.yml
+
+toml-format: ## Format TOML with taplo
+	git ls-files -z -- '*.toml' | xargs -0 $(TAPLO) fmt --no-auto-config
+
+toml-check: ## Check TOML formatting with taplo
+	git ls-files -z -- '*.toml' | xargs -0 $(TAPLO) fmt --check --no-auto-config
 
 typecheck: ## Type check with pyright (strict)
 	$(PYTHON) -m pyright --pythonpath "$(PYTHON_EXE)"
