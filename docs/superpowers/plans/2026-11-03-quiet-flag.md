@@ -1,16 +1,30 @@
 # `--quiet` Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add `--quiet` / `-q` to `local`, `remote`, and `merged` so clean repositories are hidden, and `merged` also hides branches that are not merged.
+**Goal:** Add `--quiet` / `-q` to `local`, `remote`, and `merged` so clean
+repositories are hidden, and `merged` also hides branches that are not merged.
 
-**Architecture:** Filter at the CLI's emission point. A shared `_emit_repo` helper skips `render_repo` when quiet is set and no visible finding remains. For `merged`, unmerged statuses are removed from the visible set before rendering, while `[NO BASE]` and `[UNREACHABLE]` stay. Fetching, analysis, remote-health probing, and the stale/analysed counters keep running for hidden repositories, so the footer and the fast-forward block are unaffected. Analysis and rendering modules do not change.
+**Architecture:** Filter at the CLI's emission point. A shared `_emit_repo`
+helper skips `render_repo` when quiet is set and no visible finding remains. For
+`merged`, unmerged statuses are removed from the visible set before rendering,
+while `[NO BASE]` and `[UNREACHABLE]` stay. Fetching, analysis, remote-health
+probing, and the stale/analysed counters keep running for hidden repositories,
+so the footer and the fast-forward block are unaffected. Analysis and rendering
+modules do not change.
 
 **Tech Stack:** Python 3.14, typer, pytest, ruff, pyright strict, uv.
 
 **Spec:** `docs/superpowers/specs/2026-11-03-quiet-flag-design.md`
 
-> Revised 2026-11-03: `merged --quiet` now hides `[NOT MERGED]`, `[CONFLICTS]`, and `[UNKNOWN]`, matching `git-merged-scan.sh -q`. This deliberately changes the original rule that any finding keeps a repository visible. `[NO BASE]` and `[UNREACHABLE]` remain visible. `local` and `remote` are unchanged. Issue #6 records the same rule.
+> Revised 2026-11-03: `merged --quiet` now hides `[NOT MERGED]`, `[CONFLICTS]`,
+> and `[UNKNOWN]`, matching `git-merged-scan.sh -q`. This deliberately changes
+> the original rule that any finding keeps a repository visible. `[NO BASE]` and
+> `[UNREACHABLE]` remain visible. `local` and `remote` are unchanged. Issue #6
+> records the same rule.
 
 ## Global Constraints
 
@@ -19,44 +33,64 @@
 - Read-only behaviour is unchanged: `local --update` remains the only write.
 - Findings never change the exit code. `0` means the run completed.
 - Quiet hides a repository when no visible finding remains.
-- For `local` and `remote`, every finding is visible, so `[OK]` still keeps a repository printed.
-- For `merged`, `[NOT MERGED]`, `[CONFLICTS]`, and `[UNKNOWN]` are hidden; `[SAFE TO DELETE]`, `[UNSAFE TO DELETE]`, `[NO BASE]`, and `[UNREACHABLE]` stay visible.
-- The header, the stale warning, and a non-empty `## fast-forwarded` block always print.
+- For `local` and `remote`, every finding is visible, so `[OK]` still keeps a
+  repository printed.
+- For `merged`, `[NOT MERGED]`, `[CONFLICTS]`, and `[UNKNOWN]` are hidden;
+  `[SAFE TO DELETE]`, `[UNSAFE TO DELETE]`, `[NO BASE]`, and `[UNREACHABLE]`
+  stay visible.
+- The header, the stale warning, and a non-empty `## fast-forwarded` block
+  always print.
 - The stale warning counts every analysed repository, including hidden ones.
 - Non-quiet output is byte-for-byte unchanged.
 - Prose is ASCII and uses hyphens, not em-dashes.
-- Run tests with `uv run --no-sync python -m pytest`; run the gate with `uv run --no-sync make check`.
+- Run tests with `uv run --no-sync python -m pytest`; run the gate with
+  `uv run --no-sync make check`.
 
 ## Review Focus
 
-- Every repository clean plus `--no-fetch`: header and stale warning only, with no repository sections, and the warning still counting the hidden repositories.
-- A repository whose only finding is `[OK]`: still printed in full under `local` and `remote`, because every finding is visible there.
-- `merged --quiet` with only unmerged branches: header only, no repository section.
-- `merged --quiet` with one merged and one unmerged branch: the section names only the merged branch.
-- `merged --quiet` in a repository with no base or an unreachable remote: `[NO BASE]` and `[UNREACHABLE]` still print, and the repository stays visible when those are the only findings.
-- `local --quiet --update` where the fast-forwarded branch produces no finding: the section is hidden but `## fast-forwarded` still prints.
-- `remote --quiet` with a filter that matches nothing versus one that matches: header-only versus a full section, since every `remote` finding is `[OK]`.
-- An analysis failure during a quiet run: the `error analysing ...` line still reaches stderr, the run continues, and the exit code stays 0.
+- Every repository clean plus `--no-fetch`: header and stale warning only, with
+  no repository sections, and the warning still counting the hidden
+  repositories.
+- A repository whose only finding is `[OK]`: still printed in full under `local`
+  and `remote`, because every finding is visible there.
+- `merged --quiet` with only unmerged branches: header only, no repository
+  section.
+- `merged --quiet` with one merged and one unmerged branch: the section names
+  only the merged branch.
+- `merged --quiet` in a repository with no base or an unreachable remote:
+  `[NO BASE]` and `[UNREACHABLE]` still print, and the repository stays visible
+  when those are the only findings.
+- `local --quiet --update` where the fast-forwarded branch produces no finding:
+  the section is hidden but `## fast-forwarded` still prints.
+- `remote --quiet` with a filter that matches nothing versus one that matches:
+  header-only versus a full section, since every `remote` finding is `[OK]`.
+- An analysis failure during a quiet run: the `error analysing ...` line still
+  reaches stderr, the run continues, and the exit code stays 0.
 
----
+______________________________________________________________________
 
 ### Task 1: Quiet filtering for `local`
 
 **Files:**
+
 - Modify: `git_ferret/cli.py` (add helper, flag, and call site in `local`)
 - Test: `tests/test_end_to_end.py`
 - Test: `tests/test_cli.py`
 
 **Interfaces:**
+
 - Consumes: existing `RepoReport.findings`, `render_repo`, `emit`.
+
 - Produces:
+
   - `_emit_repo(report: RepoReport, root: Path, quiet: bool, hide_unmerged: bool = False) -> None`
   - `QUIET_HIDDEN_STATUSES: frozenset[Status]`
   - `local(..., quiet: bool = typer.Option(False, "--quiet", "-q", ...))`
 
 - [ ] **Step 1: Write the failing tests**
 
-Add to `tests/test_end_to_end.py` (with imports `subprocess` and a `pytest` import already present):
+Add to `tests/test_end_to_end.py` (with imports `subprocess` and a `pytest`
+import already present):
 
 ```python
 def _clean_clone(tmp_path: Path, dest: Path) -> Path:
@@ -169,14 +203,16 @@ def test_local_help_lists_quiet_flag():
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `uv run --no-sync python -m pytest tests/test_end_to_end.py -k quiet tests/test_cli.py::test_local_help_lists_quiet_flag -v`
+Run:
+`uv run --no-sync python -m pytest tests/test_end_to_end.py -k quiet tests/test_cli.py::test_local_help_lists_quiet_flag -v`
 
-Expected: the behavior tests fail because `--quiet` is not a known option, and the help test fails because `--quiet` is absent.
+Expected: the behavior tests fail because `--quiet` is not a known option, and
+the help test fails because `--quiet` is absent.
 
 - [ ] **Step 3: Implement the helper and the `local` flag**
 
-In `git_ferret/cli.py`, import `replace` from `dataclasses` and add `Status` to the
-`git_ferret.models` import. Then add above `local`:
+In `git_ferret/cli.py`, import `replace` from `dataclasses` and add `Status` to
+the `git_ferret.models` import. Then add above `local`:
 
 ```python
 QUIET_HIDDEN_STATUSES = frozenset({Status.NOT_MERGED, Status.CONFLICTS, Status.UNKNOWN})
@@ -227,7 +263,8 @@ Replace `emit(render_repo(report, root))` inside `local` with:
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `uv run --no-sync python -m pytest tests/test_end_to_end.py -k quiet tests/test_cli.py::test_local_help_lists_quiet_flag -v`
+Run:
+`uv run --no-sync python -m pytest tests/test_end_to_end.py -k quiet tests/test_cli.py::test_local_help_lists_quiet_flag -v`
 
 Expected: PASS.
 
@@ -242,18 +279,25 @@ git add git_ferret/cli.py tests/test_end_to_end.py tests/test_cli.py
 git commit -m "feat(cli): add quiet filtering to local"
 ```
 
----
+______________________________________________________________________
 
 ### Task 2: Quiet filtering for `remote` and `merged`
 
 **Files:**
-- Modify: `git_ferret/cli.py` (flags on `remote` and `merged`, `_run`, `run_command`)
+
+- Modify: `git_ferret/cli.py` (flags on `remote` and `merged`, `_run`,
+  `run_command`)
 - Test: `tests/test_end_to_end.py`
 - Test: `tests/test_cli.py`
 
 **Interfaces:**
-- Consumes: `_emit_repo(report, root, quiet, hide_unmerged=False)`, `QUIET_HIDDEN_STATUSES`, and the `_clean_clone(tmp_path, dest)` test helper from Task 1.
+
+- Consumes: `_emit_repo(report, root, quiet, hide_unmerged=False)`,
+  `QUIET_HIDDEN_STATUSES`, and the `_clean_clone(tmp_path, dest)` test helper
+  from Task 1.
+
 - Produces:
+
   - `remote(..., quiet: bool = typer.Option(False, "--quiet", "-q", ...))`
   - `merged(..., quiet: bool = typer.Option(False, "--quiet", "-q", ...))`
   - `_run(analysis, path, no_fetch, author, branch_filter, quiet, hide_unmerged=False) -> None`
@@ -407,13 +451,16 @@ Add `import pytest` to `tests/test_cli.py` if it is not already present.
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `uv run --no-sync python -m pytest tests/test_end_to_end.py -k "remote_quiet or merged_quiet" tests/test_cli.py::test_remote_and_merged_help_list_quiet -v`
+Run:
+`uv run --no-sync python -m pytest tests/test_end_to_end.py -k "remote_quiet or merged_quiet" tests/test_cli.py::test_remote_and_merged_help_list_quiet -v`
 
-Expected: the behavior tests fail because `--quiet` is unknown to those commands, and the help test fails because the flag is absent.
+Expected: the behavior tests fail because `--quiet` is unknown to those
+commands, and the help test fails because the flag is absent.
 
 - [ ] **Step 3: Implement the flags and thread them through**
 
-In `git_ferret/cli.py`, add the same option to `remote` and `merged` after `branch`:
+In `git_ferret/cli.py`, add the same option to `remote` and `merged` after
+`branch`:
 
 ```python
     quiet: bool = typer.Option(
@@ -476,7 +523,8 @@ def run_command(
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `uv run --no-sync python -m pytest tests/test_end_to_end.py -k "remote_quiet or merged_quiet" tests/test_cli.py::test_remote_and_merged_help_list_quiet -v`
+Run:
+`uv run --no-sync python -m pytest tests/test_end_to_end.py -k "remote_quiet or merged_quiet" tests/test_cli.py::test_remote_and_merged_help_list_quiet -v`
 
 Expected: PASS.
 
@@ -484,22 +532,26 @@ Expected: PASS.
 
 Run: `uv run --no-sync make check`
 
-Expected: everything passes, including the existing `run_command` callers in `tests/test_remote.py`.
+Expected: everything passes, including the existing `run_command` callers in
+`tests/test_remote.py`.
 
 ```bash
 git add git_ferret/cli.py tests/test_end_to_end.py tests/test_cli.py
 git commit -m "feat(cli): add quiet filtering to remote and merged"
 ```
 
----
+______________________________________________________________________
 
 ### Task 3: Document the flag
 
 **Files:**
+
 - Modify: `README.md` (command reference and output section)
 
 **Interfaces:**
+
 - Consumes: the behaviour implemented in Tasks 1 and 2.
+
 - Produces: user-facing documentation only.
 
 - [ ] **Step 1: Add the command reference row**
@@ -512,7 +564,8 @@ In the table under `## Command reference`, add after the `--no-fetch` row:
 
 - [ ] **Step 2: Describe what quiet keeps**
 
-Under `## Using it regularly`, after the sentence about findings not changing the exit code, add:
+Under `## Using it regularly`, after the sentence about findings not changing
+the exit code, add:
 
 ```markdown
 `--quiet` suppresses the section for any repository with no visible findings. For `merged` it also

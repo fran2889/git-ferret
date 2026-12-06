@@ -2,10 +2,10 @@
 
 ## Intent
 
-A scan over thirty repositories prints a section for every one of them, including
-the repositories with nothing to say. The three that matter are buried, and a
-week-to-week diff moves whenever an unrelated clean repository is added or
-removed. `--quiet` hides the repositories that produced no findings.
+A scan over thirty repositories prints a section for every one of them,
+including the repositories with nothing to say. The three that matter are
+buried, and a week-to-week diff moves whenever an unrelated clean repository is
+added or removed. `--quiet` hides the repositories that produced no findings.
 
 ## Goals
 
@@ -70,5 +70,5 @@ removed. `--quiet` hides the repositories that produced no findings.
 - Exact helper name and whether the quiet condition lives inline or in a small
   predicate, as long as both commands share one decision.
 - Test fixture shape for "a repository with no findings". A freshly fetched
-  clone with only `main` and no extra branches qualifies; `--no-fetch` would
-  add the stale warning and make a header-only assertion harder to read.
+  clone with only `main` and no extra branches qualifies; `--no-fetch` would add
+  the stale warning and make a header-only assertion harder to read.

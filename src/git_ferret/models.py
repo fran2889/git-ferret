@@ -125,7 +125,6 @@ class WorktreeInfo:
     path: Path
     branch: str | None
     dirty: bool = False
-    dirty_detail: str = ""
 
 
 @dataclass

@@ -194,7 +194,7 @@ def test_commit_msg_hook_checks_the_subject(
         assert "check_commit_msg" in result.stderr
 
 
-def test_pre_push_runs_typecheck_and_tests(tmp_path: Path) -> None:
+def test_pre_push_runs_typecheck_tests_and_docs(tmp_path: Path) -> None:
     repo = make_repo(tmp_path / "repo")
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
@@ -227,8 +227,57 @@ def test_pre_push_runs_typecheck_and_tests(tmp_path: Path) -> None:
     assert args_file.read_text(encoding="utf-8").splitlines() == [
         "typecheck",
         "test",
+        "docs-check",
         f"PYTHON={sys.executable}",
     ]
+
+
+def test_pre_push_exposes_taplo_on_path(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path / "repo")
+    venv_bin = tmp_path / "venv-bin"
+    venv_bin.mkdir()
+    make_bin = tmp_path / "make-bin"
+    make_bin.mkdir()
+    marker = repo / "taplo-ran"
+
+    fake_python = venv_bin / "python"
+    fake_python.write_text(
+        f"#!/usr/bin/env bash\nprintf '%s\\r\\n' '{venv_bin.as_posix()}'\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    _make_executable(fake_python)
+
+    taplo = venv_bin / "taplo"
+    taplo.write_text(
+        "#!/usr/bin/env bash\ntouch taplo-ran\n", encoding="utf-8", newline="\n"
+    )
+    _make_executable(taplo)
+
+    fake_make = make_bin / "make"
+    fake_make.write_text("#!/usr/bin/env bash\ntaplo\n", encoding="utf-8", newline="\n")
+    _make_executable(fake_make)
+
+    env = os.environ.copy()
+    env["PATH"] = f"{make_bin.as_posix()}{os.pathsep}{env['PATH']}"
+    env["PYTHON"] = fake_python.as_posix()
+
+    result = subprocess.run(
+        [_bash(), str(HOOKS / "pre-push")],
+        cwd=repo,
+        env=env,
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+    assert result.returncode == 0, result.stderr
+    # The marker proves make could run the venv's taplo. Comparing the path
+    # itself would fail on Windows, where Git Bash reports /c/... and pathlib
+    # resolves that against the current drive.
+    assert marker.exists()
 
 
 def test_pre_commit_runs_a_configured_global_hook_first(tmp_path: Path) -> None:

@@ -126,9 +126,7 @@ def analyse_local(repo: Path, config: Config, base_ref: str | None) -> RepoRepor
     for path, branch_name in list_worktrees(repo):
         dirty, detail = worktree_status(path)
         report.worktrees.append(
-            WorktreeInfo(
-                path=path, branch=branch_name, dirty=dirty, dirty_detail=detail
-            )
+            WorktreeInfo(path=path, branch=branch_name, dirty=dirty)
         )
         if branch_name is None:
             report.findings.append(

@@ -13,14 +13,23 @@ requires-python = ">=3.14"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 authors = [{ name = "Fran" }]
-keywords = ["git", "branches", "cleanup", "audit", "cli", "developer-tools", "repository-management", "python"]
+keywords = [
+  "git",
+  "branches",
+  "cleanup",
+  "audit",
+  "cli",
+  "developer-tools",
+  "repository-management",
+  "python",
+]
 classifiers = [
-    "Environment :: Console",
-    "Intended Audience :: Developers",
-    "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.14",
-    "Topic :: Software Development :: Version Control :: Git",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: Version Control :: Git",
 ]
 # 0.27.2 is the floor because it is the first release that exposes its own
 # exception hierarchy (`typer.TyperException`). Below it an unknown flag
@@ -35,7 +44,15 @@ dependencies = ["typer>=0.27.2", "rich>=13", "click>=8.1"]
 # umbrella: a self-referential extra (`dev = ["git-ferrat[lint,test]"]`) does
 # not resolve for a package that is not on an index yet. `make install`
 # asks for all of these at once.
-lint = ["ruff~=0.17.1"]
+lint = [
+  "mdformat~=1.0",
+  "mdformat-frontmatter~=2.2",
+  "mdformat-gfm~=1.0",
+  "ruff~=0.17.1",
+  # Taplo has no Linux arm64 wheel; its sdist builds Rust.
+  "taplo~=0.9.3; sys_platform != 'linux' or platform_machine == 'x86_64' or platform_machine == 'i686'",
+  "yamllint~=1.38",
+]
 # pytest is here because pyright type-checks the tests, not just the package:
 # without it installed, every `import pytest` in the suite is unresolved and the
 # whole job fails on errors that are not real.
@@ -76,61 +93,61 @@ line-ending = "lf"
 
 [tool.ruff.lint]
 select = [
-    "E",
-    "W",
-    "F",
-    "I",
-    "N",
-    "UP",
-    "B",
-    "A",
-    "C4",
-    "C901",
-    "D",
-    "DTZ",
-    "ERA",
-    "FA",
-    "FBT",
-    "FURB",
-    "G",
-    "ICN",
-    "ISC",
-    "LOG",
-    "PERF",
-    "PIE",
-    "PGH",
-    "PLC0415",
-    "PLR0913",
-    "PLR0915",
-    "PLR0917",
-    "PLR2004",
-    "PLW",
-    "PT",
-    "PTH",
-    "RET",
-    "RSE",
-    "RUF",
-    "S",
-    "SIM",
-    "SLF",
-    "T10",
-    "T20",
-    "TID",
-    "TRY",
-    "ANN",
-    "ARG",
-    "BLE",
-    "INP",
+  "E",
+  "W",
+  "F",
+  "I",
+  "N",
+  "UP",
+  "B",
+  "A",
+  "C4",
+  "C901",
+  "D",
+  "DTZ",
+  "ERA",
+  "FA",
+  "FBT",
+  "FURB",
+  "G",
+  "ICN",
+  "ISC",
+  "LOG",
+  "PERF",
+  "PIE",
+  "PGH",
+  "PLC0415",
+  "PLR0913",
+  "PLR0915",
+  "PLR0917",
+  "PLR2004",
+  "PLW",
+  "PT",
+  "PTH",
+  "RET",
+  "RSE",
+  "RUF",
+  "S",
+  "SIM",
+  "SLF",
+  "T10",
+  "T20",
+  "TID",
+  "TRY",
+  "ANN",
+  "ARG",
+  "BLE",
+  "INP",
 ]
 ignore = [
-    # D203 conflicts with D211; D213 conflicts with D212. The project uses
-    # summary-on-the-first-line docstrings and a blank line before a class.
-    "D203",
-    "D213",
-    # Docstrings are prose, not Google-style argument lists.
-    "D417",
-    # raise-vanilla-args is a style preference, not a defect.
-    "TRY003",
+  # D203 conflicts with D211; D213 conflicts with D212. The project uses
+  # summary-on-the-first-line docstrings and a blank line before a class.
+  "D203",
+  "D213",
+  # Docstrings are prose, not Google-style argument lists.
+  "D417",
+  # raise-vanilla-args is a style preference, not a defect.
+  "TRY003",
 ]
 
 [tool.ruff.lint.mccabe]
@@ -153,16 +170,16 @@ ban-relative-imports = "all"
 "src/git_ferret/gitcmd.py" = ["S603", "S607"]
 # Tests assert, use display-only /tmp paths, and exercise the subprocess seam.
 "tests/**" = [
-    "ANN",
-    "ARG",
-    "D",
-    "FBT",
-    "PLR2004",
-    "S101",
-    "S108",
-    "S603",
-    "S607",
-    "SLF001",
+  "ANN",
+  "ARG",
+  "D",
+  "FBT",
+  "PLR2004",
+  "S101",
+  "S108",
+  "S603",
+  "S607",
+  "SLF001",
 ]
 # Scripts are run as entry points, so printing is their output.
 "scripts/**" = ["INP001", "T20"]
