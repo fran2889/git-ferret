@@ -87,6 +87,10 @@ runs the workflow and link checks alone; and `make check-full` is the full gate
 before a pull request, adding the repository checks, coverage, the build, the
 wheel smoke test, and the dependency audit.
 
+`make docs-check` runs the Markdown, YAML, and TOML checks alone. Markdown is
+reflowed at 80 columns, YAML is linted at 120, and TOML is formatted with
+taplo's defaults. `CHANGELOG.md` and `uv.lock` are generated and excluded.
+
 Every Python target runs `python -m ...`, so `PYTHON` selects the interpreter.
 Run targets through uv so they use the locked environment:
 
@@ -106,8 +110,8 @@ outside the checkout.
 
 - `pre-commit` runs `ruff format` and `ruff check --fix` on staged Python files,
   then re-stages them. Only the staged files are touched.
-- `pre-push` runs `make typecheck test`, so the two slower gates fail before CI
-  sees them.
+- `pre-push` runs `make typecheck test docs-check`, so the slower gates fail
+  before CI sees them.
 - `commit-msg` runs `scripts/check_commit_msg.py`, which enforces the
   Conventional Commits shape and rejects a description that is uppercase,
   non-imperative, or ends with a period.
@@ -232,8 +236,8 @@ configuration in prose; point at them instead.
 `.github/workflows/ci.yml` is the merge gate; dependency review and CodeQL are
 required separately in the `Protect main` ruleset. The test job runs on Linux on
 every pull request, and a nightly workflow repeats it on macOS and Windows and
-checks external documentation links. Run the local equivalent,
-`make check-full`, before you push.
+checks external documentation links. The lint job also runs the Markdown, YAML,
+and TOML checks. Run the local equivalent, `make check-full`, before you push.
 
 ## Releases
 
