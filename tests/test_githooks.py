@@ -194,7 +194,7 @@ def test_commit_msg_hook_checks_the_subject(
         assert "check_commit_msg" in result.stderr
 
 
-def test_pre_push_runs_typecheck_tests_and_docs(tmp_path: Path) -> None:
+def test_pre_push_runs_type_check_tests_and_docs(tmp_path: Path) -> None:
     repo = make_repo(tmp_path / "repo")
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
@@ -225,9 +225,9 @@ def test_pre_push_runs_typecheck_tests_and_docs(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     assert args_file.read_text(encoding="utf-8").splitlines() == [
-        "typecheck",
+        "type-check",
         "test",
-        "docs-check",
+        "check-docs",
         f"PYTHON={sys.executable}",
     ]
 

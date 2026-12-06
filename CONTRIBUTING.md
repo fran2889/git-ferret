@@ -35,8 +35,8 @@ installs Python 3.14 for you when it is missing.
 3. **Run the tests:**
 
    ```bash
-   uv run --no-sync make test      # the pytest suite
-   uv run --no-sync make coverage  # same tests with a coverage report
+   uv run --no-sync make test           # the pytest suite
+   uv run --no-sync make test-coverage  # same tests with a coverage report
    ```
 
 4. **Lint and format:**
@@ -48,7 +48,7 @@ installs Python 3.14 for you when it is missing.
    uv run --no-sync make format-check
    uv run --no-sync make lint
    uv run --no-sync make check-spdx
-   uv run --no-sync make typecheck
+   uv run --no-sync make type-check
    ```
 
    Apply fixes with:
@@ -87,7 +87,7 @@ runs the workflow and link checks alone; and `make check-full` is the full gate
 before a pull request, adding the repository checks, coverage, the build, the
 wheel smoke test, and the dependency audit.
 
-`make docs-check` runs the Markdown, YAML, and TOML checks alone. Markdown is
+`make check-docs` runs the Markdown, YAML, and TOML checks alone. Markdown is
 reflowed at 80 columns, YAML is linted at 120, and TOML is formatted with
 taplo's defaults. `CHANGELOG.md` and `uv.lock` are generated and excluded.
 
@@ -110,7 +110,7 @@ outside the checkout.
 
 - `pre-commit` runs `ruff format` and `ruff check --fix` on staged Python files,
   then re-stages them. Only the staged files are touched.
-- `pre-push` runs `make typecheck test docs-check`, so the slower gates fail
+- `pre-push` runs `make type-check test check-docs`, so the slower gates fail
   before CI sees them.
 - `commit-msg` runs `scripts/check_commit_msg.py`, which enforces the
   Conventional Commits shape and rejects a description that is uppercase,

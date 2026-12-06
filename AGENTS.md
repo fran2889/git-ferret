@@ -25,7 +25,7 @@ Run these from the repository root.
 - Run a Make target: `uv run --no-sync make <target>`
 - Fast local check: `uv run --no-sync make check`
 - Workflow and link checks alone: `uv run --no-sync make check-repo`
-- Docs and config checks alone: `uv run --no-sync make docs-check`
+- Docs and config checks alone: `uv run --no-sync make check-docs`
 - Full local check before a PR: `uv run --no-sync make check-full`
 - Install hooks: `make hooks`
 - List targets: `make help`
@@ -57,8 +57,8 @@ zizmor's online audits; the CI workflow pins the versions. zizmor runs online
 when `GH_TOKEN` or `GITHUB_TOKEN` is set, offline otherwise. For workflow or
 documentation changes only, `make check-repo` runs the workflow and link checks.
 The nightly macOS and Windows runs, dependency review, and CodeQL are CI-only.
-The pre-push hook runs `make typecheck test docs-check`, and the pre-commit hook
-formats and lints staged Python files.
+The pre-push hook runs `make type-check test check-docs`, and the pre-commit
+hook formats and lints staged Python files.
 
 ## Hard constraints
 

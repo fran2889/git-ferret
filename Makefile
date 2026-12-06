@@ -9,28 +9,42 @@ ZIZMOR ?= zizmor
 TAPLO ?= taplo
 SOURCES := src/git_ferret tests scripts
 
-.PHONY: help install sync hooks format format-py format-check lint lint-fix check-spdx md-format md-check yaml-lint toml-format toml-check docs-check typecheck test coverage build audit workflow-lint workflow-security doc-links check-repo smoke clean check check-full
+.PHONY: help install hooks format format-check format-py format-py-check format-md format-md-check format-toml format-toml-check lint lint-fix lint-yaml type-check clean build smoke test test-coverage check-spdx check-docs check-repo audit check check-full
 
 help: ## Show this help
 	@echo "Usage: make <target>"
 	@echo
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
 
-install: sync ## Install the package and dev tools with uv (alias for sync)
-
-sync: ## Install everything from uv.lock, failing if the lockfile is stale
+install: ## Install the package and dev tools with uv
 	uv sync --all-extras --locked
 
 hooks: ## Use the checked-in git hooks for this repository only
 	git config --local core.hooksPath .githooks
 
-format: format-py md-format toml-format ## Format Python, Markdown, and TOML
+format: format-py format-md format-toml ## Format Python, Markdown, and TOML
 
-format-py:
+format-check: format-py-check format-md-check format-toml-check ## Check Python, Markdown, and TOML formatting
+
+format-py: ## Format Python with ruff
 	$(PYTHON) -m ruff format $(SOURCES)
 
-format-check: ## Check formatting
+format-py-check: ## Check Python formatting with ruff
 	$(PYTHON) -m ruff format --check $(SOURCES)
+
+format-md: ## Format and reflow Markdown with mdformat
+	@test -z "$$(git ls-files -co --exclude-standard -- '*/.mdformat.toml')" || { echo "nested .mdformat.toml is not allowed" >&2; exit 1; }
+	git ls-files -z -- '*.md' ':!:CHANGELOG.md' | xargs -0 $(PYTHON) -m mdformat
+
+format-md-check: ## Check Markdown formatting with mdformat
+	@test -z "$$(git ls-files -co --exclude-standard -- '*/.mdformat.toml')" || { echo "nested .mdformat.toml is not allowed" >&2; exit 1; }
+	git ls-files -z -- '*.md' ':!:CHANGELOG.md' | xargs -0 $(PYTHON) -m mdformat --check
+
+format-toml: ## Format TOML with taplo
+	git ls-files -z -- '*.toml' | xargs -0 $(TAPLO) fmt --no-auto-config
+
+format-toml-check: ## Check TOML formatting with taplo
+	git ls-files -z -- '*.toml' | xargs -0 $(TAPLO) fmt --check --no-auto-config
 
 lint: ## Lint with ruff
 	$(PYTHON) -m ruff check $(SOURCES)
@@ -38,41 +52,45 @@ lint: ## Lint with ruff
 lint-fix: ## Lint and apply safe fixes
 	$(PYTHON) -m ruff check --fix $(SOURCES)
 
-check-spdx: ## Check that every Python source file names its licence
-	$(PYTHON) scripts/check_spdx.py $(SOURCES)
-
-md-format: ## Format and reflow Markdown with mdformat
-	@test -z "$$(git ls-files -co --exclude-standard -- '*/.mdformat.toml')" || { echo "nested .mdformat.toml is not allowed" >&2; exit 1; }
-	git ls-files -z -- '*.md' ':!:CHANGELOG.md' | xargs -0 $(PYTHON) -m mdformat
-
-md-check: ## Check Markdown formatting with mdformat
-	@test -z "$$(git ls-files -co --exclude-standard -- '*/.mdformat.toml')" || { echo "nested .mdformat.toml is not allowed" >&2; exit 1; }
-	git ls-files -z -- '*.md' ':!:CHANGELOG.md' | xargs -0 $(PYTHON) -m mdformat --check
-
-yaml-lint: ## Lint YAML with yamllint
+lint-yaml: ## Lint YAML with yamllint
 	git ls-files -z -- '*.yml' '*.yaml' | xargs -0 $(PYTHON) -m yamllint --strict -c .yamllint.yml
 
-toml-format: ## Format TOML with taplo
-	git ls-files -z -- '*.toml' | xargs -0 $(TAPLO) fmt --no-auto-config
-
-toml-check: ## Check TOML formatting with taplo
-	git ls-files -z -- '*.toml' | xargs -0 $(TAPLO) fmt --check --no-auto-config
-
-docs-check: md-check yaml-lint toml-check ## Check Markdown, YAML, and TOML
-
-typecheck: ## Type check with pyright (strict)
+type-check: ## Type check with pyright (strict)
 	$(PYTHON) -m pyright --pythonpath "$(PYTHON_EXE)"
 
-test: ## Run the test suite
-	$(PYTHON) -m pytest
-
-coverage: ## Run tests with a coverage report
-	$(PYTHON) -m pytest --cov --cov-report=term-missing --cov-report=xml --cov-report=html
+clean: ## Remove build artifacts and caches
+	rm -rf build dist .pytest_cache .ruff_cache htmlcov .coverage coverage.xml
 
 build: ## Build the sdist and wheel
 	rm -rf build dist
 	$(PYTHON) -m build
 	$(PYTHON) -m twine check dist/*
+
+# --no-project stops uv from syncing this checkout, so the smoke installs and
+# runs only the built wheel and its declared dependencies.
+smoke: build ## Run the built wheel's console script in a fresh environment
+	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --version
+	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --help
+
+test: ## Run the test suite
+	$(PYTHON) -m pytest
+
+test-coverage: ## Run tests with a coverage report
+	$(PYTHON) -m pytest --cov --cov-report=term-missing --cov-report=xml --cov-report=html
+
+check-spdx: ## Check that every Python source file names its licence
+	$(PYTHON) scripts/check_spdx.py $(SOURCES)
+
+# check-docs overlaps format-check on Markdown and TOML. It is a convenience
+# target for docs-only runs, and make builds each shared target once.
+check-docs: format-md-check format-toml-check lint-yaml ## Check docs and config files only
+
+# Install shellcheck to match CI's actionlint pass. CI always runs zizmor
+# online; pass a token to match it.
+check-repo: ## Run the workflow and link checks
+	$(ACTIONLINT)
+	$(ZIZMOR) .
+	$(LYCHEE) --config .lychee.toml '*.md' docs .github
 
 # Two passes, because neither alone is enough. Given a project path, pip-audit
 # resolves `[project.dependencies]` only, so every tool installed from the extras
@@ -85,28 +103,6 @@ audit: ## Audit dependencies for known vulnerabilities
 	$(PYTHON) -m pip_audit . --skip-editable --strict --progress-spinner off
 	$(PYTHON) -m pip_audit --local --skip-editable --progress-spinner off
 
-# Install shellcheck to match CI's actionlint pass.
-workflow-lint: ## Lint the workflow files with actionlint (shellcheck when installed)
-	$(ACTIONLINT)
+check: format-check lint lint-yaml check-spdx type-check test ## Run the fast local checks
 
-# CI always runs online; pass a token to match it.
-workflow-security: ## Audit the workflows with zizmor (online when a token is set)
-	$(ZIZMOR) .
-
-doc-links: ## Check documentation links with lychee
-	$(LYCHEE) --config .lychee.toml '*.md' docs .github
-
-check-repo: workflow-lint workflow-security doc-links ## Run the workflow and link checks
-
-# --no-project stops uv from syncing this checkout, so the smoke installs and
-# runs only the built wheel and its declared dependencies.
-smoke: build ## Run the built wheel's console script in a fresh environment
-	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --version
-	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --help
-
-clean: ## Remove build artifacts and caches
-	rm -rf build dist .pytest_cache .ruff_cache htmlcov .coverage coverage.xml
-
-check: format-check lint check-spdx docs-check typecheck test ## Run the fast local checks
-
-check-full: format-check lint check-spdx docs-check check-repo typecheck coverage smoke audit ## Run the full local CI gate
+check-full: format-check lint lint-yaml check-spdx check-repo type-check test-coverage smoke audit ## Run the full local CI gate
