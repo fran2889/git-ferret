@@ -1,8 +1,10 @@
 # git-ferret
 
 [![GitHub release](https://img.shields.io/github/v/release/fran2889/git-ferret)](https://github.com/fran2889/git-ferret/releases)
+[![PyPI](https://img.shields.io/pypi/v/git-ferret?label=PyPI)](https://pypi.org/project/git-ferret/)
+[![CI](https://img.shields.io/github/actions/workflow/status/fran2889/git-ferret/ci.yml?branch=main&label=CI)](https://github.com/fran2889/git-ferret/actions/workflows/ci.yml)
+[![Nightly](https://img.shields.io/github/actions/workflow/status/fran2889/git-ferret/nightly.yml?label=Nightly)](https://github.com/fran2889/git-ferret/actions/workflows/nightly.yml)
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![CI](https://img.shields.io/github/actions/workflow/status/fran2889/git-ferret/ci.yml?branch=main&label=build)](https://github.com/fran2889/git-ferret/actions/workflows/ci.yml)
 
 Read-only reporting tool for auditing many local git repositories.
 
