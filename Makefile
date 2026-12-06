@@ -50,7 +50,7 @@ md-check: ## Check Markdown formatting with mdformat
 	git ls-files -z -- '*.md' ':!:CHANGELOG.md' | xargs -0 $(PYTHON) -m mdformat --check
 
 yaml-lint: ## Lint YAML with yamllint
-	git ls-files -z -- '*.yml' '*.yaml' | xargs -0 $(PYTHON) -m yamllint -c .yamllint.yml
+	git ls-files -z -- '*.yml' '*.yaml' | xargs -0 $(PYTHON) -m yamllint --strict -c .yamllint.yml
 
 toml-format: ## Format TOML with taplo
 	git ls-files -z -- '*.toml' | xargs -0 $(TAPLO) fmt --no-auto-config

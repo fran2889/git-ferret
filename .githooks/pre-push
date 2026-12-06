@@ -11,7 +11,10 @@ source "$(dirname "$0")/common.sh"
 run_global_hook pre-push "$@"
 
 python=$(python_bin)
-venv_bin=$("$python" -c 'import pathlib, sys; print(pathlib.Path(sys.executable).parent)')
+venv_bin=$("$python" -c 'import pathlib, sys; print(pathlib.Path(sys.executable).parent)' | tr -d '\r')
+if command -v cygpath >/dev/null 2>&1; then
+    venv_bin=$(cygpath -u "$venv_bin")
+fi
 PATH="$venv_bin${PATH:+:$PATH}"
 export PATH
 make typecheck test docs-check PYTHON="$python"
