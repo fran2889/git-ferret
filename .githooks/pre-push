@@ -17,4 +17,4 @@ if command -v cygpath >/dev/null 2>&1; then
 fi
 PATH="$venv_bin${PATH:+:$PATH}"
 export PATH
-make typecheck test docs-check PYTHON="$python"
+make type-check test check-docs PYTHON="$python"

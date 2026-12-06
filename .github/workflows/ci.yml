@@ -38,7 +38,7 @@ jobs:
             - uses: $/.github/actions/setup
               with:
                   extras: lint
-            - run: make format-check lint check-spdx docs-check PYTHON=python
+            - run: make format-check lint check-spdx check-docs PYTHON=python
 
     doc-links:
         runs-on: ubuntu-latest
@@ -65,7 +65,7 @@ jobs:
             - uses: $/.github/actions/setup
               with:
                   extras: type
-            - run: make typecheck PYTHON=python
+            - run: make type-check PYTHON=python
 
     test:
         runs-on: ubuntu-latest
@@ -80,7 +80,7 @@ jobs:
                   extras: test
             - run: python -m pytest
 
-    coverage:
+    test-coverage:
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
@@ -90,7 +90,7 @@ jobs:
             - uses: $/.github/actions/setup
               with:
                   extras: test
-            - run: make coverage PYTHON=python
+            - run: make test-coverage PYTHON=python
             - name: Upload coverage results
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
@@ -129,7 +129,7 @@ jobs:
     merge-gate:
         runs-on: ubuntu-latest
         if: always()
-        needs: [lint, doc-links, type-check, test, coverage, build, audit]
+        needs: [lint, doc-links, type-check, test, test-coverage, build, audit]
         steps:
             - name: Check for failures
               if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
