@@ -1,8 +1,10 @@
 # git-ferret
 
 [![GitHub release](https://img.shields.io/github/v/release/fran2889/git-ferret)](https://github.com/fran2889/git-ferret/releases)
+[![PyPI](https://img.shields.io/pypi/v/git-ferret?label=PyPI)](https://pypi.org/project/git-ferret/)
+[![CI](https://img.shields.io/github/actions/workflow/status/fran2889/git-ferret/ci.yml?branch=main&label=CI)](https://github.com/fran2889/git-ferret/actions/workflows/ci.yml)
+[![Nightly](https://img.shields.io/github/actions/workflow/status/fran2889/git-ferret/nightly.yml?label=Nightly)](https://github.com/fran2889/git-ferret/actions/workflows/nightly.yml)
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![CI](https://img.shields.io/github/actions/workflow/status/fran2889/git-ferret/ci.yml?branch=main&label=build)](https://github.com/fran2889/git-ferret/actions/workflows/ci.yml)
 
 Read-only reporting tool for auditing many local git repositories.
 
@@ -60,7 +62,25 @@ $ uvx --from git+https://github.com/fran2889/git-ferret git-ferret merged ~/src
 The first run clones and builds the package; later runs reuse the cache. Add
 `--refresh` to bypass the cache and pick up a newer commit.
 
-### Install Locally
+### Install From PyPI
+
+Install the latest published release from
+[PyPI](https://pypi.org/project/git-ferret/):
+
+```console
+$ uv tool install git-ferret
+$ git-ferret --version
+```
+
+Update to the latest published release:
+
+```console
+$ uv tool upgrade git-ferret
+```
+
+Remove it with `uv tool uninstall git-ferret`.
+
+### Install From GitHub
 
 ```console
 $ uv tool install git+https://github.com/fran2889/git-ferret
