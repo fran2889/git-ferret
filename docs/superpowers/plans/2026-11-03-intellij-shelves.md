@@ -1,12 +1,19 @@
 # IntelliJ Shelf Detection Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Report IntelliJ shelves in `local`, with name and modification time, while ignoring IntelliJ's auto-generated churn.
+**Goal:** Report IntelliJ shelves in `local`, with name and modification time,
+while ignoring IntelliJ's auto-generated churn.
 
-**Architecture:** Add `Status.SHELF` to the finding model, then scan `.idea/shelf/` inside the existing per-worktree loop in `analyse_local`. The scan is plain `pathlib`, read-only, and filters `Uncommitted_changes_before_*`.
+**Architecture:** Add `Status.SHELF` to the finding model, then scan
+`.idea/shelf/` inside the existing per-worktree loop in `analyse_local`. The
+scan is plain `pathlib`, read-only, and filters `Uncommitted_changes_before_*`.
 
-**Tech Stack:** Python 3.14, `pathlib`, pytest, real git repositories through `tests.helpers`.
+**Tech Stack:** Python 3.14, `pathlib`, pytest, real git repositories through
+`tests.helpers`.
 
 **Spec:** `docs/superpowers/specs/2026-11-03-intellij-shelves-design.md`
 
@@ -22,10 +29,12 @@
 ## Review Focus
 
 - `.idea/shelf` is a regular file, not a directory: no finding, no crash.
-- A loose file directly under `.idea/shelf`: ignored, because only directories are shelves.
+- A loose file directly under `.idea/shelf`: ignored, because only directories
+  are shelves.
 - Several shelves: one finding each, sorted by name so reports stay diffable.
 - A shelf name containing spaces: preserved exactly in the finding.
-- A shelf in a detached linked worktree: found, and named by the worktree path because there is no branch.
+- A shelf in a detached linked worktree: found, and named by the worktree path
+  because there is no branch.
 
 ______________________________________________________________________
 
@@ -40,7 +49,8 @@ ______________________________________________________________________
 
 - Consumes: nothing.
 
-- Produces: `Status.SHELF` whose `MARKER` is `[SHELF]` and whose `EMOJI` is `🗄️`.
+- Produces: `Status.SHELF` whose `MARKER` is `[SHELF]` and whose `EMOJI` is
+  `🗄️`.
 
 - [x] **Step 1: Write the failing model tests**
 
@@ -62,8 +72,8 @@ Expected: FAIL because `Status.SHELF` does not exist.
 
 In `git_ferret/models.py`, add `SHELF = "SHELF"` beside `STASH`, and add
 `Status.SHELF: "🗄️"` to `EMOJI_FOR` beside `Status.STASH`. The existing
-`test_every_status_has_an_emoji` and `test_no_two_statuses_share_an_emoji`
-must keep passing.
+`test_every_status_has_an_emoji` and `test_no_two_statuses_share_an_emoji` must
+keep passing.
 
 - [x] **Step 4: Run the model tests**
 
@@ -91,16 +101,17 @@ ______________________________________________________________________
 
 - Consumes: `Status.SHELF` from Task 1.
 
-- Produces: `_report_shelves(worktree: Path, branch: str | None, report: RepoReport) -> None`,
+- Produces:
+  `_report_shelves(worktree: Path, branch: str | None, report: RepoReport) -> None`,
   called once per worktree from `analyse_local`. It appends one `Finding` per
   non-auto-generated shelf directory.
 
 - [x] **Step 1: Write the failing shelf tests**
 
-In `tests/test_local.py`, add `import os`, `from collections.abc import Iterator`,
-`from datetime import datetime`, and `Finding` to the existing
-`git_ferret.models` import, and `import pytest`. Then add this helper and the
-tests below:
+In `tests/test_local.py`, add `import os`,
+`from collections.abc import Iterator`, `from datetime import datetime`, and
+`Finding` to the existing `git_ferret.models` import, and `import pytest`. Then
+add this helper and the tests below:
 
 ```python
 def _make_shelf(repo: Path, name: str, modified: float | None = None) -> Path:
@@ -368,14 +379,16 @@ In the marker table, add this row after `[STASH]`:
 | `[SHELF]` | IntelliJ shelf directories, with name and modification time |
 ```
 
-The README has no separate feature list. The `local` section and the marker table are the
-user-facing documentation for this feature; no extra bullet is needed.
+The README has no separate feature list. The `local` section and the marker
+table are the user-facing documentation for this feature; no extra bullet is
+needed.
 
 - [x] **Step 3: Run the full fast gate**
 
 Run: `make PYTHON=.venv/bin/python check`
 
-Expected: format-check, lint, SPDX check, pyright, and the pytest suite all pass.
+Expected: format-check, lint, SPDX check, pyright, and the pytest suite all
+pass.
 
 - [x] **Step 4: Commit the documentation**
 

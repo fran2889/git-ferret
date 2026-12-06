@@ -1,37 +1,59 @@
 # Extended Quality Gate Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Gate tracked Markdown, YAML, and TOML in the local and CI quality gates, reflow Markdown prose at 80 columns, and remove the one dead dataclass field.
+**Goal:** Gate tracked Markdown, YAML, and TOML in the local and CI quality
+gates, reflow Markdown prose at 80 columns, and remove the one dead dataclass
+field.
 
-**Architecture:** One tool per format, installed through the existing `lint` extra where a wheel exists. `mdformat` formats and reflows Markdown, `yamllint` lints YAML, and `taplo` formats TOML. The checks enumerate tracked files with `git ls-files`; only `make format` writes. A root `.mdformat.toml` pins the Markdown settings, and a guard rejects nested configs that could silently exclude files. The Markdown structural pass and the prose reflow are separate commits.
+**Architecture:** One tool per format, installed through the existing `lint`
+extra where a wheel exists. `mdformat` formats and reflows Markdown, `yamllint`
+lints YAML, and `taplo` formats TOML. The checks enumerate tracked files with
+`git ls-files`; only `make format` writes. A root `.mdformat.toml` pins the
+Markdown settings, and a guard rejects nested configs that could silently
+exclude files. The Markdown structural pass and the prose reflow are separate
+commits.
 
-**Tech Stack:** Python 3.14, uv, GNU make, mdformat 1.0 with mdformat-gfm and mdformat-frontmatter, yamllint 1.38, taplo 0.9.3.
+**Tech Stack:** Python 3.14, uv, GNU make, mdformat 1.0 with mdformat-gfm and
+mdformat-frontmatter, yamllint 1.38, taplo 0.9.3.
 
-**Spec:** [`docs/superpowers/specs/2026-12-06-extended-quality-gate-design.md`](../specs/2026-12-06-extended-quality-gate-design.md)
+**Spec:**
+[`docs/superpowers/specs/2026-12-06-extended-quality-gate-design.md`](../specs/2026-12-06-extended-quality-gate-design.md)
 
 ## Global Constraints
 
 - Work on branch `chore/extended-quality-gate`, created from `main`.
-- Python stays at 88 columns. Markdown is 80, YAML is 120, TOML is taplo's default 80.
+- Python stays at 88 columns. Markdown is 80, YAML is 120, TOML is taplo's
+  default 80.
 - `CHANGELOG.md` and `uv.lock` are generated files and must never be formatted.
-- `docs/REVIEW.md` and `docs/ci-comparison.md` are untracked working files; leave them untouched.
+- `docs/REVIEW.md` and `docs/ci-comparison.md` are untracked working files;
+  leave them untouched.
 - Enumerate files with `git ls-files`, never with a directory walk or `find`.
-- Checks are read-only. Only `format`, `md-format`, and `toml-format` write files.
+- Checks are read-only. Only `format`, `md-format`, and `toml-format` write
+  files.
 - There is no Node.js toolchain and no new Node dependency.
 - Prose is ASCII and avoids em-dashes.
-- Commits use Conventional Commits, lowercase imperative descriptions, no trailing period.
+- Commits use Conventional Commits, lowercase imperative descriptions, no
+  trailing period.
 - Run targets through uv: `uv run --no-sync make <target>`.
 - `yamllint` has no fixer; YAML findings are fixed by hand.
 - Taplo is installed by the `lint` extra only on macOS, Windows, and Linux x86.
 
 ## Review Focus
 
-1. An ambient `.mdformat.toml` in a subdirectory silently excludes or reflows files. Covered by the nested-config guard test in Task 4.
-2. `CHANGELOG.md` or `uv.lock` is rewritten by a format pass. Covered by the `git diff --quiet` checks in Tasks 4 and 6.
-3. YAML front matter in `.github/ISSUE_TEMPLATE/enhancement.md` is destroyed by mdformat. Covered by the frontmatter check in Task 4.
-4. Taplo reorders `pyproject.toml` sections or keys, changing packaging metadata. Covered by the section-order check in Task 6.
-5. Untracked review files are swept into a format pass. Covered by the `git status` check in Task 7.
+1. An ambient `.mdformat.toml` in a subdirectory silently excludes or reflows
+   files. Covered by the nested-config guard test in Task 4.
+2. `CHANGELOG.md` or `uv.lock` is rewritten by a format pass. Covered by the
+   `git diff --quiet` checks in Tasks 4 and 6.
+3. YAML front matter in `.github/ISSUE_TEMPLATE/enhancement.md` is destroyed by
+   mdformat. Covered by the frontmatter check in Task 4.
+4. Taplo reorders `pyproject.toml` sections or keys, changing packaging
+   metadata. Covered by the section-order check in Task 6.
+5. Untracked review files are swept into a format pass. Covered by the
+   `git status` check in Task 7.
 
 ______________________________________________________________________
 
@@ -65,8 +87,8 @@ git commit -m "docs: record the extended quality gate design and plan"
 
 - [ ] **Step 3: Verify the working tree**
 
-Run: `git status --short`
-Expected: only `?? docs/REVIEW.md` and `?? docs/ci-comparison.md`.
+Run: `git status --short` Expected: only `?? docs/REVIEW.md` and
+`?? docs/ci-comparison.md`.
 
 ______________________________________________________________________
 
@@ -81,7 +103,8 @@ ______________________________________________________________________
 
 - Consumes: the locked uv environment from `main`.
 
-- Produces: `mdformat`, `mdformat-gfm`, `mdformat-frontmatter`, `yamllint`, and `taplo` importable or executable through `uv run --no-sync`.
+- Produces: `mdformat`, `mdformat-gfm`, `mdformat-frontmatter`, `yamllint`, and
+  `taplo` importable or executable through `uv run --no-sync`.
 
 - [ ] **Step 1: Replace the `lint` extra**
 
@@ -105,7 +128,8 @@ lint = [
 ]
 ```
 
-The marker keeps `uv sync --all-extras` working on Linux arm64, where taplo would otherwise build Rust from source.
+The marker keeps `uv sync --all-extras` working on Linux arm64, where taplo
+would otherwise build Rust from source.
 
 - [ ] **Step 2: Refresh the lockfile and install**
 
@@ -124,12 +148,14 @@ uv run --no-sync python -m yamllint --version
 uv run --no-sync taplo --version
 ```
 
-Expected: `mdformat 1.0.0` with `mdformat-gfm 1.0.0` and `mdformat_frontmatter 2.2.0`, `yamllint 1.38.0`, and `taplo 0.9.3`. On Linux arm64 the taplo command is absent; record that and continue.
+Expected: `mdformat 1.0.0` with `mdformat-gfm 1.0.0` and
+`mdformat_frontmatter 2.2.0`, `yamllint 1.38.0`, and `taplo 0.9.3`. On Linux
+arm64 the taplo command is absent; record that and continue.
 
 - [ ] **Step 4: Confirm the existing gate still passes**
 
-Run: `uv run --no-sync make check`
-Expected: PASS. The new tools are installed but not wired into anything yet.
+Run: `uv run --no-sync make check` Expected: PASS. The new tools are installed
+but not wired into anything yet.
 
 - [ ] **Step 5: Commit**
 
@@ -145,13 +171,18 @@ ______________________________________________________________________
 **Files:**
 
 - Create: `.mdformat.toml`
-- Modify: every tracked `*.md` except `CHANGELOG.md`, as selected by `git ls-files`. The measured set is 12 existing files, including `AGENTS.md`, `CONTRIBUTING.md`, `README.md`, `docs/`, and `.github/ISSUE_TEMPLATE/enhancement.md`.
+- Modify: every tracked `*.md` except `CHANGELOG.md`, as selected by
+  `git ls-files`. The measured set is 12 existing files, including `AGENTS.md`,
+  `CONTRIBUTING.md`, `README.md`, `docs/`, and
+  `.github/ISSUE_TEMPLATE/enhancement.md`.
 
 **Interfaces:**
 
 - Consumes: mdformat and its plugins from Task 2.
 
-- Produces: `.mdformat.toml` with `wrap = 80`, `number = true`, and `extensions = ["gfm", "frontmatter"]`; structurally normalized Markdown for Task 4 to reflow.
+- Produces: `.mdformat.toml` with `wrap = 80`, `number = true`, and
+  `extensions = ["gfm", "frontmatter"]`; structurally normalized Markdown for
+  Task 4 to reflow.
 
 - [ ] **Step 1: Create `.mdformat.toml`**
 
@@ -161,7 +192,8 @@ number = true
 extensions = ["gfm", "frontmatter"]
 ```
 
-Do not add an `exclude` key. The gate selects files with `git ls-files`; a config key that can skip files is the failure mode this file must not introduce.
+Do not add an `exclude` key. The gate selects files with `git ls-files`; a
+config key that can skip files is the failure mode this file must not introduce.
 
 - [ ] **Step 2: Run the structural pass at the current wrapping**
 
@@ -170,7 +202,9 @@ git ls-files -z -- '*.md' ':!:CHANGELOG.md' |
   xargs -0 uv run --no-sync python -m mdformat --wrap keep
 ```
 
-Expected: `git diff --stat` shows roughly 470 changed lines across about a dozen files. The changes are blank lines around lists, table padding, three-space list indentation, and 70-underscore thematic breaks.
+Expected: `git diff --stat` shows roughly 470 changed lines across about a dozen
+files. The changes are blank lines around lists, table padding, three-space list
+indentation, and 70-underscore thematic breaks.
 
 - [ ] **Step 3: Prove generated files were untouched**
 
@@ -189,7 +223,8 @@ git add .mdformat.toml
 git commit -m "style: normalize Markdown structure"
 ```
 
-`git add -u` stages tracked modifications only, so the two untracked review files stay out.
+`git add -u` stages tracked modifications only, so the two untracked review
+files stay out.
 
 ______________________________________________________________________
 
@@ -204,7 +239,8 @@ ______________________________________________________________________
 
 - Consumes: `.mdformat.toml` and the structural pass from Task 3.
 
-- Produces: `make md-format` and `make md-check`, plus a nested-config guard that both targets run.
+- Produces: `make md-format` and `make md-check`, plus a nested-config guard
+  that both targets run.
 
 - [ ] **Step 1: Add the Markdown targets**
 
@@ -224,13 +260,12 @@ Add `md-format md-check` to `.PHONY`.
 
 - [ ] **Step 2: Reflow the prose**
 
-Run: `uv run --no-sync make md-format`
-Expected: the remaining Markdown changes land, about 3,200 changed lines in total for the two commits.
+Run: `uv run --no-sync make md-format` Expected: the remaining Markdown changes
+land, about 3,200 changed lines in total for the two commits.
 
 - [ ] **Step 3: Check the Markdown gate**
 
-Run: `uv run --no-sync make md-check`
-Expected: exit 0.
+Run: `uv run --no-sync make md-check` Expected: exit 0.
 
 - [ ] **Step 4: Prove the generated file and the two exclusions hold**
 
@@ -239,7 +274,8 @@ git diff --quiet -- CHANGELOG.md && echo "CHANGELOG unchanged"
 git status --short -- docs/REVIEW.md docs/ci-comparison.md
 ```
 
-Expected: `CHANGELOG unchanged`, then exactly `?? docs/REVIEW.md` and `?? docs/ci-comparison.md`.
+Expected: `CHANGELOG unchanged`, then exactly `?? docs/REVIEW.md` and
+`?? docs/ci-comparison.md`.
 
 - [ ] **Step 5: Prove the front matter survives**
 
@@ -258,7 +294,8 @@ uv run --no-sync make md-check; test $? -ne 0
 rm docs/.mdformat.toml
 ```
 
-Expected: the first command prints `nested .mdformat.toml is not allowed` and fails; the `test` confirms the failure. The temporary file is removed.
+Expected: the first command prints `nested .mdformat.toml is not allowed` and
+fails; the `test` confirms the failure. The temporary file is removed.
 
 - [ ] **Step 7: Commit**
 
@@ -311,8 +348,9 @@ Add `yaml-lint` to `.PHONY`.
 
 - [ ] **Step 3: Run the linter to see the two expected findings**
 
-Run: `uv run --no-sync make yaml-lint`
-Expected: exit 1 with two `line too long (141 > 120)` and `(160 > 120)` findings at `bug-report.yml` lines 21 and 83.
+Run: `uv run --no-sync make yaml-lint` Expected: exit 1 with two
+`line too long (141 > 120)` and `(160 > 120)` findings at `bug-report.yml` lines
+21 and 83.
 
 - [ ] **Step 4: Fold the two descriptions**
 
@@ -330,7 +368,8 @@ with:
               the layout of the directory the command ran against.
 ```
 
-Replace the second long description (currently near line 83) that begins `Paste the full report`:
+Replace the second long description (currently near line 83) that begins
+`Paste the full report`:
 
 ```yaml
           description: Paste the full report, warning, or traceback. Do not trim the header or the repository headings. If there was no report, paste the error.
@@ -398,13 +437,12 @@ Add `toml-format toml-check` to `.PHONY`.
 
 - [ ] **Step 2: Format the TOML files**
 
-Run: `uv run --no-sync make toml-format`
-Expected: `pyproject.toml` is reformatted; `.lychee.toml` and `.mdformat.toml` are unchanged.
+Run: `uv run --no-sync make toml-format` Expected: `pyproject.toml` is
+reformatted; `.lychee.toml` and `.mdformat.toml` are unchanged.
 
 - [ ] **Step 3: Check the TOML gate**
 
-Run: `uv run --no-sync make toml-check`
-Expected: exit 0.
+Run: `uv run --no-sync make toml-check` Expected: exit 0.
 
 - [ ] **Step 4: Prove `uv.lock` was not selected**
 
@@ -413,7 +451,8 @@ git diff --quiet -- uv.lock && echo "uv.lock unchanged"
 git ls-files -- '*.toml'
 ```
 
-Expected: `uv.lock unchanged`; the file list is `.lychee.toml`, `.mdformat.toml`, and `pyproject.toml`, with no `uv.lock`.
+Expected: `uv.lock unchanged`; the file list is `.lychee.toml`,
+`.mdformat.toml`, and `pyproject.toml`, with no `uv.lock`.
 
 - [ ] **Step 5: Prove taplo kept the section order**
 
@@ -444,7 +483,8 @@ ______________________________________________________________________
 
 - Consumes: `md-check`, `yaml-lint`, and `toml-check` from Tasks 4 to 6.
 
-- Produces: `make docs-check`; `docs-check` in `check` and `check-full`; `format` as an aggregate; CI and pre-push wiring.
+- Produces: `make docs-check`; `docs-check` in `check` and `check-full`;
+  `format` as an aggregate; CI and pre-push wiring.
 
 - [ ] **Step 1: Add the aggregate and wire it in**
 
@@ -479,7 +519,8 @@ format-py:
 	$(PYTHON) -m ruff format $(SOURCES)
 ```
 
-Add `format-py docs-check` to `.PHONY`; `format-py` has no `##` marker, so `make help` keeps showing only `format`.
+Add `format-py docs-check` to `.PHONY`; `format-py` has no `##` marker, so
+`make help` keeps showing only `format`.
 
 - [ ] **Step 3: Extend the CI lint job**
 
@@ -511,7 +552,9 @@ to:
 make typecheck test docs-check PYTHON="$python" TAPLO="$(dirname "$python")/taplo"
 ```
 
-Update the comment above it to say the hook runs the slower gates, including the docs checks. On Linux arm64, install the pinned taplo binary at that path, or export `TAPLO` before pushing.
+Update the comment above it to say the hook runs the slower gates, including the
+docs checks. On Linux arm64, install the pinned taplo binary at that path, or
+export `TAPLO` before pushing.
 
 - [ ] **Step 5: Run the aggregate and the fast gate**
 
@@ -524,8 +567,9 @@ Expected: both exit 0.
 
 - [ ] **Step 6: Run the full gate if the external tools are present**
 
-Run: `uv run --no-sync make check-full`
-Expected: exit 0 when actionlint, zizmor, and lychee are on `PATH`; otherwise record the missing tool and continue with `make check` as the local evidence.
+Run: `uv run --no-sync make check-full` Expected: exit 0 when actionlint,
+zizmor, and lychee are on `PATH`; otherwise record the missing tool and continue
+with `make check` as the local evidence.
 
 - [ ] **Step 7: Commit and verify the working tree**
 
@@ -548,13 +592,15 @@ ______________________________________________________________________
 
 **Interfaces:**
 
-- Consumes: the existing `worktree_status(worktree: Path) -> tuple[bool, str]`, whose detail still feeds the `DIRTY` finding.
+- Consumes: the existing `worktree_status(worktree: Path) -> tuple[bool, str]`,
+  whose detail still feeds the `DIRTY` finding.
 
 - Produces: `WorktreeInfo(path, branch, dirty)` with no `dirty_detail` field.
 
 - [ ] **Step 1: Remove the field**
 
-Delete `dirty_detail: str = ""` from `WorktreeInfo` in `src/git_ferret/models.py`.
+Delete `dirty_detail: str = ""` from `WorktreeInfo` in
+`src/git_ferret/models.py`.
 
 - [ ] **Step 2: Remove the constructor argument**
 
@@ -581,7 +627,9 @@ grep -rn 'dirty_detail' src || echo "field removed"
 uv run --no-sync make typecheck test
 ```
 
-Expected: `field removed`; type checking and the suite pass. The test named `test_dirty_detail_counts_untracked_files` stays: it asserts the `Finding.detail` text, not the removed field.
+Expected: `field removed`; type checking and the suite pass. The test named
+`test_dirty_detail_counts_untracked_files` stays: it asserts the
+`Finding.detail` text, not the removed field.
 
 - [ ] **Step 4: Commit**
 
@@ -638,7 +686,8 @@ In `## Conventions`, add:
 
 - [ ] **Step 2: Update `CONTRIBUTING.md`**
 
-In `## Make targets`, after the paragraph that ends with the `check-full` description, add:
+In `## Make targets`, after the paragraph that ends with the `check-full`
+description, add:
 
 ```markdown
 `make docs-check` runs the Markdown, YAML, and TOML checks alone. Markdown is reflowed at 80
@@ -666,8 +715,8 @@ The lint job also runs the Markdown, YAML, and TOML checks.
 
 - [ ] **Step 3: Normalize the edited prose**
 
-Run: `uv run --no-sync make md-format`
-Expected: the new prose is wrapped at 80 and any table or list spacing is normalized.
+Run: `uv run --no-sync make md-format` Expected: the new prose is wrapped at 80
+and any table or list spacing is normalized.
 
 - [ ] **Step 4: Run the full local gate**
 
@@ -676,7 +725,8 @@ uv run --no-sync make docs-check
 uv run --no-sync make check
 ```
 
-Expected: both exit 0. If the external tools are present, also run `make check-full`.
+Expected: both exit 0. If the external tools are present, also run
+`make check-full`.
 
 - [ ] **Step 5: Commit**
 
@@ -685,4 +735,5 @@ git add AGENTS.md CONTRIBUTING.md docs/superpowers/specs/2026-12-06-extended-qua
 git commit -m "docs: describe the extended quality gate"
 ```
 
-Include the spec and plan only if `make md-format` rewrote them in this task; they were already normalized in Task 4, so an empty diff is the expected case.
+Include the spec and plan only if `make md-format` rewrote them in this task;
+they were already normalized in Task 4, so an empty diff is the expected case.

@@ -8,7 +8,7 @@ LYCHEE ?= lychee
 ZIZMOR ?= zizmor
 SOURCES := src/git_ferret tests scripts
 
-.PHONY: help install sync hooks format format-check lint lint-fix check-spdx typecheck test coverage build audit workflow-lint workflow-security doc-links check-repo smoke clean check check-full
+.PHONY: help install sync hooks format format-check lint lint-fix check-spdx md-format md-check typecheck test coverage build audit workflow-lint workflow-security doc-links check-repo smoke clean check check-full
 
 help: ## Show this help
 	@echo "Usage: make <target>"
@@ -37,6 +37,14 @@ lint-fix: ## Lint and apply safe fixes
 
 check-spdx: ## Check that every Python source file names its licence
 	$(PYTHON) scripts/check_spdx.py $(SOURCES)
+
+md-format: ## Format and reflow Markdown with mdformat
+	@test -z "$$(git ls-files -co --exclude-standard -- '*/.mdformat.toml')" || { echo "nested .mdformat.toml is not allowed" >&2; exit 1; }
+	git ls-files -z -- '*.md' ':!:CHANGELOG.md' | xargs -0 $(PYTHON) -m mdformat
+
+md-check: ## Check Markdown formatting with mdformat
+	@test -z "$$(git ls-files -co --exclude-standard -- '*/.mdformat.toml')" || { echo "nested .mdformat.toml is not allowed" >&2; exit 1; }
+	git ls-files -z -- '*.md' ':!:CHANGELOG.md' | xargs -0 $(PYTHON) -m mdformat --check
 
 typecheck: ## Type check with pyright (strict)
 	$(PYTHON) -m pyright --pythonpath "$(PYTHON_EXE)"
