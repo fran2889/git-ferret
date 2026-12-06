@@ -238,7 +238,7 @@ def test_pre_push_exposes_taplo_on_path(tmp_path: Path) -> None:
     venv_bin.mkdir()
     make_bin = tmp_path / "make-bin"
     make_bin.mkdir()
-    resolved = tmp_path / "taplo-path"
+    marker = repo / "taplo-ran"
 
     fake_python = venv_bin / "python"
     fake_python.write_text(
@@ -249,19 +249,16 @@ def test_pre_push_exposes_taplo_on_path(tmp_path: Path) -> None:
     _make_executable(fake_python)
 
     taplo = venv_bin / "taplo"
-    taplo.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8", newline="\n")
+    taplo.write_text(
+        "#!/usr/bin/env bash\ntouch taplo-ran\n", encoding="utf-8", newline="\n"
+    )
     _make_executable(taplo)
 
     fake_make = make_bin / "make"
-    fake_make.write_text(
-        '#!/usr/bin/env bash\ncommand -v taplo > "$TAPLO_PATH"\n',
-        encoding="utf-8",
-        newline="\n",
-    )
+    fake_make.write_text("#!/usr/bin/env bash\ntaplo\n", encoding="utf-8", newline="\n")
     _make_executable(fake_make)
 
     env = os.environ.copy()
-    env["TAPLO_PATH"] = resolved.as_posix()
     env["PATH"] = f"{make_bin.as_posix()}{os.pathsep}{env['PATH']}"
     env["PYTHON"] = fake_python.as_posix()
 
@@ -277,9 +274,10 @@ def test_pre_push_exposes_taplo_on_path(tmp_path: Path) -> None:
     )
 
     assert result.returncode == 0, result.stderr
-    assert (
-        Path(resolved.read_text(encoding="utf-8").strip()).resolve() == taplo.resolve()
-    )
+    # The marker proves make could run the venv's taplo. Comparing the path
+    # itself would fail on Windows, where Git Bash reports /c/... and pathlib
+    # resolves that against the current drive.
+    assert marker.exists()
 
 
 def test_pre_commit_runs_a_configured_global_hook_first(tmp_path: Path) -> None:
