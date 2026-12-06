@@ -35,7 +35,15 @@ dependencies = ["typer>=0.27.2", "rich>=13", "click>=8.1"]
 # umbrella: a self-referential extra (`dev = ["git-ferrat[lint,test]"]`) does
 # not resolve for a package that is not on an index yet. `make install`
 # asks for all of these at once.
-lint = ["ruff~=0.17.1"]
+lint = [
+  "mdformat~=1.0",
+  "mdformat-frontmatter~=2.2",
+  "mdformat-gfm~=1.0",
+  "ruff~=0.17.1",
+  # Taplo has no Linux arm64 wheel; its sdist builds Rust.
+  "taplo~=0.9.3; sys_platform != 'linux' or platform_machine == 'x86_64' or platform_machine == 'i686'",
+  "yamllint~=1.38",
+]
 # pytest is here because pyright type-checks the tests, not just the package:
 # without it installed, every `import pytest` in the suite is unresolved and the
 # whole job fails on errors that are not real.
