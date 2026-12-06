@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 
 [[package]]
@@ -428,7 +428,7 @@ requires-dist = [
     { name = "pytest-cov", marker = "extra == 'test'", specifier = ">=6" },
     { name = "rich", specifier = ">=13" },
     { name = "ruff", marker = "extra == 'lint'", specifier = "~=0.17.1" },
-    { name = "taplo", marker = "(platform_machine == 'i686' and extra == 'lint') or (platform_machine == 'x86_64' and extra == 'lint') or (sys_platform != 'linux' and extra == 'lint')", specifier = "~=0.9.3" },
+    { name = "taplo", marker = "(platform_machine == 'i686' or platform_machine == 'x86_64' or sys_platform != 'linux') and extra == 'lint'", specifier = "~=0.9.3" },
     { name = "twine", marker = "extra == 'build'", specifier = ">=6" },
     { name = "typer", specifier = ">=0.27.2" },
     { name = "yamllint", marker = "extra == 'lint'", specifier = "~=1.38" },
