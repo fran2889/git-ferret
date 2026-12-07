@@ -105,6 +105,7 @@ select = [
   "A",
   "C4",
   "C901",
+  "CPY",
   "D",
   "DTZ",
   "ERA",
@@ -161,6 +162,12 @@ known-first-party = ["git_ferret"]
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
 
+[tool.ruff.lint.flake8-copyright]
+# CPY001 normally looks for a free-form copyright notice. This anchored
+# pattern requires both SPDX lines, adjacent, as the first bytes of the file,
+# so a header below the imports or inside a docstring fails.
+notice-rgx = '''\A# SPDX-FileCopyrightText: \d{4} Fran\n# SPDX-License-Identifier: GPL-3.0-only'''
+
 [tool.ruff.lint.per-file-ignores]
 # Typer options are declared in parameter defaults by design; the entry point
 # is also the deliberate console boundary for its stderr warning.
@@ -183,11 +190,9 @@ ban-relative-imports = "all"
   "S607",
   "SLF001",
 ]
-# Scripts are run as entry points, so printing is their output.
-"scripts/**" = ["INP001", "T20"]
 
 [tool.pyright]
-include = ["src/git_ferret", "tests", "scripts"]
+include = ["src/git_ferret", "tests"]
 typeCheckingMode = "strict"
 pythonVersion = "3.14"
 reportMissingTypeStubs = false

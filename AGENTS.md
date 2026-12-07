@@ -111,8 +111,7 @@ record decisions at the time; do not rewrite them to match later code.
 
 ## Conventions
 
-- Every Python file under `src/git_ferret/`, `tests/`, and `scripts/` starts
-  with:
+- Every Python file under `src/git_ferret/` and `tests/` starts with:
   ```python
   # SPDX-FileCopyrightText: 2026 Fran
   # SPDX-License-Identifier: GPL-3.0-only
@@ -123,10 +122,11 @@ record decisions at the time; do not rewrite them to match later code.
 - Keep pyright strict clean. Add explicit types at boundaries and avoid `Any`
   unless it is genuinely the type.
 - Ruff enforces the strict gate in `pyproject.toml`: 88 columns, five
-  parameters, complexity 10, security, pathlib, and timezone-aware timestamps.
-  Tests are exempt from the annotation, argument, docstring, boolean-trap, and
-  private-access rules listed under `[tool.ruff.lint.per-file-ignores]`; do not
-  add a blanket ignore.
+  parameters, complexity 10, security, pathlib, timezone-aware timestamps, and
+  the SPDX header (`CPY001` with an anchored `notice-rgx`). Tests are exempt
+  from the annotation, argument, docstring, boolean-trap, and private-access
+  rules listed under `[tool.ruff.lint.per-file-ignores]`; do not add a blanket
+  ignore.
 - Suppress a finding with a rule code and a reason, for example
   `# noqa: BLE001`; never use a bare `# noqa`. `RUF100` fails a stale
   suppression.
@@ -190,7 +190,6 @@ record decisions at the time; do not rewrite them to match later code.
   than joining strings with `/`, and let the entry point own the output
   encoding: the CLI reconfigures its streams to UTF-8 rather than the console
   code page.
-- New scripts under `scripts/` need unit tests too.
 - The git hooks are the `pre-commit` framework configured in
   `.pre-commit-config.yaml` and installed by `make hooks`. Keep hook behaviour
   out of the suite; the framework owns it.
@@ -257,7 +256,6 @@ Read these instead of a copy in this file:
   `report.py` renders the markdown, and `analysis/` holds the verdicts.
 - `tests/`: the suite plus `tests/helpers.py`, the real-repository fixture
   builders.
-- `scripts/`: `check_spdx.py`.
 - `.gitlint`: the rules the `commit-msg` hook runs.
 - `.pre-commit-config.yaml`: the git hooks `make hooks` installs.
 - `.github/`: workflows, the composite setup action, the actionlint and zizmor

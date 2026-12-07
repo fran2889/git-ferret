@@ -1,3 +1,2 @@
 include Makefile
 recursive-include tests *.py
-recursive-include scripts *.py
