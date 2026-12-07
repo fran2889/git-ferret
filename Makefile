@@ -84,7 +84,9 @@ audit: ## Audit dependencies for known vulnerabilities
 	$(PYTHON) -m pip_audit --local --skip-editable --progress-spinner off
 
 clean: ## Remove build artifacts and caches
-	rm -rf build dist .pytest_cache .ruff_cache htmlcov .coverage coverage.xml
+	rm -rf dist .pytest_cache .ruff_cache htmlcov .coverage coverage.xml
+	rm -rf src/*.egg-info
+	find src tests scripts -name __pycache__ -type d -prune -exec rm -rf {} +
 
 build: ## Build the sdist and wheel
 	rm -rf build dist
