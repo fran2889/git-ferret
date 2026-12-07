@@ -39,6 +39,13 @@ installs Python 3.14 for you when it is missing.
    uv run --no-sync make test-coverage  # same tests with a coverage report
    ```
 
+   The suite runs under pytest-xdist by default (`-n auto` in the Makefile), so
+   local runs and CI share scheduling. For a serial run, clear the arguments:
+
+   ```bash
+   uv run --no-sync make test PYTEST_ARGS=
+   ```
+
 4. **Lint and format:**
 
    The project uses ruff for formatting and linting, and pyright in strict mode

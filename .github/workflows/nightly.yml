@@ -29,7 +29,7 @@ jobs:
               with:
                   extras: test
             # No make on the Windows image.
-            - run: python -m pytest
+            - run: python -m pytest -n auto
 
     external-doc-links:
         runs-on: ubuntu-latest
