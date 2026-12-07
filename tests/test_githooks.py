@@ -165,16 +165,16 @@ def test_pre_commit_handles_a_non_ascii_path(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("message", "expected"),
+    ("message", "accepted"),
     [
-        ("feat: add sample", 0),
-        ("feat Add sample", 1),
-        ("fixup! feat: add sample", 0),
-        ("Squashed commit of the following:", 0),
+        ("feat: add sample", True),
+        ("feat Add sample", False),
+        ("fixup! feat: add sample", True),
+        ("Squashed commit of the following:", True),
     ],
 )
 def test_commit_msg_hook_checks_the_subject(
-    tmp_path: Path, message: str, expected: int
+    tmp_path: Path, message: str, accepted: bool
 ) -> None:
     repo, env = _repo_with_hooks(tmp_path)
     (repo / "note.txt").write_text("x\n", encoding="utf-8")
@@ -182,8 +182,10 @@ def test_commit_msg_hook_checks_the_subject(
 
     result = _commit(repo, env, message)
 
-    assert result.returncode == expected, result.stderr
-    if expected:
+    if accepted:
+        assert result.returncode == 0, result.stderr
+    else:
+        assert result.returncode != 0, result.stderr
         assert "conventionalcommits" in result.stderr.lower()
 
 
