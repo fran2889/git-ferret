@@ -79,8 +79,7 @@ jobs:
               with:
                   extras: test
             # Two steps on purpose: the suite runs twice so a test failure and
-            # a coverage-floor failure are attributed to different steps. Both
-            # runs use -n auto (the Makefile default).
+            # a coverage-floor failure are attributed to different steps.
             - name: Run tests
               run: make test PYTHON=python
             - name: Check coverage

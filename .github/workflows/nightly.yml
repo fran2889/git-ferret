@@ -28,9 +28,7 @@ jobs:
             - uses: $/.github/actions/setup
               with:
                   extras: test
-            # No make on the Windows image, so run pytest directly. Parallel
-            # here too: it is the mode that surfaces shared-state races, and it
-            # exercises xdist on macOS and Windows.
+            # No make on the Windows image.
             - run: python -m pytest -n auto
 
     external-doc-links:
