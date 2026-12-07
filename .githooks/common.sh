@@ -19,10 +19,8 @@ python_bin() {
         printf '%s\n' ".venv/bin/python"
     elif [ -x ".venv/Scripts/python.exe" ]; then
         printf '%s\n' ".venv/Scripts/python.exe"
-    elif command -v python3 >/dev/null 2>&1; then
-        printf '%s\n' python3
     else
-        printf '%s\n' python
+        printf '%s\n' python3
     fi
 }
 
