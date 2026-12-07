@@ -123,7 +123,9 @@ outside the checkout.
   enforces the Conventional Commits shape, the allowed types, and no trailing
   punctuation. It also rejects leading or trailing whitespace, hard tabs, and
   "WIP" in the subject. gitlint cannot check grammar, so the lowercase
-  imperative description is a review responsibility, not a hook failure.
+  imperative description is a review responsibility, not a hook failure. A
+  `git merge --squash` commit is not exempt: give it a Conventional Commit
+  subject, because gitlint does not recognise the generated template.
 
 The hooks call a configured global `core.hooksPath` first, because setting a
 local path otherwise hides the hooks a person already had. The global hook must
@@ -162,10 +164,10 @@ rules.
    [Conventional Commits](https://www.conventionalcommits.org/) specification,
    and the checked-in `commit-msg` hook enforces the shape, the allowed types,
    and no trailing punctuation. It also rejects leading or trailing whitespace,
-   hard tabs, and "WIP" in the subject. Merge, revert, fixup, and squash
-   subjects pass through unchanged. The allowed types are `build`, `chore`,
-   `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, and
-   `test`. Example commit message: `feat: report local upstreams`.
+   hard tabs, and "WIP" in the subject. Merge, revert, and fixup commits pass
+   through, as do `squash!` autosquash subjects. The allowed types are `build`,
+   `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`,
+   and `test`. Example commit message: `feat: report local upstreams`.
 
    Write the description in the imperative mood and start it lowercase. gitlint
    cannot check that, so reviewers do.

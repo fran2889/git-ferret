@@ -170,7 +170,7 @@ def test_pre_commit_handles_a_non_ascii_path(tmp_path: Path) -> None:
         ("feat: add sample", True),
         ("feat Add sample", False),
         ("fixup! feat: add sample", True),
-        ("Squashed commit of the following:", True),
+        ("Squashed commit of the following:", False),
     ],
 )
 def test_commit_msg_hook_checks_the_subject(

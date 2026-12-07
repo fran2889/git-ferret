@@ -26,6 +26,19 @@ python_bin() {
     fi
 }
 
+# Put the interpreter's script directory on PATH, so the console scripts
+# installed beside it resolve without activating the environment. Git Bash
+# reports a Windows path that cygpath has to convert.
+venv_bin_on_path() {
+    local bin
+    bin=$("$1" -c 'import pathlib, sys; print(pathlib.Path(sys.executable).parent)' | tr -d '\r')
+    if command -v cygpath >/dev/null 2>&1; then
+        bin=$(cygpath -u "$bin")
+    fi
+    PATH="$bin${PATH:+:$PATH}"
+    export PATH
+}
+
 run_global_hook() {
     local name=$1
     shift

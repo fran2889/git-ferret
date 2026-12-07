@@ -149,7 +149,9 @@ record decisions at the time; do not rewrite them to match later code.
 - Commits use Conventional Commits: `type(scope)?: description`, lowercase
   imperative description, no trailing punctuation. Allowed types: `build`,
   `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`,
-  `test`. Merge, revert, fixup, and squash commits pass through.
+  `test`. Merge, revert, and fixup commits pass through, as do `squash!`
+  autosquash subjects. A `git merge --squash` commit needs a Conventional Commit
+  subject of its own.
 - gitlint enforces the shape, the type list, and no trailing punctuation, but it
   cannot check grammar. It also rejects leading or trailing whitespace, hard
   tabs, and "WIP" in the subject. Write the description in the imperative mood
