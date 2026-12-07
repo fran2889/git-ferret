@@ -121,8 +121,9 @@ outside the checkout.
   before CI sees them.
 - `commit-msg` runs `gitlint` with the checked-in `.gitlint` configuration. It
   enforces the Conventional Commits shape, the allowed types, and no trailing
-  period. gitlint cannot check grammar, so the lowercase imperative description
-  is a review responsibility, not a hook failure.
+  punctuation. It also rejects leading or trailing whitespace, hard tabs, and
+  "WIP" in the subject. gitlint cannot check grammar, so the lowercase
+  imperative description is a review responsibility, not a hook failure.
 
 The hooks call a configured global `core.hooksPath` first, because setting a
 local path otherwise hides the hooks a person already had. The global hook must
@@ -160,10 +161,11 @@ rules.
 2. **Conventional Commits:** We follow the
    [Conventional Commits](https://www.conventionalcommits.org/) specification,
    and the checked-in `commit-msg` hook enforces the shape, the allowed types,
-   and no trailing period. Merge, revert, fixup, and squash subjects pass
-   through unchanged. The allowed types are `build`, `chore`, `ci`, `docs`,
-   `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, and `test`. Example
-   commit message: `feat: report local upstreams`.
+   and no trailing punctuation. It also rejects leading or trailing whitespace,
+   hard tabs, and "WIP" in the subject. Merge, revert, fixup, and squash
+   subjects pass through unchanged. The allowed types are `build`, `chore`,
+   `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, and
+   `test`. Example commit message: `feat: report local upstreams`.
 
    Write the description in the imperative mood and start it lowercase. gitlint
    cannot check that, so reviewers do.
@@ -234,7 +236,8 @@ import it from a checkout. The layout is:
 - `src/git_ferret/analysis/`: the verdicts for `local`, `remote`, and `merged`.
 - `src/git_ferret/report.py`: markdown rendering and the TTY-only rich path.
 - `tests/`: the suite and its fixture builders.
-- `scripts/`: commit-message checker and SPDX checker.
+- `scripts/`: SPDX checker.
+- `.gitlint`: the rules the `commit-msg` hook runs.
 - `.github/`: CI, release automation, and the issue and pull request templates.
 
 ## Documentation
