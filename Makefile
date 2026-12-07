@@ -87,10 +87,11 @@ audit: ## Audit dependencies for known vulnerabilities
 	$(PYTHON) -m pip_audit . --skip-editable --strict --progress-spinner off
 	$(PYTHON) -m pip_audit --local --skip-editable --progress-spinner off
 
+# __pycache__ roots come from SOURCES, the same list lint and format scan, so a
+# new source directory is cleaned without a second list to maintain.
 clean: ## Remove build artifacts and caches
-	rm -rf dist .pytest_cache .ruff_cache htmlcov .coverage coverage.xml
-	rm -rf src/*.egg-info
-	find src tests scripts -name __pycache__ -type d -prune -exec rm -rf {} +
+	rm -rf dist .pytest_cache .ruff_cache htmlcov .coverage .coverage.* coverage.xml src/*.egg-info
+	find $(SOURCES) -name __pycache__ -type d -prune -exec rm -rf {} +
 
 build: ## Build the sdist and wheel
 	rm -rf build dist
