@@ -3,6 +3,10 @@ PYTHON ?= python3
 # uv resolves a bare --python name itself and may pick its own managed Python,
 # so resolve the path and keep the smoke on the build interpreter.
 PYTHON_EXE = $(shell $(PYTHON) -c 'import sys; print(sys.executable)')
+# Run the suite with xdist by default so local and CI share scheduling, and a
+# parallelism-only failure shows up before the push. Override with
+# `make test PYTEST_ARGS=` for a serial run.
+PYTEST_ARGS ?= -n auto
 ACTIONLINT ?= actionlint
 LYCHEE ?= lychee
 ZIZMOR ?= zizmor
@@ -100,10 +104,10 @@ smoke: build ## Run the built wheel's console script in a fresh environment
 	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --help
 
 test: ## Run the test suite
-	$(PYTHON) -m pytest
+	$(PYTHON) -m pytest $(PYTEST_ARGS)
 
 test-coverage: ## Run tests with a coverage report
-	$(PYTHON) -m pytest --cov --cov-report=term-missing --cov-report=xml --cov-report=html
+	$(PYTHON) -m pytest $(PYTEST_ARGS) --cov --cov-report=term-missing --cov-report=xml --cov-report=html
 
 check: format-check lint lint-yaml type-check check-spdx test ## Run the fast local checks
 
