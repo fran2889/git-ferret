@@ -112,9 +112,10 @@ outside the checkout.
   then re-stages them. Only the staged files are touched.
 - `pre-push` runs `make type-check test check-docs`, so the slower gates fail
   before CI sees them.
-- `commit-msg` runs `scripts/check_commit_msg.py`, which enforces the
-  Conventional Commits shape and rejects a description that is uppercase,
-  non-imperative, or ends with a period.
+- `commit-msg` runs `gitlint` with the checked-in `.gitlint` configuration. It
+  enforces the Conventional Commits shape and rejects a description that is
+  uppercase, non-imperative, or ends with a period. The last two checks live in
+  `gitlint_rules/`, because gitlint has no standard rule for them.
 
 The hooks call a configured global `core.hooksPath` first, because setting a
 local path otherwise hides the hooks a person already had. The global hook must

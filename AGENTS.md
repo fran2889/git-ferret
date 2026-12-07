@@ -186,7 +186,8 @@ record decisions at the time; do not rewrite them to match later code.
   encoding: the CLI reconfigures its streams to UTF-8 rather than the console
   code page.
 - New scripts under `scripts/` need unit tests too.
-  `scripts/check_commit_msg.py` runs on every commit, so its edge cases matter.
+- `gitlint_rules/` holds the user-defined checks the `commit-msg` hook runs, so
+  `.gitlint`, those rules, and their edge cases need tests.
 
 ## GitHub
 
@@ -250,7 +251,9 @@ Read these instead of a copy in this file:
   `report.py` renders the markdown, and `analysis/` holds the verdicts.
 - `tests/`: the suite plus `tests/helpers.py`, the real-repository fixture
   builders.
-- `scripts/`: `check_commit_msg.py` and `check_spdx.py`.
+- `scripts/`: `check_spdx.py`.
+- `gitlint_rules/`: user-defined gitlint rules; `.gitlint` configures the
+  `commit-msg` hook.
 - `.githooks/`: `commit-msg`, `pre-commit`, and `pre-push`, which chain to any
   global hooks.
 - `.github/`: workflows, the composite setup action, the actionlint and zizmor
