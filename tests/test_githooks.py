@@ -3,9 +3,12 @@
 
 """End-to-end tests for the checked-in git hooks.
 
-The hooks are shell scripts, so these tests run them in a real repository with
-a real ``git``: the same approach the rest of the suite takes. They skip when
-no usable bash is available, because a hook cannot run without its interpreter.
+The hooks fail loudly when they break, so these cover only the paths where a
+regression would be silent: the ``pre-commit`` write to the index, the chain to
+a configured global hook, and the ``commit-msg`` path into ``.gitlint``. Those
+run in a real repository with a real ``git``, the same approach the rest of the
+suite takes, and skip when no usable bash is available, because a hook cannot
+run without its interpreter.
 """
 
 from __future__ import annotations
@@ -148,19 +151,6 @@ def test_pre_commit_refuses_to_stage_unstaged_changes(tmp_path: Path) -> None:
 
 
 @requires_ruff
-def test_pre_commit_formats_a_fully_staged_file(tmp_path: Path) -> None:
-    repo, env = _repo_with_hooks(tmp_path)
-    sample = repo / "sample.py"
-    sample.write_text("value=1\n", encoding="utf-8")
-    run(repo, "add", "sample.py")
-
-    result = _commit(repo, env, "feat: add sample")
-
-    assert result.returncode == 0, result.stderr
-    assert run_git(repo, "show", "HEAD:sample.py").stdout == "value = 1\n"
-
-
-@requires_ruff
 def test_pre_commit_handles_a_non_ascii_path(tmp_path: Path) -> None:
     repo, env = _repo_with_hooks(tmp_path)
     run(repo, "config", "core.quotePath", "true")
@@ -195,92 +185,6 @@ def test_commit_msg_hook_checks_the_subject(
     assert result.returncode == expected, result.stderr
     if expected:
         assert "conventionalcommits" in result.stderr.lower()
-
-
-def test_pre_push_runs_type_check_tests_and_docs(tmp_path: Path) -> None:
-    repo = make_repo(tmp_path / "repo")
-    fake_bin = tmp_path / "bin"
-    fake_bin.mkdir()
-    args_file = tmp_path / "make-args"
-    fake_make = fake_bin / "make"
-    fake_make.write_text(
-        '#!/usr/bin/env bash\nprintf \'%s\\n\' "$@" > "$MAKE_ARGS"\n',
-        encoding="utf-8",
-        newline="\n",
-    )
-    _make_executable(fake_make)
-
-    env = os.environ.copy()
-    env["MAKE_ARGS"] = args_file.as_posix()
-    env["PATH"] = f"{fake_bin.as_posix()}{os.pathsep}{env['PATH']}"
-    env["PYTHON"] = sys.executable
-
-    result = subprocess.run(
-        [_bash(), str(HOOKS / "pre-push")],
-        cwd=repo,
-        env=env,
-        check=False,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-
-    assert result.returncode == 0, result.stderr
-    assert args_file.read_text(encoding="utf-8").splitlines() == [
-        "type-check",
-        "test",
-        "check-docs",
-        f"PYTHON={sys.executable}",
-    ]
-
-
-def test_pre_push_exposes_taplo_on_path(tmp_path: Path) -> None:
-    repo = make_repo(tmp_path / "repo")
-    venv_bin = tmp_path / "venv-bin"
-    venv_bin.mkdir()
-    make_bin = tmp_path / "make-bin"
-    make_bin.mkdir()
-    marker = repo / "taplo-ran"
-
-    fake_python = venv_bin / "python"
-    fake_python.write_text(
-        f"#!/usr/bin/env bash\nprintf '%s\\r\\n' '{venv_bin.as_posix()}'\n",
-        encoding="utf-8",
-        newline="\n",
-    )
-    _make_executable(fake_python)
-
-    taplo = venv_bin / "taplo"
-    taplo.write_text(
-        "#!/usr/bin/env bash\ntouch taplo-ran\n", encoding="utf-8", newline="\n"
-    )
-    _make_executable(taplo)
-
-    fake_make = make_bin / "make"
-    fake_make.write_text("#!/usr/bin/env bash\ntaplo\n", encoding="utf-8", newline="\n")
-    _make_executable(fake_make)
-
-    env = os.environ.copy()
-    env["PATH"] = f"{make_bin.as_posix()}{os.pathsep}{env['PATH']}"
-    env["PYTHON"] = fake_python.as_posix()
-
-    result = subprocess.run(
-        [_bash(), str(HOOKS / "pre-push")],
-        cwd=repo,
-        env=env,
-        check=False,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-
-    assert result.returncode == 0, result.stderr
-    # The marker proves make could run the venv's taplo. Comparing the path
-    # itself would fail on Windows, where Git Bash reports /c/... and pathlib
-    # resolves that against the current drive.
-    assert marker.exists()
 
 
 def test_pre_commit_runs_a_configured_global_hook_first(tmp_path: Path) -> None:

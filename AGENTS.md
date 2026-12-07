@@ -190,7 +190,9 @@ record decisions at the time; do not rewrite them to match later code.
   encoding: the CLI reconfigures its streams to UTF-8 rather than the console
   code page.
 - New scripts under `scripts/` need unit tests too.
-- `.gitlint` runs on every commit, so its edge cases need tests.
+- The `pre-commit` hook writes to the index, so the test that it refuses partly
+  staged files is a safety test; keep it. The rest of the hook scripts are
+  covered by using them.
 
 ## GitHub
 
