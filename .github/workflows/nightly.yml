@@ -28,7 +28,8 @@ jobs:
             - uses: $/.github/actions/setup
               with:
                   extras: test
-            # No make on the Windows image.
+            # No make on the Windows image. Serial on purpose: the canary for
+            # order-dependent tests, since pull request runs are parallel.
             - run: python -m pytest
 
     external-doc-links:
