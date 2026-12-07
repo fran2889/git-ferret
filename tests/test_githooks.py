@@ -189,6 +189,45 @@ def test_commit_msg_hook_checks_the_subject(
         assert "conventionalcommits" in result.stderr.lower()
 
 
+def test_pre_push_runs_the_local_gates(tmp_path: Path) -> None:
+    """A hook that stops calling make fails silently, because the push succeeds."""
+    repo = make_repo(tmp_path / "repo")
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    recorded = tmp_path / "make-args"
+    fake_make = fake_bin / "make"
+    fake_make.write_text(
+        "#!/usr/bin/env bash\n"
+        'printf \'%s\\n\' "$@" > "$MAKE_ARGS"\n'
+        'command -v gitlint >> "$MAKE_ARGS"\n',
+        encoding="utf-8",
+        newline="\n",
+    )
+    _make_executable(fake_make)
+
+    env = os.environ.copy()
+    env["MAKE_ARGS"] = recorded.as_posix()
+    env["PATH"] = f"{fake_bin.as_posix()}{os.pathsep}{env['PATH']}"
+    env["PYTHON"] = sys.executable
+
+    result = subprocess.run(
+        [_bash(), str(HOOKS / "pre-push")],
+        cwd=repo,
+        env=env,
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+    assert result.returncode == 0, result.stderr
+    *make_args, console_script = recorded.read_text(encoding="utf-8").splitlines()
+    assert make_args == ["type-check", "test", "check-docs", f"PYTHON={sys.executable}"]
+    # The venv's console scripts must be on PATH for the tools make runs.
+    assert Path(console_script).stem == "gitlint"
+
+
 def test_pre_commit_runs_a_configured_global_hook_first(tmp_path: Path) -> None:
     repo = make_repo(tmp_path / "repo")
     global_hooks = tmp_path / "global-hooks"
