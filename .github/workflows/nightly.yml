@@ -28,9 +28,10 @@ jobs:
             - uses: $/.github/actions/setup
               with:
                   extras: test
-            # No make on the Windows image. Serial on purpose: the canary for
-            # order-dependent tests, since pull request runs are parallel.
-            - run: python -m pytest
+            # No make on the Windows image, so run pytest directly. Parallel
+            # here too: it is the mode that surfaces shared-state races, and it
+            # exercises xdist on macOS and Windows.
+            - run: python -m pytest -n auto
 
     external-doc-links:
         runs-on: ubuntu-latest

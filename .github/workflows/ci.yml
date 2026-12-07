@@ -78,9 +78,9 @@ jobs:
             - uses: $/.github/actions/setup
               with:
                   extras: test
-            # Two steps so the failing step names the failure: a test failure
-            # in "Run tests", a coverage floor or report failure in "Check
-            # coverage". The Makefile default runs both in parallel.
+            # Two steps on purpose: the suite runs twice so a test failure and
+            # a coverage-floor failure are attributed to different steps. Both
+            # runs use -n auto (the Makefile default).
             - name: Run tests
               run: make test PYTHON=python
             - name: Check coverage
