@@ -1,11 +1,10 @@
 # gitlint configuration for the commit-msg hook.
 #
 # gitlint lints merge, revert, fixup, fixup=amend and "squash!" commits itself
-# and never runs a rule on them. A commit from `git merge --squash` is not
-# exempt: gitlint only recognises the "squash!" autosquash marker. Because the
-# hook passes only a message file, only the subject rules matter: no leading or
-# trailing whitespace, no trailing punctuation, no hard tabs, no "WIP", and the
-# default minimum length. The title-length cap and every body rule stay off.
+# and never runs a rule on them. Because the hook passes only a message file,
+# only the subject rules matter: no leading or trailing whitespace, no trailing
+# punctuation, no hard tabs, no "WIP", and the default minimum length. The
+# title-length cap and every body rule stay off.
 [general]
 contrib=contrib-title-conventional-commits
 ignore=title-max-length,body-max-line-length,body-min-length,body-is-missing,body-changed-file-mention,body-match-regex,body-trailing-whitespace,body-hard-tab,body-first-line-empty
