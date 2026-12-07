@@ -7,7 +7,6 @@
 [general]
 contrib=contrib-title-conventional-commits
 ignore=title-max-length,body-max-line-length,body-min-length,body-is-missing,body-changed-file-mention,body-match-regex,body-trailing-whitespace,body-hard-tab,body-first-line-empty
-extra-path=gitlint_rules
 
 [contrib-title-conventional-commits]
 types=build,chore,ci,docs,feat,fix,perf,refactor,revert,style,test

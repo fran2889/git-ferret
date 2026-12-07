@@ -7,7 +7,7 @@ ACTIONLINT ?= actionlint
 LYCHEE ?= lychee
 ZIZMOR ?= zizmor
 TAPLO ?= taplo
-SOURCES := src/git_ferret tests scripts gitlint_rules
+SOURCES := src/git_ferret tests scripts
 
 .PHONY: help install hooks format format-check format-py format-py-check format-md format-md-check format-toml format-toml-check lint lint-fix lint-yaml type-check check-spdx check-docs check-repo audit clean build smoke test test-coverage check check-full
 

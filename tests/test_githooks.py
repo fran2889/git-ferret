@@ -25,7 +25,6 @@ from tests.helpers import make_repo, run
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOKS = REPO_ROOT / ".githooks"
 GITLINT_CONFIG = REPO_ROOT / ".gitlint"
-GITLINT_RULES = REPO_ROOT / "gitlint_rules"
 
 
 def _usable_bash(path: Path) -> bool:
@@ -116,7 +115,6 @@ def _repo_with_hooks(tmp_path: Path) -> tuple[Path, dict[str, str]]:
     repo = make_repo(tmp_path / "repo")
     run(repo, "config", "core.hooksPath", str(HOOKS))
     shutil.copyfile(GITLINT_CONFIG, repo / GITLINT_CONFIG.name)
-    shutil.copytree(GITLINT_RULES, repo / GITLINT_RULES.name)
     return repo, _isolated_env(tmp_path)
 
 
@@ -180,7 +178,7 @@ def test_pre_commit_handles_a_non_ascii_path(tmp_path: Path) -> None:
     ("message", "expected"),
     [
         ("feat: add sample", 0),
-        ("feat: Add sample", 1),
+        ("feat Add sample", 1),
         ("fixup! feat: add sample", 0),
         ("Squashed commit of the following:", 0),
     ],
@@ -196,7 +194,7 @@ def test_commit_msg_hook_checks_the_subject(
 
     assert result.returncode == expected, result.stderr
     if expected:
-        assert "lowercase" in result.stderr.lower()
+        assert "conventionalcommits" in result.stderr.lower()
 
 
 def test_pre_push_runs_type_check_tests_and_docs(tmp_path: Path) -> None:

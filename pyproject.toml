@@ -188,11 +188,9 @@ ban-relative-imports = "all"
 ]
 # Scripts are run as entry points, so printing is their output.
 "scripts/**" = ["INP001", "T20"]
-# gitlint loads these as loose rule modules, not as an importable package.
-"gitlint_rules/**" = ["INP001"]
 
 [tool.pyright]
-include = ["src/git_ferret", "tests", "scripts", "gitlint_rules"]
+include = ["src/git_ferret", "tests", "scripts"]
 typeCheckingMode = "strict"
 pythonVersion = "3.14"
 reportMissingTypeStubs = false
