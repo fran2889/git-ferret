@@ -113,7 +113,9 @@ workflow. The extra tools and network access `check-full` needs are listed in
 
 `make hooks` installs the [`pre-commit`](https://pre-commit.com) hooks for this
 repository. It does not change your global git configuration. `pre-commit`
-refuses to install while a `core.hooksPath` is set.
+refuses to install while a `core.hooksPath` is set. A checkout that used the
+previous `make hooks` has a local one pointing at the deleted `.githooks`; clear
+it once with `git config --local --unset-all core.hooksPath` before installing.
 
 The hooks are declared in `.pre-commit-config.yaml`:
 
