@@ -1,14 +1,7 @@
-# gitlint configuration for the commit-msg hook.
-#
-# The types are gitlint's Conventional Commits defaults. Git-generated merge,
-# revert, fixup, amend, and "squash!" subjects are exempted by gitlint itself. A
-# body is optional, so only the rules that require a body, or a minimum body
-# length, are off; every other rule is gitlint's default.
 [general]
 contrib=contrib-title-conventional-commits
 ignore=body-is-missing,body-min-length
 
-# gitlint has no rule for a lowercase description, so this checks the first
-# character. The imperative wording stays a review check.
+# gitlint has no rule for the lowercase description.
 [title-match-regex]
 regex=^[a-z]+(\([a-z0-9._/-]+\))?!?: (?!\s*[A-Z]).
