@@ -163,11 +163,12 @@ rules.
    [Conventional Commits](https://www.conventionalcommits.org/) specification,
    and the checked-in `commit-msg` hook enforces the shape, the default types, a
    lowercase first character, and no trailing punctuation. It also rejects
-   leading or trailing whitespace, hard tabs, and "WIP" in the subject.
-   Git-generated subjects are checked too: give a merge, revert, or squash a
-   Conventional subject, and use `SKIP=gitlint` for temporary autosquash
-   markers. The default types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`,
-   `perf`, `refactor`, `revert`, `style`, and `test`. Example commit message:
+   leading or trailing whitespace, hard tabs, and "WIP" in the subject. Merges
+   and squashes need a Conventional subject. `git revert` passes its original
+   message to the hook, so use `git revert --no-commit` and commit with a
+   `revert:` subject. Use `SKIP=gitlint` for temporary autosquash markers. The
+   default types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
+   `refactor`, `revert`, `style`, and `test`. Example commit message:
    `feat: report local upstreams`.
 
    Write the description in the lowercase imperative mood. gitlint enforces the

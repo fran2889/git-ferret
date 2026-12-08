@@ -149,9 +149,10 @@ record decisions at the time; do not rewrite them to match later code.
 - Commits use Conventional Commits: `type(scope)?: description`, lowercase
   imperative description, no trailing punctuation. gitlint's default types are
   `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`,
-  `style`, and `test`. Git-generated subjects are checked too, so a merge,
-  revert, or squash commit needs a Conventional subject, and temporary
-  autosquash markers need `SKIP=gitlint`.
+  `style`, and `test`. Merges and squashes need a Conventional subject;
+  `git revert` passes its original message to the hook, so use
+  `git revert --no-commit` and a `revert:` subject. Temporary autosquash markers
+  need `SKIP=gitlint`.
 - gitlint enforces the shape, the default types, a lowercase first character, no
   trailing punctuation, and no leading or trailing whitespace, hard tabs, or
   "WIP" in the subject. A body is optional; when present, it checks the blank
