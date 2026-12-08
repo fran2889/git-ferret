@@ -9,8 +9,7 @@
 
 set -euo pipefail
 
-repo_root=$(git rev-parse --show-toplevel)
-cd "$repo_root"
+cd "$(git rev-parse --show-toplevel)"
 
 run_global_hook() {
     local name=$1
@@ -25,7 +24,7 @@ run_global_hook() {
     esac
     case "$global_path" in
         /* | [A-Za-z]:/* | [A-Za-z]:\\*) ;;
-        *) global_path="$repo_root/$global_path" ;;
+        *) global_path="$PWD/$global_path" ;;
     esac
 
     # Never run this directory twice, and do not recurse through a symlink to
