@@ -1,11 +1,14 @@
 # gitlint configuration for the commit-msg hook.
 #
-# gitlint exempts merge, revert, fixup, amend, and "squash!" commits itself. The
-# hook passes only a message file, so only the subject rules matter here: the
-# ignore list turns off the title-length cap and every body rule.
+# The types are gitlint's Conventional Commits defaults. Git-generated merge,
+# revert, fixup, amend, and "squash!" subjects are exempted by gitlint itself. A
+# body is optional, so only the rules that require a body, or a minimum body
+# length, are off; every other rule is gitlint's default.
 [general]
 contrib=contrib-title-conventional-commits
-ignore=title-max-length,body-max-line-length,body-min-length,body-is-missing,body-changed-file-mention,body-match-regex,body-trailing-whitespace,body-hard-tab,body-first-line-empty
+ignore=body-is-missing,body-min-length
 
-[contrib-title-conventional-commits]
-types=build,chore,ci,docs,feat,fix,perf,refactor,revert,style,test
+# gitlint has no rule for a lowercase description, so this checks the first
+# character. The imperative wording stays a review check.
+[title-match-regex]
+regex=^[a-z]+(\([a-z0-9._/-]+\))?!?: (?!\s*[A-Z]).
