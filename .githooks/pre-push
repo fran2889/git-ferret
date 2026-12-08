@@ -6,6 +6,5 @@
 # include the Markdown, YAML, and TOML gates.
 
 set -euo pipefail
-cd "$(git rev-parse --show-toplevel)"
 
 uv run --no-sync make type-check test check-docs

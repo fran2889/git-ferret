@@ -4,6 +4,5 @@
 # Check the subject against the project's Conventional Commits rules.
 
 set -euo pipefail
-cd "$(git rev-parse --show-toplevel)"
 
 exec uv run --no-sync gitlint --msg-filename "$1"
