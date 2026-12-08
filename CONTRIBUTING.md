@@ -29,7 +29,7 @@ installs Python 3.14 for you when it is missing.
    dependency change has to update `uv.lock` in the same pull request.
    Dependabot uses the `uv` ecosystem for that reason.
 
-   `make hooks` installs the checked-in hooks for this checkout; see
+   `make hooks` installs the git hooks for this checkout; see
    [Git hooks](#git-hooks).
 
 3. **Run the tests:**
@@ -111,12 +111,18 @@ workflow. The extra tools and network access `check-full` needs are listed in
 
 ## Git hooks
 
-`make hooks` sets `core.hooksPath` to `.githooks` for this repository only. It
-does not change your global git configuration, and it does not install anything
-outside the checkout.
+`make hooks` installs the [`pre-commit`](https://pre-commit.com) hooks for this
+repository. It does not change your global git configuration, and it does not
+install anything outside the checkout. `pre-commit` refuses to install while a
+`core.hooksPath` is set, so unset a global one with
+`git config --global --unset core.hooksPath`; that removes it for every
+repository.
 
-- `pre-commit` runs `ruff format` and `ruff check --fix` on staged Python files,
-  then re-stages them. Only the staged files are touched.
+The hooks are declared in `.pre-commit-config.yaml`:
+
+- `pre-commit` runs `ruff check --fix` and `ruff format` on staged Python files.
+  It stashes unstaged changes so the hooks see only the staged content, and it
+  leaves fixes in the worktree: add them and commit again.
 - `pre-push` runs `make type-check test check-docs`, so the slower gates fail
   before CI sees them.
 - `commit-msg` runs `gitlint` with the checked-in `.gitlint` configuration. It
@@ -126,9 +132,8 @@ outside the checkout.
   enforces what it can, and reviewers check the rest. Give a
   `git merge --squash` commit a Conventional Commit subject of its own.
 
-A local `core.hooksPath` replaces any global one for this repository, so global
-hooks do not run in it. The hooks run their tools through `uv run --no-sync`, so
-they use the locked environment without activating it.
+The hooks run their tools through `uv run --no-sync`, so they use the locked
+environment without activating it. `SKIP=ruff-check git commit` skips one hook.
 
 ## Issue and PR bodies
 

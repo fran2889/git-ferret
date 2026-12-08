@@ -192,9 +192,9 @@ record decisions at the time; do not rewrite them to match later code.
   encoding: the CLI reconfigures its streams to UTF-8 rather than the console
   code page.
 - New scripts under `scripts/` need unit tests too.
-- The `pre-commit` hook writes to the index, so its partly-staged test is a
-  safety test. The `pre-push` hook fails silently, so its smoke test is too.
-  Keep both; the rest of the hooks are covered by using them.
+- The git hooks are the `pre-commit` framework configured in
+  `.pre-commit-config.yaml` and installed by `make hooks`. Keep hook behaviour
+  out of the suite; the framework owns it.
 
 ## GitHub
 
@@ -260,7 +260,7 @@ Read these instead of a copy in this file:
   builders.
 - `scripts/`: `check_spdx.py`.
 - `.gitlint`: the rules the `commit-msg` hook runs.
-- `.githooks/`: `commit-msg`, `pre-commit`, and `pre-push`.
+- `.pre-commit-config.yaml`: the git hooks `make hooks` installs.
 - `.github/`: workflows, the composite setup action, the actionlint and zizmor
   configs, issue and pull request templates, and Dependabot configuration.
 - `docs/PYPI_PUBLISHING.md`: the release flow, the tag check, the failed-build

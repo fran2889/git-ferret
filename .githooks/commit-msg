@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-# SPDX-FileCopyrightText: 2026 Fran
-# SPDX-License-Identifier: GPL-3.0-only
-# Check the subject against the project's Conventional Commits rules.
-
-set -euo pipefail
-
-exec uv run --no-sync gitlint --msg-filename "$1"
