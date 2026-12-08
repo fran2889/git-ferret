@@ -1,11 +1,6 @@
 [general]
 contrib=contrib-title-conventional-commits
 ignore=body-is-missing,body-min-length
-ignore-merge-commits=false
-ignore-revert-commits=false
-ignore-fixup-commits=false
-ignore-fixup-amend-commits=false
-ignore-squash-commits=false
 
 # gitlint has no rule for the lowercase description.
 [title-match-regex]
