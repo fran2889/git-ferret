@@ -57,11 +57,9 @@ lint = [
 # without it installed, every `import pytest` in the suite is unresolved and the
 # whole job fails on errors that are not real.
 type = ["pyright[nodejs]~=1.1.414", "pytest>=8"]
-# Tests drive the committed .gitlint configuration, so the gitlint CLI is
-# installed here with the suite; the commit-msg hook runs the same binary from
-# the checkout's virtual environment. Depend on gitlint-core, not the `gitlint`
-# shim: the shim pins click==8.1.3 through gitlint-core's trusted-deps extra,
-# which would downgrade the click this project tests with.
+# The tests lint with the committed .gitlint, and the commit-msg hook runs the
+# same binary. Use gitlint-core, not the `gitlint` shim, whose trusted-deps
+# extra pins click==8.1.3 and would downgrade the click this project tests with.
 test = ["gitlint-core~=0.19", "pytest>=8", "pytest-cov>=6", "pytest-xdist>=3"]
 build = ["build>=1.3", "twine>=6"]
 audit = ["pip-audit>=2.10"]

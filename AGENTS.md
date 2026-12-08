@@ -192,9 +192,9 @@ record decisions at the time; do not rewrite them to match later code.
   encoding: the CLI reconfigures its streams to UTF-8 rather than the console
   code page.
 - New scripts under `scripts/` need unit tests too.
-- The `pre-commit` hook writes to the index, so the test that it refuses partly
-  staged files is a safety test; keep it. The rest of the hook scripts are
-  covered by using them.
+- The `pre-commit` hook writes to the index, so its partly-staged test is a
+  safety test. The `pre-push` hook fails silently, so its smoke test is too.
+  Keep both; the rest of the hooks are covered by using them.
 
 ## GitHub
 

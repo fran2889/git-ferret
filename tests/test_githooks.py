@@ -3,12 +3,11 @@
 
 """End-to-end tests for the checked-in git hooks.
 
-The hooks fail loudly when they break, so these cover only the paths where a
-regression would be silent: the ``pre-commit`` write to the index, the chain to
-a configured global hook, and the ``commit-msg`` path into ``.gitlint``. Those
-run in a real repository with a real ``git``, the same approach the rest of the
-suite takes, and skip when no usable bash is available, because a hook cannot
-run without its interpreter.
+The hooks fail loudly when they break, so these cover the paths where a
+regression would be silent: the ``pre-commit`` write to the index, the
+``pre-push`` call, the chain to a configured global hook, and the
+``commit-msg`` path into ``.gitlint``. They run a real ``git`` in a real
+repository, and skip when no usable bash is available.
 """
 
 from __future__ import annotations
