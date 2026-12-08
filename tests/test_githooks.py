@@ -104,11 +104,14 @@ requires_ruff = pytest.mark.skipif(
 
 
 def _isolated_env(tmp_path: Path) -> dict[str, str]:
-    """An environment with a private global git config."""
+    """An environment with a private global git config and the checkout's project."""
     global_config = tmp_path / "global.gitconfig"
     global_config.write_text("", encoding="utf-8")
     env = os.environ.copy()
     env["GIT_CONFIG_GLOBAL"] = str(global_config)
+    # A real hook runs at the worktree root; these tests commit in a throwaway
+    # repository, so name the project the hooks belong to.
+    env["UV_PROJECT"] = str(REPO_ROOT)
     return env
 
 
@@ -204,7 +207,7 @@ def test_pre_push_runs_the_local_gates(tmp_path: Path) -> None:
     )
     _make_executable(fake_make)
 
-    env = os.environ.copy()
+    env = _isolated_env(tmp_path)
     env["MAKE_ARGS"] = recorded.as_posix()
     env["PATH"] = f"{fake_bin.as_posix()}{os.pathsep}{env['PATH']}"
 

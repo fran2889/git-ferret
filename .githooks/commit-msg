@@ -8,4 +8,4 @@ source "$(dirname "$0")/common.sh"
 
 run_global_hook commit-msg "$@"
 
-exec uv run --no-sync --project "$project_root" gitlint --msg-filename "$1"
+exec uv run --no-sync gitlint --msg-filename "$1"

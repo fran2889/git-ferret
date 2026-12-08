@@ -10,10 +10,6 @@
 set -euo pipefail
 
 repo_root=$(git rev-parse --show-toplevel)
-# The hooks belong to the checkout that owns the locked environment, which is
-# not always the repository being committed to: the tests point core.hooksPath
-# here while committing in a throwaway repository.
-project_root=$(cd -P "$(dirname "$0")/.." && pwd)
 cd "$repo_root"
 
 run_global_hook() {
