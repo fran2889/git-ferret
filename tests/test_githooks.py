@@ -5,9 +5,8 @@
 
 The hooks fail loudly when they break, so these cover the paths where a
 regression would be silent: the ``pre-commit`` write to the index, the
-``pre-push`` call, the chain to a configured global hook, and the
-``commit-msg`` path into ``.gitlint``. They run a real ``git`` in a real
-repository, and skip when no usable bash is available.
+``pre-push`` call, and the ``commit-msg`` path into ``.gitlint``. They run a
+real ``git`` in a real repository, and skip when no usable bash is available.
 """
 
 from __future__ import annotations
@@ -226,44 +225,3 @@ def test_pre_push_runs_the_local_gates(tmp_path: Path) -> None:
     assert make_args == ["type-check", "test", "check-docs"]
     # uv puts the checkout's console scripts on PATH for the tools make runs.
     assert Path(console_script).stem == "gitlint"
-
-
-def test_pre_commit_runs_a_configured_global_hook_first(tmp_path: Path) -> None:
-    repo = make_repo(tmp_path / "repo")
-    global_hooks = tmp_path / "global-hooks"
-    global_hooks.mkdir()
-    marker = tmp_path / "global-ran"
-    global_hook = global_hooks / "pre-commit"
-    global_hook.write_text(
-        '#!/usr/bin/env bash\ntouch "$MARKER"\n', encoding="utf-8", newline="\n"
-    )
-    _make_executable(global_hook)
-
-    global_config = tmp_path / "global.gitconfig"
-    global_config.write_text("", encoding="utf-8")
-    run_git(
-        repo,
-        "config",
-        "--file",
-        str(global_config),
-        "core.hooksPath",
-        global_hooks.as_posix(),
-        check=True,
-    )
-    env = os.environ.copy()
-    env["GIT_CONFIG_GLOBAL"] = str(global_config)
-    env["MARKER"] = marker.as_posix()
-
-    result = subprocess.run(
-        [_bash(), str(HOOKS / "pre-commit")],
-        cwd=repo,
-        env=env,
-        check=False,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-
-    assert result.returncode == 0, result.stderr
-    assert marker.exists()

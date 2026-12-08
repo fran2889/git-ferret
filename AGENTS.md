@@ -260,8 +260,7 @@ Read these instead of a copy in this file:
   builders.
 - `scripts/`: `check_spdx.py`.
 - `.gitlint`: the rules the `commit-msg` hook runs.
-- `.githooks/`: `commit-msg`, `pre-commit`, and `pre-push`, which chain to any
-  global hooks.
+- `.githooks/`: `commit-msg`, `pre-commit`, and `pre-push`.
 - `.github/`: workflows, the composite setup action, the actionlint and zizmor
   configs, issue and pull request templates, and Dependabot configuration.
 - `docs/PYPI_PUBLISHING.md`: the release flow, the tag check, the failed-build

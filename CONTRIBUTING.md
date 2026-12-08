@@ -126,10 +126,9 @@ outside the checkout.
   enforces what it can, and reviewers check the rest. Give a
   `git merge --squash` commit a Conventional Commit subject of its own.
 
-The hooks call a configured global `core.hooksPath` first, because setting a
-local path otherwise hides the hooks a person already had. The global hook must
-succeed before the local work runs. The hooks run their tools through
-`uv run --no-sync`, so they use the locked environment without activating it.
+A local `core.hooksPath` replaces any global one for this repository, so global
+hooks do not run in it. The hooks run their tools through `uv run --no-sync`, so
+they use the locked environment without activating it.
 
 ## Issue and PR bodies
 

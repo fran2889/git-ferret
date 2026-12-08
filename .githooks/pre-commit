@@ -8,9 +8,7 @@
 # so a commit never swallows work the user did not stage.
 
 set -euo pipefail
-source "$(dirname "$0")/common.sh"
-
-run_global_hook pre-commit "$@"
+cd "$(git rev-parse --show-toplevel)"
 
 files=()
 while IFS= read -r -d '' file; do
