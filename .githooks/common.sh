@@ -10,32 +10,11 @@
 set -euo pipefail
 
 repo_root=$(git rev-parse --show-toplevel)
+# The hooks belong to the checkout that owns the locked environment, which is
+# not always the repository being committed to: the tests point core.hooksPath
+# here while committing in a throwaway repository.
+project_root=$(cd -P "$(dirname "$0")/.." && pwd)
 cd "$repo_root"
-
-python_bin() {
-    if [ -n "${PYTHON:-}" ]; then
-        printf '%s\n' "$PYTHON"
-    elif [ -x ".venv/bin/python" ]; then
-        printf '%s\n' ".venv/bin/python"
-    elif [ -x ".venv/Scripts/python.exe" ]; then
-        printf '%s\n' ".venv/Scripts/python.exe"
-    else
-        printf '%s\n' python3
-    fi
-}
-
-# Put the interpreter's script directory on PATH, so the console scripts
-# installed beside it resolve without activating the environment. Git Bash
-# reports a Windows path that cygpath has to convert.
-venv_bin_on_path() {
-    local bin
-    bin=$("$1" -c 'import pathlib, sys; print(pathlib.Path(sys.executable).parent)' | tr -d '\r')
-    if command -v cygpath >/dev/null 2>&1; then
-        bin=$(cygpath -u "$bin")
-    fi
-    PATH="$bin${PATH:+:$PATH}"
-    export PATH
-}
 
 run_global_hook() {
     local name=$1

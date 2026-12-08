@@ -104,12 +104,11 @@ requires_ruff = pytest.mark.skipif(
 
 
 def _isolated_env(tmp_path: Path) -> dict[str, str]:
-    """An environment with a private global git config and the test interpreter."""
+    """An environment with a private global git config."""
     global_config = tmp_path / "global.gitconfig"
     global_config.write_text("", encoding="utf-8")
     env = os.environ.copy()
     env["GIT_CONFIG_GLOBAL"] = str(global_config)
-    env["PYTHON"] = sys.executable
     return env
 
 
@@ -208,7 +207,6 @@ def test_pre_push_runs_the_local_gates(tmp_path: Path) -> None:
     env = os.environ.copy()
     env["MAKE_ARGS"] = recorded.as_posix()
     env["PATH"] = f"{fake_bin.as_posix()}{os.pathsep}{env['PATH']}"
-    env["PYTHON"] = sys.executable
 
     result = subprocess.run(
         [_bash(), str(HOOKS / "pre-push")],
@@ -223,8 +221,8 @@ def test_pre_push_runs_the_local_gates(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     *make_args, console_script = recorded.read_text(encoding="utf-8").splitlines()
-    assert make_args == ["type-check", "test", "check-docs", f"PYTHON={sys.executable}"]
-    # The venv's console scripts must be on PATH for the tools make runs.
+    assert make_args == ["type-check", "test", "check-docs"]
+    # uv puts the checkout's console scripts on PATH for the tools make runs.
     assert Path(console_script).stem == "gitlint"
 
 

@@ -128,7 +128,8 @@ outside the checkout.
 
 The hooks call a configured global `core.hooksPath` first, because setting a
 local path otherwise hides the hooks a person already had. The global hook must
-succeed before the local work runs.
+succeed before the local work runs. The hooks run their tools through
+`uv run --no-sync`, so they use the locked environment without activating it.
 
 ## Issue and PR bodies
 

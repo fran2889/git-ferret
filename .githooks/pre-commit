@@ -33,7 +33,6 @@ if [ "${#partial[@]}" -gt 0 ]; then
     exit 1
 fi
 
-python=$(python_bin)
-"$python" -m ruff format -- "${files[@]}"
-"$python" -m ruff check --fix -- "${files[@]}"
+uv run --no-sync --project "$project_root" ruff format -- "${files[@]}"
+uv run --no-sync --project "$project_root" ruff check --fix -- "${files[@]}"
 git add -- "${files[@]}"

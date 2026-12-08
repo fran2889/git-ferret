@@ -10,6 +10,4 @@ source "$(dirname "$0")/common.sh"
 
 run_global_hook pre-push "$@"
 
-python=$(python_bin)
-venv_bin_on_path "$python"
-make type-check test check-docs PYTHON="$python"
+uv run --no-sync --project "$project_root" make type-check test check-docs
