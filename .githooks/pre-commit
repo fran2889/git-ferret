@@ -18,9 +18,7 @@ done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.py')
 
 partial=()
 for file in "${files[@]}"; do
-    if ! git diff --quiet -- "$file"; then
-        partial+=("$file")
-    fi
+    git diff --quiet -- "$file" || partial+=("$file")
 done
 
 if [ "${#partial[@]}" -gt 0 ]; then
