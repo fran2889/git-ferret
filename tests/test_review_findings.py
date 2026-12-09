@@ -1,10 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Fran
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Tests for gaps the whole-branch review found in already-shipped behaviour.
+"""Tests for misleading markers and gaps in already-shipped reporting.
 
-Each maps to a finding: a marker that misleads, a feature the spec requires and
-the plan assigned but never wired, or a correctness bug reachable in ordinary use.
+Each case pins one failure: a marker that misleads, a feature that is missing
+from the report, or a correctness bug reachable in ordinary use.
 """
 
 from pathlib import Path
