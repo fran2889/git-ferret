@@ -1,5 +1,5 @@
-# Installed by `make hooks`. Every entry runs through uv, so the tools come from
-# the checkout's locked environment.
+# Installed by `make hooks`. Every Python entry runs through `make`, which uses
+# the checkout's locked environment through `PYTHON` and `TAPLO`.
 default_install_hook_types: [pre-commit, commit-msg, pre-push]
 repos:
     - repo: local
@@ -23,7 +23,7 @@ repos:
             stages: [commit-msg]
           - id: local-gates
             name: local gates
-            entry: uv run --no-sync make type-check test check-docs
+            entry: make type-check test check-docs
             language: unsupported
             stages: [pre-push]
             pass_filenames: false
