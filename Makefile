@@ -23,8 +23,8 @@ help: ## Show this help
 install: ## Install the package and dev tools with uv
 	uv sync --all-extras --locked
 
-hooks: ## Use the checked-in git hooks for this repository only
-	git config --local core.hooksPath .githooks
+hooks: ## Install the git hooks for this repository
+	uv run --no-sync pre-commit install
 
 format: format-py format-md format-toml ## Format Python, Markdown, and TOML
 
