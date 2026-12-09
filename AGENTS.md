@@ -228,6 +228,13 @@ combine with `--body-file`, so write a filled copy to a file and pass
   the nightly workflow repeats it on macOS and Windows and checks external
   documentation links, and it is not part of the gate. Run
   `uv run --no-sync make check-full` locally.
+- The `Semantic Pull Request` workflow in
+  `.github/workflows/semantic-pull-request.yml` validates the title on `opened`,
+  `reopened`, `edited`, and `synchronize`. It uses the action's default
+  Conventional Commits types and rejects a subject that starts with an uppercase
+  letter or ends with a period, except for an ellipsis. Add its
+  `semantic-pull-request` check to the `Protect main` ruleset so it blocks
+  merges.
 - Issue titles: imperative, descriptive, no trailing period. Issue templates
   apply `bug` and `enhancement`; add other labels deliberately, and never apply
   Dependabot's automation labels by hand.
