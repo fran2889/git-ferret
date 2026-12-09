@@ -24,6 +24,6 @@ jobs:
                   # match .gitlint and CONTRIBUTING.md.
                   subjectPattern: '^(?![A-Z])(?:.*[^.]|.*\.\.\.)$'
                   subjectPatternError: >-
-                      The subject "{subject}" in "{title}" must start with a
-                      lowercase letter and must not end with a period, except
+                      The subject "{subject}" in "{title}" must not start with
+                      an uppercase letter and must not end with a period, except
                       for an ellipsis.
