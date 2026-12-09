@@ -116,27 +116,20 @@ record decisions at the time; do not rewrite them to match later code.
   # SPDX-FileCopyrightText: 2026 Fran
   # SPDX-License-Identifier: GPL-3.0-only
   ```
-- Comments explain why the code or configuration is the way it is: a git
-  behaviour, a platform difference, or a failure mode that the next line does
-  not show. Delete a comment that restates the code, the setting, or its
-  default.
-- Keep a comment at the narrowest scope that needs it. Do not repeat the same
-  reason in the module docstring, the function docstring, and the inline
-  comment.
-- Do not explain code that is not there: no note about what was removed, and no
-  defence of a feature that was not added or implemented. The commit message and
-  the diff carry that history. Explaining why the present code skips a step is
-  allowed when the skip is the behaviour.
-- Write a module docstring and docstrings at public-function boundaries. Explain
-  why the rule exists, not what the next line does. Public docstrings start in
-  the imperative mood. Omit a docstring on a private helper or a self-evident
-  signature. A test module docstring names the behaviour or failure path it
+- Comments and docstrings explain why the code or configuration is the way it
+  is: a git behaviour, a platform difference, or a failure mode the next line
+  does not show. Delete text that restates the code, a default, or the rules, or
+  explains what the reader can see in the file.
+- Keep each reason at the narrowest scope that needs it rather than repeating it
+  in the module docstring, the function docstring, and the inline comment.
+- Do not leave commented-out code, a `TODO`, or a note about what was removed or
+  never implemented; git keeps the history and an issue or a plan tracks planned
+  work. Explaining why the present code skips a step is allowed when the skip is
+  the behaviour.
+- Write a module docstring and docstrings at public-function boundaries, in the
+  imperative mood. Omit a docstring on a private helper or a self-evident
+  signature; a test module docstring names the behaviour or failure path it
   protects.
-- In a configuration file, a comment names the reason for the setting. Do not
-  catalogue the rules, restate a default, or explain what the reader can see in
-  the file.
-- Do not leave commented-out code or a `TODO`. Track planned work in an issue or
-  a plan; git keeps the history.
 - Keep pyright strict clean. Add explicit types at boundaries and avoid `Any`
   unless it is genuinely the type.
 - Ruff enforces the strict gate in `pyproject.toml`: 88 columns, five
@@ -149,8 +142,6 @@ record decisions at the time; do not rewrite them to match later code.
   `# noqa: BLE001` or `# pyright: ignore[reportPrivateUsage]`; never use a bare
   `# noqa`. `RUF100` fails a stale suppression, so remove it once the reason no
   longer holds.
-- A comment is prose: ASCII, no em-dashes. Do not cite a plan, spec, review, or
-  scratch note as the authority for a rule; state the reason itself.
 - Timestamps are timezone-aware. Convert with
   `datetime.fromtimestamp(value, tz=UTC).astimezone()` when displaying local
   wall time.
@@ -166,7 +157,9 @@ record decisions at the time; do not rewrite them to match later code.
   loop; do not move the only write path into `_run`.
 - Imports are sorted by ruff: standard library, third-party, then local. Use
   `from __future__ import annotations` in modules that benefit from it.
-- Prose is ASCII and avoids em-dashes. Use a hyphen or a comma.
+- Prose, including comments and docstrings, is ASCII and avoids em-dashes; use a
+  hyphen or a comma. Do not cite a plan, spec, review, or scratch note as the
+  authority for a rule; state the reason itself.
 - Commits use Conventional Commits: `type(scope)?: description`, with the
   default types `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
   `refactor`, `revert`, `style`, and `test`. The description starts lowercase
