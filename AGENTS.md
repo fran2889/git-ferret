@@ -116,9 +116,20 @@ record decisions at the time; do not rewrite them to match later code.
   # SPDX-FileCopyrightText: 2026 Fran
   # SPDX-License-Identifier: GPL-3.0-only
   ```
-- Write a module docstring and docstrings at public-function boundaries. Explain
-  why a rule exists, not what the next line does. Public docstrings start in the
-  imperative mood.
+- Comments and docstrings explain why the code or configuration is the way it
+  is: a git behaviour, a platform difference, or a failure mode the next line
+  does not show. Delete text that restates the code, a default, or the rules, or
+  explains what the reader can see in the file.
+- Keep each reason at the narrowest scope that needs it rather than repeating it
+  in the module docstring, the function docstring, and the inline comment.
+- Do not leave commented-out code, a `TODO`, or a note about what was removed or
+  never implemented; git keeps the history and an issue or a plan tracks planned
+  work. Explaining why the present code skips a step is allowed when the skip is
+  the behaviour.
+- Write a module docstring and docstrings at public-function boundaries, in the
+  imperative mood. Omit a docstring on a private helper or a self-evident
+  signature; a test module docstring names the behaviour or failure path it
+  protects.
 - Keep pyright strict clean. Add explicit types at boundaries and avoid `Any`
   unless it is genuinely the type.
 - Ruff enforces the strict gate in `pyproject.toml`: 88 columns, five
@@ -127,9 +138,10 @@ record decisions at the time; do not rewrite them to match later code.
   from the annotation, argument, docstring, boolean-trap, and private-access
   rules listed under `[tool.ruff.lint.per-file-ignores]`; do not add a blanket
   ignore.
-- Suppress a finding with a rule code and a reason, for example
-  `# noqa: BLE001`; never use a bare `# noqa`. `RUF100` fails a stale
-  suppression.
+- Suppress a finding with the narrowest rule code and a reason, for example
+  `# noqa: BLE001` or `# pyright: ignore[reportPrivateUsage]`; never use a bare
+  `# noqa`. `RUF100` fails a stale suppression, so remove it once the reason no
+  longer holds.
 - Timestamps are timezone-aware. Convert with
   `datetime.fromtimestamp(value, tz=UTC).astimezone()` when displaying local
   wall time.
@@ -145,7 +157,9 @@ record decisions at the time; do not rewrite them to match later code.
   loop; do not move the only write path into `_run`.
 - Imports are sorted by ruff: standard library, third-party, then local. Use
   `from __future__ import annotations` in modules that benefit from it.
-- Prose is ASCII and avoids em-dashes. Use a hyphen or a comma.
+- Prose, including comments and docstrings, is ASCII and avoids em-dashes; use a
+  colon, a semicolon, or two sentences. Do not cite a plan, spec, review, or
+  scratch note as the authority for a rule; state the reason itself.
 - Commits use Conventional Commits: `type(scope)?: description`, with the
   default types `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
   `refactor`, `revert`, `style`, and `test`. The description starts lowercase
