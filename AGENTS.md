@@ -117,9 +117,27 @@ record decisions at the time; do not rewrite them to match later code.
   # SPDX-FileCopyrightText: 2026 Fran
   # SPDX-License-Identifier: GPL-3.0-only
   ```
+- Comments explain why the code or configuration is the way it is: a git
+  behaviour, a platform difference, or a failure mode that the next line does
+  not show. Delete a comment that restates the code, the setting, or its
+  default.
+- Keep a comment at the narrowest scope that needs it. Do not repeat the same
+  reason in the module docstring, the function docstring, and the inline
+  comment.
+- Do not explain code that is not there: no note about what was removed, and no
+  defence of a feature that was not added or implemented. The commit message and
+  the diff carry that history. Explaining why the present code skips a step is
+  allowed when the skip is the behaviour.
 - Write a module docstring and docstrings at public-function boundaries. Explain
-  why a rule exists, not what the next line does. Public docstrings start in the
-  imperative mood.
+  why the rule exists, not what the next line does. Public docstrings start in
+  the imperative mood. Omit a docstring on a private helper or a self-evident
+  signature. A test module docstring names the behaviour or failure path it
+  protects.
+- In a configuration file, a comment names the reason for the setting. Do not
+  catalogue the rules, restate a default, or explain what the reader can see in
+  the file.
+- Do not leave commented-out code or a `TODO`. Track planned work in an issue or
+  a plan; git keeps the history.
 - Keep pyright strict clean. Add explicit types at boundaries and avoid `Any`
   unless it is genuinely the type.
 - Ruff enforces the strict gate in `pyproject.toml`: 88 columns, five
@@ -127,9 +145,11 @@ record decisions at the time; do not rewrite them to match later code.
   Tests are exempt from the annotation, argument, docstring, boolean-trap, and
   private-access rules listed under `[tool.ruff.lint.per-file-ignores]`; do not
   add a blanket ignore.
-- Suppress a finding with a rule code and a reason, for example
-  `# noqa: BLE001`; never use a bare `# noqa`. `RUF100` fails a stale
-  suppression.
+- Suppress a finding with the narrowest rule code and a reason, for example
+  `# noqa: BLE001` or `# pyright: ignore[reportPrivateUsage]`; never use a bare
+  `# noqa`. Remove the suppression when the reason no longer holds.
+- A comment is prose: ASCII, no em-dashes. Do not cite a plan, spec, review, or
+  scratch note as the authority for a rule; state the reason itself.
 - Timestamps are timezone-aware. Convert with
   `datetime.fromtimestamp(value, tz=UTC).astimezone()` when displaying local
   wall time.
