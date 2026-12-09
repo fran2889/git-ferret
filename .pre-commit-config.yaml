@@ -1,5 +1,6 @@
-# Installed by `make hooks`. Every Python entry runs through `make`, which uses
-# the checkout's locked environment through `PYTHON` and `TAPLO`.
+# Installed by `make hooks`. The pre-push gate runs through `make`, so it uses
+# the checkout's locked environment through `PYTHON` and `TAPLO`. The per-file
+# hooks invoke their console scripts through uv directly.
 default_install_hook_types: [pre-commit, commit-msg, pre-push]
 repos:
     - repo: local

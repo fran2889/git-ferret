@@ -26,9 +26,10 @@ installs Python 3.14 for you when it is missing.
    ```
 
    `make install` runs `uv sync --all-extras --locked`, so a fresh checkout is
-   ready for every target. The lockfile is committed, and CI installs with
-   `uv sync --locked`, so a dependency change has to update `uv.lock` in the
-   same pull request. Dependabot uses the `uv` ecosystem for that reason.
+   ready for the Python-backed targets. The lockfile is committed, and CI
+   installs with `uv sync --locked`, so a dependency change has to update
+   `uv.lock` in the same pull request. Dependabot uses the `uv` ecosystem for
+   that reason.
 
    `make hooks` installs the git hooks for this checkout; see
    [Git hooks](#git-hooks).
@@ -85,7 +86,7 @@ that Python makes all of them fail:
 
 ```bash
 rm -rf .venv
-uv sync --all-extras --locked
+make install
 ```
 
 ## Make targets
@@ -124,8 +125,9 @@ The hooks are declared in `.pre-commit-config.yaml`:
 - `commit-msg` runs `gitlint` with the checked-in `.gitlint` configuration. See
   [Pull Request Process](#pull-request-process) for the commit rules.
 
-The hooks run their tools through `make`, which uses the locked environment
-without activating it. `SKIP=ruff-check git commit` skips one hook.
+The pre-push hook runs its tools through `make`, which uses the locked
+environment without activating it. The per-file hooks call their console scripts
+through uv directly. `SKIP=ruff-check git commit` skips one hook.
 
 ## Issue and PR bodies
 
