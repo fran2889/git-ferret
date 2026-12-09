@@ -54,9 +54,10 @@ installs Python 3.14 for you when it is missing.
    ```bash
    uv run --no-sync make format-check
    uv run --no-sync make lint
-   uv run --no-sync make check-spdx
    uv run --no-sync make type-check
    ```
+
+   The SPDX header check is part of `make lint`.
 
    Apply fixes with:
 
@@ -210,9 +211,8 @@ Fixture builders live in `tests/helpers.py`; there is no `conftest.py`.
 
 Coverage is measured over `src/git_ferret/`, including branch coverage, with a
 floor of 90 in `pyproject.toml`. Cover a distinct path or failure mode rather
-than duplicating an existing test to move the number. New scripts under
-`scripts/` need tests too. The cross-platform rules, test naming, and fixture
-details are in [`AGENTS.md`](AGENTS.md#testing).
+than duplicating an existing test to move the number. The cross-platform rules,
+test naming, and fixture details are in [`AGENTS.md`](AGENTS.md#testing).
 
 Warnings fail the suite (`filterwarnings = ["error"]` in `pyproject.toml`). Fix
 a warning that points at our own code, including a `ResourceWarning` from a
@@ -236,7 +236,6 @@ import it from a checkout. The layout is:
 - `src/git_ferret/analysis/`: the verdicts for `local`, `remote`, and `merged`.
 - `src/git_ferret/report.py`: markdown rendering and the TTY-only rich path.
 - `tests/`: the suite and its fixture builders.
-- `scripts/`: SPDX checker.
 - `.gitlint`: the rules the `commit-msg` hook runs.
 - `.pre-commit-config.yaml`: the git hooks `make hooks` installs.
 - `.github/`: CI, release automation, and the issue and pull request templates.
@@ -268,11 +267,11 @@ licensed under the same terms. See [LICENSE](LICENSE).
 
 ## Licence headers
 
-Every Python file under `src/git_ferret/`, `tests/`, and `scripts/` starts with:
+Every Python file under `src/git_ferret/` and `tests/` starts with:
 
 ```python
 # SPDX-FileCopyrightText: 2026 Fran
 # SPDX-License-Identifier: GPL-3.0-only
 ```
 
-`make check` enforces the header.
+`make check` enforces the header through Ruff rule `CPY001`.
