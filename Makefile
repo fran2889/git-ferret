@@ -11,9 +11,9 @@ ACTIONLINT ?= actionlint
 LYCHEE ?= lychee
 ZIZMOR ?= zizmor
 TAPLO ?= taplo
-SOURCES := src/git_ferret tests scripts
+SOURCES := src/git_ferret tests
 
-.PHONY: help install hooks format format-check format-py format-py-check format-md format-md-check format-toml format-toml-check lint lint-fix lint-yaml type-check check-spdx check-docs check-repo audit clean build smoke test test-coverage check check-full
+.PHONY: help install hooks format format-check format-py format-py-check format-md format-md-check format-toml format-toml-check lint lint-fix lint-yaml type-check check-docs check-repo audit clean build smoke test test-coverage check check-full
 
 help: ## Show this help
 	@echo "Usage: make <target>"
@@ -23,8 +23,8 @@ help: ## Show this help
 install: ## Install the package and dev tools with uv
 	uv sync --all-extras --locked
 
-hooks: ## Use the checked-in git hooks for this repository only
-	git config --local core.hooksPath .githooks
+hooks: ## Install the git hooks for this repository
+	uv run --no-sync pre-commit install
 
 format: format-py format-md format-toml ## Format Python, Markdown, and TOML
 
@@ -61,9 +61,6 @@ lint-yaml: ## Lint YAML with yamllint
 
 type-check: ## Type check with pyright (strict)
 	$(PYTHON) -m pyright --pythonpath "$(PYTHON_EXE)"
-
-check-spdx: ## Check that every Python source file names its licence
-	$(PYTHON) scripts/check_spdx.py $(SOURCES)
 
 # check-docs overlaps format-check on Markdown and TOML. It is a convenience
 # target for docs-only runs, and make builds each shared target once.
@@ -108,6 +105,6 @@ test: ## Run the test suite
 test-coverage: ## Run tests with a coverage report
 	$(PYTHON) -m pytest $(PYTEST_ARGS) --cov --cov-report=term-missing --cov-report=xml --cov-report=html
 
-check: format-check lint lint-yaml type-check check-spdx test ## Run the fast local checks
+check: format-check lint lint-yaml type-check test ## Run the fast local checks
 
-check-full: format-check lint lint-yaml type-check check-spdx check-repo audit smoke test-coverage ## Run the full local CI gate
+check-full: format-check lint lint-yaml type-check check-repo audit smoke test-coverage ## Run the full local CI gate
