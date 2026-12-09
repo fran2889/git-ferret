@@ -163,10 +163,9 @@ known-first-party = ["git_ferret"]
 ban-relative-imports = "all"
 
 [tool.ruff.lint.flake8-copyright]
-# CPY001 normally looks for a free-form copyright notice. This anchored
-# pattern requires both SPDX lines, adjacent, as the first bytes of the file,
-# so a header below the imports or inside a docstring fails.
-notice-rgx = '''\A# SPDX-FileCopyrightText: \d{4} Fran\n# SPDX-License-Identifier: GPL-3.0-only'''
+# Require both SPDX lines as the first bytes, with a 20xx year and the exact
+# licence line. Ruff uses the Rust regex crate, where `\z` is end of text.
+notice-rgx = '''\A# SPDX-FileCopyrightText: 20[0-9]{2} Fran\n# SPDX-License-Identifier: GPL-3.0-only(?:\n|\z)'''
 
 [tool.ruff.lint.per-file-ignores]
 # Typer options are declared in parameter defaults by design; the entry point
