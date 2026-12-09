@@ -158,8 +158,8 @@ record decisions at the time; do not rewrite them to match later code.
 - Imports are sorted by ruff: standard library, third-party, then local. Use
   `from __future__ import annotations` in modules that benefit from it.
 - Prose, including comments and docstrings, is ASCII and avoids em-dashes; use a
-  hyphen or a comma. Do not cite a plan, spec, review, or scratch note as the
-  authority for a rule; state the reason itself.
+  colon, a semicolon, or two sentences. Do not cite a plan, spec, review, or
+  scratch note as the authority for a rule; state the reason itself.
 - Commits use Conventional Commits: `type(scope)?: description`, with the
   default types `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
   `refactor`, `revert`, `style`, and `test`. The description starts lowercase
