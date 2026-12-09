@@ -3,7 +3,7 @@
 
 """Tests for fetch-age reporting and CLI exit codes.
 
-Both come from the final review:
+Two failure modes are pinned here:
 
 - `git clone` does not create FETCH_HEAD, so a freshly cloned repository read as
   "never fetched" and was counted stale -- a false staleness signal on the
