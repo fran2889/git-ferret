@@ -1,5 +1,8 @@
 .DEFAULT_GOAL := help
-PYTHON ?= python3
+# Run every Python-backed target in the checkout's uv environment, so plain
+# `make` needs no activation. A prepared environment can pass `PYTHON=python`.
+UV_RUN ?= uv run --no-sync
+PYTHON ?= $(UV_RUN) python
 # uv resolves a bare --python name itself and may pick its own managed Python,
 # so resolve the path and keep the smoke on the build interpreter.
 PYTHON_EXE = $(shell $(PYTHON) -c 'import sys; print(sys.executable)')
@@ -10,7 +13,7 @@ PYTEST_ARGS ?= -n auto
 ACTIONLINT ?= actionlint
 LYCHEE ?= lychee
 ZIZMOR ?= zizmor
-TAPLO ?= taplo
+TAPLO ?= $(UV_RUN) taplo
 SOURCES := src/git_ferret tests
 
 .PHONY: help install hooks format format-check format-py format-py-check format-md format-md-check format-toml format-toml-check lint lint-fix lint-yaml type-check check-docs check-repo audit clean build smoke test test-coverage check check-full
@@ -24,7 +27,7 @@ install: ## Install the package and dev tools with uv
 	uv sync --all-extras --locked
 
 hooks: ## Install the git hooks for this repository
-	uv run --no-sync pre-commit install
+	$(PYTHON) -m pre_commit install
 
 format: format-py format-md format-toml ## Format Python, Markdown, and TOML
 

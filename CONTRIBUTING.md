@@ -21,13 +21,15 @@ installs Python 3.14 for you when it is missing.
 2. **Install dependencies:**
 
    ```bash
-   uv sync --all-extras --locked
+   make install
    make hooks
    ```
 
-   The lockfile is committed, and CI installs with `uv sync --locked`, so a
-   dependency change has to update `uv.lock` in the same pull request.
-   Dependabot uses the `uv` ecosystem for that reason.
+   `make install` runs `uv sync --all-extras --locked`, so a fresh checkout is
+   ready for the Python-backed targets. The lockfile is committed, and CI
+   installs with `uv sync --locked`, so a dependency change has to update
+   `uv.lock` in the same pull request. Dependabot uses the `uv` ecosystem for
+   that reason.
 
    `make hooks` installs the git hooks for this checkout; see
    [Git hooks](#git-hooks).
@@ -35,15 +37,15 @@ installs Python 3.14 for you when it is missing.
 3. **Run the tests:**
 
    ```bash
-   uv run --no-sync make test           # the pytest suite
-   uv run --no-sync make test-coverage  # same tests with a coverage report
+   make test           # the pytest suite
+   make test-coverage  # same tests with a coverage report
    ```
 
    The suite runs under pytest-xdist by default (`-n auto` in the Makefile), so
    local runs and CI share scheduling. For a serial run, clear the arguments:
 
    ```bash
-   uv run --no-sync make test PYTEST_ARGS=
+   make test PYTEST_ARGS=
    ```
 
 4. **Lint and format:**
@@ -52,9 +54,9 @@ installs Python 3.14 for you when it is missing.
    for types. Run the read-only checks first:
 
    ```bash
-   uv run --no-sync make format-check
-   uv run --no-sync make lint
-   uv run --no-sync make type-check
+   make format-check
+   make lint
+   make type-check
    ```
 
    The SPDX header check is part of `make lint`.
@@ -62,8 +64,8 @@ installs Python 3.14 for you when it is missing.
    Apply fixes with:
 
    ```bash
-   uv run --no-sync make format
-   uv run --no-sync make lint-fix
+   make format
+   make lint-fix
    ```
 
    Code ordering follows the [code ordering rules](./AGENTS.md#code-ordering);
@@ -72,11 +74,11 @@ installs Python 3.14 for you when it is missing.
    and timezone rules. Suppress a finding with a coded `# noqa` and a reason,
    never a bare one.
 
-The `uv run --no-sync` prefix uses the environment that `uv sync` just built,
-without resolving it again or requiring activation. Run every Python-backed Make
-target through it; do not activate `.venv`. `make check` must pass before you
-open a pull request. On Windows, `make` is not installed by default; install it,
-or run the underlying `python -m ...` commands through `uv run`.
+The Makefile runs every Python-backed target through `uv run --no-sync python`,
+so plain `make` uses the environment `make install` built, without resolving it
+again or requiring activation. `make check` must pass before you open a pull
+request. On Windows, `make` is not installed by default; install it, or run the
+underlying `uv run --no-sync python -m ...` commands.
 
 If the environment breaks, rebuild it. Every script in `.venv/bin` records the
 absolute path of the interpreter that created it, so uninstalling or upgrading
@@ -84,7 +86,7 @@ that Python makes all of them fail:
 
 ```bash
 rm -rf .venv
-uv sync --all-extras --locked
+make install
 ```
 
 ## Make targets
@@ -99,15 +101,10 @@ wheel smoke test, and the dependency audit.
 reflowed at 80 columns, YAML is linted at 120, and TOML is formatted with
 taplo's defaults. `CHANGELOG.md` and `uv.lock` are generated and excluded.
 
-Every Python target runs `python -m ...`, so `PYTHON` selects the interpreter.
-Run targets through uv so they use the locked environment:
-
-```bash
-uv run --no-sync make check
-```
-
-CI sets `PYTHON=python` because its interpreter is already prepared by the
-workflow. The extra tools and network access `check-full` needs are listed in
+Every Python target runs `python -m ...` through `PYTHON`, which defaults to
+`uv run --no-sync python`, so `make check` uses the locked environment. Set
+`PYTHON` to select a different interpreter; CI sets `PYTHON=python`. The extra
+tools and network access `check-full` needs are listed in
 [`AGENTS.md`](AGENTS.md#interpreter-and-environment).
 
 ## Git hooks
@@ -126,8 +123,9 @@ The hooks are declared in `.pre-commit-config.yaml`:
 - `commit-msg` runs `gitlint` with the checked-in `.gitlint` configuration. See
   [Pull Request Process](#pull-request-process) for the commit rules.
 
-The hooks run their tools through `uv run --no-sync`, so they use the locked
-environment without activating it. `SKIP=ruff-check git commit` skips one hook.
+The pre-push hook runs its tools through `make`, which uses the locked
+environment without activating it. The per-file hooks call their console scripts
+through uv directly. `SKIP=ruff-check git commit` skips one hook.
 
 ## Issue and PR bodies
 
@@ -185,7 +183,7 @@ rules.
    [CI checks](.github/workflows/ci.yml) before you push:
 
    ```bash
-   uv run --no-sync make check-full
+   make check-full
    ```
 
    `make check` runs the fast checks while you iterate. See

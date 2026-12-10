@@ -20,13 +20,13 @@ toolchain and there must not be one.
 
 Run these from the repository root.
 
-- Set up a checkout: `uv sync --all-extras --locked`
+- Set up a checkout: `make install` (or `uv sync --all-extras --locked`)
 - Run the CLI from the checkout: `uv run --no-sync git-ferret ...`
-- Run a Make target: `uv run --no-sync make <target>`
-- Fast local check: `uv run --no-sync make check`
-- Workflow and link checks alone: `uv run --no-sync make check-repo`
-- Docs and config checks alone: `uv run --no-sync make check-docs`
-- Full local check before a PR: `uv run --no-sync make check-full`
+- Run a Make target: `make <target>`
+- Fast local check: `make check`
+- Workflow and link checks alone: `make check-repo`
+- Docs and config checks alone: `make check-docs`
+- Full local check before a PR: `make check-full`
 - Install hooks: `make hooks`
 - List targets: `make help`
 - Try the latest commit:
@@ -39,11 +39,11 @@ than trusting a copy.
 
 ### Interpreter and environment
 
-`uv sync` builds `.venv`; `uv run --no-sync` uses it without resolving the
-lockfile again. Do not activate the environment or pass `PYTHON`; plain `make`
-falls back to the system interpreter and will not find ruff or pyright. The
+`make install` builds `.venv` from the lockfile. Every Python-backed target runs
+through `PYTHON`, which defaults to `uv run --no-sync python`, so plain `make`
+uses that environment without activating it or resolving the lockfile again. The
 import package lives under `src/`, so the checkout has to be installed before
-Python code can import it; `uv sync` is what installs it.
+Python code can import it; `make install` is what installs it.
 
 `uvx` and `uv tool install` resolve the GitHub repository, not the checkout. Use
 `uv run` to test local edits, and `uvx` only to reproduce the released command.
@@ -240,8 +240,8 @@ combine with `--body-file`, so write a filled copy to a file and pass
   jobs; `dependency-review` and `CodeQL` are required separately. Its `needs`
   list is the authoritative set of required jobs. The test job runs on Linux;
   the nightly workflow repeats it on macOS and Windows and checks external
-  documentation links, and it is not part of the gate. Run
-  `uv run --no-sync make check-full` locally.
+  documentation links, and it is not part of the gate. Run `make check-full`
+  locally.
 - The `Semantic Pull Request` workflow in
   `.github/workflows/semantic-pull-request.yml` validates the title on `opened`,
   `reopened`, `edited`, and `synchronize`. It uses the action's default

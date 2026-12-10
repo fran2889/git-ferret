@@ -584,9 +584,9 @@ ______________________________________________________________________
 git-ferret uses Python 3.14, uv, and GNU make. From a checkout:
 
 ```console
-$ uv sync --all-extras --locked
+$ make install
 $ make hooks
-$ uv run --no-sync make check
+$ make check
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) covers the full setup, the Make targets, the
