@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.1](https://github.com/fran2889/git-ferret/compare/v0.1.0...v0.1.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **makefile:** run targets in the uv environment ([#104](https://github.com/fran2889/git-ferret/issues/104)) ([bfddf60](https://github.com/fran2889/git-ferret/commit/bfddf60a85069ddeeec87a87066f8fcd80671c41))
+* **report:** preserve fetch history for local-only repositories ([#60](https://github.com/fran2889/git-ferret/issues/60)) ([171b0d9](https://github.com/fran2889/git-ferret/commit/171b0d9e157cac52d8600672d4ea070bdffdaa88))
+
+
+### Documentation
+
+* add branch slug and prefix rules ([#95](https://github.com/fran2889/git-ferret/issues/95)) ([f4a6f2d](https://github.com/fran2889/git-ferret/commit/f4a6f2da3e6cae812697cca0227d82015ab53a31))
+* add the comment rules to AGENTS ([#103](https://github.com/fran2889/git-ferret/issues/103)) ([e696c4f](https://github.com/fran2889/git-ferret/commit/e696c4fcb372d7f59864a1fc5237f09b28847736))
+* **contributing:** restructure contributor guide ([#80](https://github.com/fran2889/git-ferret/issues/80)) ([86f4122](https://github.com/fran2889/git-ferret/commit/86f4122979e9bac5e2d5abe3bbdd1b64c9650dbb))
+
 ## 0.1.0 (2026-12-03)
 
 
