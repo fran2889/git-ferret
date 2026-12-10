@@ -41,8 +41,7 @@ than trusting a copy.
 
 `make install` builds `.venv` from the lockfile. Every Python-backed target runs
 through `PYTHON`, which defaults to `uv run --no-sync python`, so plain `make`
-uses that environment without activating it or resolving the lockfile again.
-Pass `PYTHON=python` only inside an environment you have already activated. The
+uses that environment without activating it or resolving the lockfile again. The
 import package lives under `src/`, so the checkout has to be installed before
 Python code can import it; `make install` is what installs it.
 

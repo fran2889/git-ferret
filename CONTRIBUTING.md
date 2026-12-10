@@ -76,9 +76,9 @@ installs Python 3.14 for you when it is missing.
 
 The Makefile runs every Python-backed target through `uv run --no-sync python`,
 so plain `make` uses the environment `make install` built, without resolving it
-again or requiring activation. Do not activate `.venv`. `make check` must pass
-before you open a pull request. On Windows, `make` is not installed by default;
-install it, or run the underlying `uv run --no-sync python -m ...` commands.
+again or requiring activation. `make check` must pass before you open a pull
+request. On Windows, `make` is not installed by default; install it, or run the
+underlying `uv run --no-sync python -m ...` commands.
 
 If the environment breaks, rebuild it. Every script in `.venv/bin` records the
 absolute path of the interpreter that created it, so uninstalling or upgrading
@@ -103,10 +103,8 @@ taplo's defaults. `CHANGELOG.md` and `uv.lock` are generated and excluded.
 
 Every Python target runs `python -m ...` through `PYTHON`, which defaults to
 `uv run --no-sync python`, so `make check` uses the locked environment. Set
-`PYTHON` to select a different interpreter, for example
-`make check PYTHON=python` inside a prepared environment. CI sets
-`PYTHON=python` because its interpreter is already prepared by the workflow. The
-extra tools and network access `check-full` needs are listed in
+`PYTHON` to select a different interpreter; CI sets `PYTHON=python`. The extra
+tools and network access `check-full` needs are listed in
 [`AGENTS.md`](AGENTS.md#interpreter-and-environment).
 
 ## Git hooks
