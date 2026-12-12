@@ -228,6 +228,7 @@ combine with `--body-file`, so write a filled copy to a file and pass
   correct, so do not pad it.
 - An acceptance criterion never says "CI passes": the CI jobs below are the
   merge gate.
+- Never apply Dependabot's automation labels by hand.
 
 ### Branches, titles, and CI
 
@@ -249,9 +250,6 @@ combine with `--body-file`, so write a filled copy to a file and pass
   letter or ends with a period, except for an ellipsis. Add its
   `semantic-pull-request` check to the `Protect main` ruleset so it blocks
   merges.
-- Issue titles: imperative, descriptive, no trailing period. Issue templates
-  apply `bug` and `enhancement`; add other labels deliberately, and never apply
-  Dependabot's automation labels by hand.
 - Dependabot uses the `uv` ecosystem so its pull requests update `uv.lock` as
   well as `pyproject.toml`.
 
