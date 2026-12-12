@@ -5,8 +5,12 @@ body:
     - type: markdown
       attributes:
           value: |
-              Wrong reports are usually the install or the fetch. Check the
-              [troubleshooting section](https://github.com/fran2889/git-ferret#troubleshooting) first.
+              Before submitting, check the
+              [troubleshooting section](https://github.com/fran2889/git-ferret#troubleshooting)
+              first.
+
+              Confirm you are on the latest version and that this is not a
+              known issue.
     - type: textarea
       id: description
       attributes:
@@ -96,12 +100,3 @@ body:
           description: Drag in a capture that shows the problem. Paste text output into Report or Error Output instead.
       validations:
           required: false
-    - type: checkboxes
-      id: preflight
-      attributes:
-          label: Before submitting
-          options:
-              - label: I checked the troubleshooting section and this is not a known issue
-                required: true
-              - label: I am on the latest version
-                required: true
