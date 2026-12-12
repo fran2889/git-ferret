@@ -5,9 +5,12 @@ body:
     - type: markdown
       attributes:
           value: |
-              Wrong reports are usually the install or the fetch. Check the
+              Before submitting, check the
               [troubleshooting section](https://github.com/fran2889/git-ferret#troubleshooting)
-              first, and confirm you are on the latest version.
+              first. Wrong reports are usually an install or a fetch problem.
+
+              Confirm you are on the latest version and that this is not a
+              known issue.
     - type: textarea
       id: description
       attributes:
