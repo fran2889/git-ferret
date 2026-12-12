@@ -203,9 +203,7 @@ rules.
 
    Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
    [enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in
-   `.github/ISSUE_TEMPLATE/`. They apply the `bug` and `enhancement` labels. Add
-   any other label deliberately. Do not hand-apply Dependabot's automation
-   labels.
+   `.github/ISSUE_TEMPLATE/`.
 
 ## Tests
 

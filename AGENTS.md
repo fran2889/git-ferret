@@ -228,7 +228,6 @@ combine with `--body-file`, so write a filled copy to a file and pass
   correct, so do not pad it.
 - An acceptance criterion never says "CI passes": the CI jobs below are the
   merge gate.
-- Never apply Dependabot's automation labels by hand.
 
 ### Branches, titles, and CI
 
