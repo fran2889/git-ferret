@@ -7,7 +7,7 @@ body:
           value: |
               Before submitting, check the
               [troubleshooting section](https://github.com/fran2889/git-ferret#troubleshooting)
-              first. Wrong reports are usually an install or a fetch problem.
+              first.
 
               Confirm you are on the latest version and that this is not a
               known issue.
