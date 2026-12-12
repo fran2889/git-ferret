@@ -7,7 +7,8 @@ labels: enhancement
 <!--
 Shared body rules: CONTRIBUTING.md, Issue and PR bodies.
 Say what is missing or wrong today, and why it matters. Do not restate the title.
-Name the affected command, flag, report output, or config file in the Description.
+Name the affected command, flag, report output, or config file in the
+Description.
 Delete Open Questions when there are none.
 -->
 
