@@ -142,7 +142,7 @@ ______________________________________________________________________
 - Produces: `docformatter` and `interrogate` importable through `$(PYTHON)`,
   with both tool sections in `pyproject.toml`.
 
-- [ ] **Step 1: Add the lint dependencies**
+- [x] **Step 1: Add the lint dependencies**
 
 In the `lint` extra, add these two lines before `mdformat~=1.0`:
 
@@ -151,7 +151,7 @@ In the `lint` extra, add these two lines before `mdformat~=1.0`:
   "interrogate~=1.7.0",
 ```
 
-- [ ] **Step 2: Add the tool configuration**
+- [x] **Step 2: Add the tool configuration**
 
 Insert after `[tool.ruff.lint.per-file-ignores]` and before `[tool.pyright]`:
 
@@ -172,14 +172,14 @@ ignore-semiprivate = true
 `wrap-descriptions = 80` is deliberate: 88 splits the two inline literals in the
 current tree. `non-cap = ["git"]` keeps the command name lowercase.
 
-- [ ] **Step 3: Refresh the lockfile and install**
+- [x] **Step 3: Refresh the lockfile and install**
 
 ```bash
 uv lock
 uv sync --all-extras --locked
 ```
 
-- [ ] **Step 4: Verify the tools and the current measurements**
+- [x] **Step 4: Verify the tools and the current measurements**
 
 ```bash
 uv run --no-sync python -m docformatter --version
@@ -192,7 +192,7 @@ Expected: `docformatter 1.7.8`; `interrogate, version 1.7.0`; the coverage run
 prints `PASSED (minimum: 100.0%, actual: 100.0%)`; the formatter check exits 3
 and lists the files that still need reflow.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Tick Task 2's steps in the plan first.
 
