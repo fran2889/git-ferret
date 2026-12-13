@@ -10,8 +10,8 @@ branch merged and later reverted stays an ancestor and is reported "merged".
 
 The test instead asks the behavioural question directly, by performing a real
 three-way merge in memory and comparing the resulting tree to the base tree.
-``git merge-tree --write-tree`` does this without touching a worktree, an
-index, or a ref.
+``git merge-tree --write-tree`` does this without touching a worktree, an index,
+or a ref.
 
 Known limitation: a branch merged and then reverted still reports MERGED, since
 the revert does not remove ancestry and the merge genuinely is a no-op. This is

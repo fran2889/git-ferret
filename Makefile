@@ -15,6 +15,7 @@ LYCHEE ?= lychee
 ZIZMOR ?= zizmor
 TAPLO ?= $(UV_RUN) taplo
 SOURCES := src/git_ferret tests
+DOCSTRING_SOURCES := src/git_ferret
 
 .PHONY: help install hooks format format-check format-py format-py-check format-md format-md-check format-toml format-toml-check lint lint-fix lint-yaml type-check check-docs check-repo audit clean build smoke test test-coverage check check-full
 
@@ -33,10 +34,12 @@ format: format-py format-md format-toml ## Format Python, Markdown, and TOML
 
 format-check: format-py-check format-md-check format-toml-check ## Check Python, Markdown, and TOML formatting
 
-format-py: ## Format Python with ruff
+format-py: ## Format Python docstrings and code
+	$(PYTHON) -m docformatter --in-place $(DOCSTRING_SOURCES) || test $$? -eq 3
 	$(PYTHON) -m ruff format $(SOURCES)
 
-format-py-check: ## Check Python formatting with ruff
+format-py-check: ## Check Python docstring and code formatting
+	$(PYTHON) -m docformatter --check $(DOCSTRING_SOURCES)
 	$(PYTHON) -m ruff format --check $(SOURCES)
 
 format-md: ## Format and reflow Markdown with mdformat

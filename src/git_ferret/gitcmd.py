@@ -33,8 +33,8 @@ class GitError(Exception):
     """A git command ran and failed, or did not finish within the timeout.
 
     Carries the code and stderr for reporting. A git that could not be executed
-    at all is :class:`GitUnavailableError`, not this: that is an environment failure,
-    not a repository one.
+    at all is :class:`GitUnavailableError`, not this: that is an environment
+    failure, not a repository one.
     """
 
     def __init__(self, args: list[str], returncode: int, stderr: str) -> None:
@@ -93,10 +93,10 @@ def run_git(repo: Path, *args: str, check: bool = False) -> CompletedProcess:
     ``check=False`` a non-zero exit is returned rather than raised, which lets
     callers ask git questions whose answer *is* the exit code.
 
-    A git that cannot be executed at all raises :class:`GitUnavailableError`, while a
-    git that runs past the timeout raises :class:`GitError`. Keeping those apart
-    lets a per-repository handler skip a slow repository without swallowing an
-    environment failure that makes every repository unreadable.
+    A git that cannot be executed at all raises :class:`GitUnavailableError`,
+    while a git that runs past the timeout raises :class:`GitError`. Keeping
+    those apart lets a per-repository handler skip a slow repository without
+    swallowing an environment failure that makes every repository unreadable.
     """
     # UTF-8 explicitly, not the locale default: on Windows the default is the
     # console code page, which turns a branch name such as "café" into a

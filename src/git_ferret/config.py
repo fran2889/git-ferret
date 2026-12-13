@@ -103,7 +103,7 @@ class Config:
 
     @classmethod
     def load(cls, path: Path | None = None) -> Config:
-        """Read the TOML config. A missing file is not an error.
+        """Read the TOML config; a missing file is not an error.
 
         A file that exists but cannot be understood raises :class:`ConfigError`
         rather than surfacing as a traceback: in a weekly cron job a crash and a

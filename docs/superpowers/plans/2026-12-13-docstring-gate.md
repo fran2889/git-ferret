@@ -225,7 +225,7 @@ ______________________________________________________________________
   green on the reflowed tree. Later tasks rely on that check being part of
   `format-check`.
 
-- [ ] **Step 1: Reword the three two-sentence summaries**
+- [x] **Step 1: Reword the three two-sentence summaries**
 
 Apply these exact replacements:
 
@@ -247,7 +247,7 @@ The first two become one sentence instead of being expanded by the formatter.
 The third stays a one-sentence summary with its existing description; that is
 what avoids the `docformatter` body corruption.
 
-- [ ] **Step 2: Wire the formatter into `format-py`**
+- [x] **Step 2: Wire the formatter into `format-py`**
 
 Add `DOCSTRING_SOURCES := src/git_ferret` after the `SOURCES` line. Replace the
 two targets:
@@ -265,7 +265,7 @@ format-py-check: ## Check Python docstring and code formatting
 The `|| test $$? -eq 3` accepts `docformatter`'s "files changed" exit code and
 still fails on 1 or 2.
 
-- [ ] **Step 3: Run the formatter**
+- [x] **Step 3: Run the formatter**
 
 ```bash
 uv run --no-sync make format-py
@@ -275,7 +275,7 @@ Expected: `docformatter` rewrites seven files, the recipe succeeds despite exit
 3, and `ruff format` leaves the result unchanged. `git diff --stat` shows the
 seven source files plus the `Makefile`.
 
-- [ ] **Step 4: Verify idempotence and the two formatter limits**
+- [x] **Step 4: Verify idempotence and the two formatter limits**
 
 ```bash
 git diff > /tmp/docstring-gate-before.diff
@@ -314,7 +314,7 @@ for path in sorted(root.rglob("*.py")):
 PY
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add Makefile src/git_ferret
