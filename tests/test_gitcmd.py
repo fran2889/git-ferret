@@ -14,11 +14,26 @@ from git_ferret.gitcmd import (
     TIMEOUT_EXIT,
     GitError,
     GitUnavailableError,
+    _git_env,  # pyright: ignore[reportPrivateUsage]
     require_git,
     run_git,
     run_git_text,
 )
 from tests.helpers import commit, make_repo
+
+# The independent side of the contract: dropping a name from the implementation
+# must fail a test instead of silently removing that test's case.
+_REPOSITORY_ENV_NAMES = (
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_CEILING_DIRECTORIES",
+    "GIT_COMMON_DIR",
+    "GIT_DIR",
+    "GIT_INDEX_FILE",
+    "GIT_NAMESPACE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_PREFIX",
+    "GIT_WORK_TREE",
+)
 
 
 def test_run_git_text_returns_stdout(tmp_path: Path):
@@ -39,6 +54,40 @@ def test_run_git_check_false_does_not_raise(tmp_path: Path):
     repo = make_repo(tmp_path / "r")
     proc = run_git(repo, "rev-parse", "does-not-exist")
     assert proc.returncode != 0
+
+
+def test_a_hook_environment_does_not_redirect_the_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # Git exports GIT_DIR and friends to hooks. Inheriting them makes every
+    # ``-C`` call read the hook's repository, which is how a pre-push run
+    # corrupted the checkout's index; the path passed to run_git must win.
+    target = make_repo(tmp_path / "target")
+    other = make_repo(tmp_path / "other")
+    monkeypatch.setenv("GIT_DIR", str(other / ".git"))
+    monkeypatch.setenv("GIT_COMMON_DIR", str(other / ".git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(other))
+    monkeypatch.setenv("GIT_PREFIX", "")
+    top = run_git_text(target, "rev-parse", "--show-toplevel")
+    assert Path(top).resolve() == target.resolve()
+
+
+def test_an_inherited_index_does_not_replace_the_repository_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    repo = make_repo(tmp_path / "repo")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    monkeypatch.setenv("GIT_INDEX_FILE", str(tmp_path / "foreign-index"))
+    assert run_git_text(repo, "status", "--porcelain") == ""
+
+
+@pytest.mark.parametrize("name", _REPOSITORY_ENV_NAMES)
+def test_every_repository_environment_name_is_dropped(
+    name: str, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv(name, "inherited")
+    assert name not in _git_env()
 
 
 def test_a_missing_git_binary_is_git_unavailable(
