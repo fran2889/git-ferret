@@ -139,6 +139,13 @@ The conventions the tools cannot check are reviewed by hand:
   options object; `RunOptions` is the pattern.
 - Public APIs document the contract a caller needs, including injected
   dependencies. Treat untrusted input as `object` and narrow it before use.
+- Docstrings: `make docstring-check` measures coverage over the public surface
+  of `src/git_ferret/` and fails below 100 percent. Private helpers, nested
+  functions, and tests are out of scope. `make format` reflows docstrings with
+  docformatter at 88 columns for the summary and 80 for the description. The
+  summary is one sentence. docformatter 1.7.8 can split an inline literal or
+  corrupt a two-sentence summary followed by a description, and it accepts the
+  corrupted result; read the diff and reword rather than lowering the gate.
 - Use `from __future__ import annotations` in modules that benefit from it.
 - Prose: no em dashes; use a colon, a semicolon, or two sentences. Use the
   Oxford comma.

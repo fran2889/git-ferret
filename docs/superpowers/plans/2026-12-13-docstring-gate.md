@@ -457,7 +457,7 @@ ______________________________________________________________________
 - Produces: the documented contract `AGENTS.md` and `CONTRIBUTING.md` already
   point at.
 
-- [ ] **Step 1: Add the agent guidance**
+- [x] **Step 1: Add the agent guidance**
 
 Add a `### Docstrings` section after `### Code ordering` and before
 `## Testing`:
@@ -476,7 +476,7 @@ Add a `### Docstrings` section after `### Code ordering` and before
   and reword; do not lower the gate.
 ```
 
-- [ ] **Step 2: Add the contributor guidance**
+- [x] **Step 2: Add the contributor guidance**
 
 Add this bullet to the "Code conventions" list in `CONTRIBUTING.md`, after the
 public-API bullet:
@@ -491,7 +491,7 @@ public-API bullet:
   corrupted result; read the diff and reword rather than lowering the gate.
 ```
 
-- [ ] **Step 3: Format and check the docs**
+- [x] **Step 3: Format and check the docs**
 
 ```bash
 uv run --no-sync python -m mdformat AGENTS.md CONTRIBUTING.md
@@ -500,7 +500,7 @@ uv run --no-sync make format-md-check
 
 Expected: both commands exit 0, and only the two edited files change.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add AGENTS.md CONTRIBUTING.md \
