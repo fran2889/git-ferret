@@ -41,6 +41,31 @@ def test_run_git_check_false_does_not_raise(tmp_path: Path):
     assert proc.returncode != 0
 
 
+def test_a_hook_environment_does_not_redirect_the_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # Git exports GIT_DIR and friends to hooks. Inheriting them makes every
+    # ``-C`` call read the hook's repository, which is how a pre-push run
+    # corrupted the checkout's index; the path passed to run_git must win.
+    target = make_repo(tmp_path / "target")
+    other = make_repo(tmp_path / "other")
+    monkeypatch.setenv("GIT_DIR", str(other / ".git"))
+    monkeypatch.setenv("GIT_COMMON_DIR", str(other / ".git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(other))
+    monkeypatch.setenv("GIT_PREFIX", "")
+    assert run_git_text(target, "rev-parse", "--show-toplevel") == str(target.resolve())
+
+
+def test_an_inherited_index_does_not_replace_the_repository_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    repo = make_repo(tmp_path / "repo")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    monkeypatch.setenv("GIT_INDEX_FILE", str(tmp_path / "foreign-index"))
+    assert run_git_text(repo, "status", "--porcelain") == ""
+
+
 def test_a_missing_git_binary_is_git_unavailable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):

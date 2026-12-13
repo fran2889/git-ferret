@@ -11,6 +11,7 @@ can do to a repository is the argv assembled by :func:`run_git`.
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -27,6 +28,35 @@ TIMEOUT_EXIT = 124
 # Re-exported so callers can name this return type without importing
 # ``subprocess`` outside this module.
 CompletedProcess = subprocess.CompletedProcess[str]
+
+# Git variables that point a command at a repository, worktree, or index other
+# than the one named by ``-C``. Hooks export them, and a child process inherits
+# them: without this filter, a test fixture run from a pre-push hook writes its
+# temp repository's index into the checkout that invoked the hook.
+_REPOSITORY_ENV_VARS = (
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_CEILING_DIRECTORIES",
+    "GIT_COMMON_DIR",
+    "GIT_DIR",
+    "GIT_INDEX_FILE",
+    "GIT_NAMESPACE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_PREFIX",
+    "GIT_WORK_TREE",
+)
+
+
+def _git_env() -> dict[str, str]:
+    """Return the environment for a git call, with repository redirections removed.
+
+    Environment names are compared case-insensitively so a Windows hook that
+    exports ``git_dir`` is filtered like ``GIT_DIR``.
+    """
+    return {
+        key: value
+        for key, value in os.environ.items()
+        if key.upper() not in _REPOSITORY_ENV_VARS
+    }
 
 
 class GitError(Exception):
@@ -89,7 +119,9 @@ def run_git(repo: Path, *args: str, check: bool = False) -> CompletedProcess:
     """Run ``git`` in *repo* with captured text output.
 
     ``-C`` is always passed rather than setting ``cwd``, so no caller can
-    accidentally depend on this process's working directory. With the default
+    accidentally depend on this process's working directory. The environment is
+    stripped of git's repository redirections, so *repo* stays authoritative
+    even when git-ferret itself runs from a git hook. With the default
     ``check=False`` a non-zero exit is returned rather than raised, which lets
     callers ask git questions whose answer *is* the exit code.
 
@@ -111,6 +143,7 @@ def run_git(repo: Path, *args: str, check: bool = False) -> CompletedProcess:
             encoding="utf-8",
             errors="replace",
             timeout=TIMEOUT_SECONDS,
+            env=_git_env(),
         )
     except subprocess.TimeoutExpired:
         raise GitError(
