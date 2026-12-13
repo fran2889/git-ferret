@@ -43,8 +43,6 @@ toolchain and there must not be one.
   clean worktree or a clean unchecked-out branch behind its upstream. The
   unchecked-out path is skipped while a rebase, am, or bisect is in progress in
   the repository. Do not add another write.
-- Python 3.14 or newer, and git 2.38 or newer because the merge test uses
-  `merge-tree --write-tree`.
 - Preserve unrelated working-tree changes in any file you edit.
 
 ### Git boundary
@@ -114,16 +112,18 @@ exists. Do not leave finished work unchecked or batch the updates at the end.
 
 ### Code ordering
 
-The general manual ordering rules (step-down order, class body order,
-module-level declarations, and positional parameters) live in
-[CONTRIBUTING.md](./CONTRIBUTING.md#code-conventions). Apply them when adding or
-moving code, and do not reorder untouched code to satisfy them.
+Ruff and Pyright have no member-ordering rule, so the class and member group
+order is review guidance, not a gate. The general manual ordering rules
+(step-down order, module-level declarations, and positional parameters) live in
+[CONTRIBUTING.md](./CONTRIBUTING.md#code-conventions). Apply both the group
+order stated here and the manual conventions when adding or moving code, and do
+not reorder untouched code to satisfy them.
 
 The field source-order and override rules below stay here because human
 contributors are unlikely to reorder existing fields, while agents may.
 
 - Class groups: fields; special methods and the constructor; the remaining
-  methods in step-down order. Do not group by visibility.
+  methods in step-down order.
 - Fields keep source order within their group. Do not reorder initialized
   fields.
 - An override keeps the base class order.
@@ -177,7 +177,8 @@ copy to a file and pass `--body-file`.
 - release-please is the only release path. Do not hand-edit versions, tags, or
   the release manifest; it opens the release pull request and the release
   workflow publishes the draft. The release flow and the recovery procedure for
-  a failed build are in [docs/PYPI_PUBLISHING.md](./docs/PYPI_PUBLISHING.md).
+  a failed build are in
+  [docs/PYPI_PUBLISHING.md](./docs/PYPI_PUBLISHING.md#recovering-a-failed-release-build).
 - PyPI publishing is manual and lives in
   `.github/workflows/publish-to-pypi.yml`. Do not add a stored token; it uses
   trusted publishing through the protected `pypi` environment.
