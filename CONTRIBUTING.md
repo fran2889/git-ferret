@@ -103,9 +103,11 @@ make install
 **Git hooks.** `make hooks` installs the [`pre-commit`](https://pre-commit.com)
 hooks declared in `.pre-commit-config.yaml`:
 
-- `pre-commit` runs `ruff check --fix` and `ruff format` on staged Python files.
-- `pre-push` runs `make type-check test check-docs`, so the slower gates fail
-  before CI sees them.
+- `pre-commit` runs `ruff check --fix`, `docformatter`, and `ruff format` on
+  staged Python files. A hook that rewrites a file aborts the commit; re-stage
+  and commit again.
+- `pre-push` runs `make type-check test check-docs docstring-check`, so the
+  slower gates fail before CI sees them.
 - `commit-msg` runs `gitlint` with the checked-in `.gitlint` configuration. See
   [Pull request process](#pull-request-process) for the commit rules.
 
