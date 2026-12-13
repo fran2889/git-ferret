@@ -46,19 +46,6 @@ _REPOSITORY_ENV_VARS = (
 )
 
 
-def _git_env() -> dict[str, str]:
-    """Return the environment for a git call, with repository redirections removed.
-
-    Environment names are compared case-insensitively so a Windows hook that
-    exports ``git_dir`` is filtered like ``GIT_DIR``.
-    """
-    return {
-        key: value
-        for key, value in os.environ.items()
-        if key.upper() not in _REPOSITORY_ENV_VARS
-    }
-
-
 class GitError(Exception):
     """A git command ran and failed, or did not finish within the timeout.
 
@@ -154,6 +141,19 @@ def run_git(repo: Path, *args: str, check: bool = False) -> CompletedProcess:
     if check and proc.returncode != 0:
         raise GitError(list(args), proc.returncode, proc.stderr)
     return proc
+
+
+def _git_env() -> dict[str, str]:
+    """Return the environment for a git call, with repository redirections removed.
+
+    Environment names are compared case-insensitively so a Windows hook that
+    exports ``git_dir`` is filtered like ``GIT_DIR``.
+    """
+    return {
+        key: value
+        for key, value in os.environ.items()
+        if key.upper() not in _REPOSITORY_ENV_VARS
+    }
 
 
 def run_git_text(repo: Path, *args: str) -> str:
