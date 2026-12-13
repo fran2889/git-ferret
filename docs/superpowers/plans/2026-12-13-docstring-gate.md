@@ -349,8 +349,11 @@ Add `docstring-check` to the `.PHONY` list. Add this target after `lint-yaml`:
 
 ```make
 docstring-check: ## Check docstring coverage on the public surface
-	$(PYTHON) -m interrogate $(DOCSTRING_SOURCES)
+	$(PYTHON) -m interrogate --fail-under 100 $(DOCSTRING_SOURCES)
 ```
+
+The flag pins the floor in the recipe. A config that is not discovered then
+fails at 88.9 percent instead of passing at interrogate's 80 percent default.
 
 Add `docstring-check` to both aggregate targets:
 

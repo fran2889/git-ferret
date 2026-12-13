@@ -127,6 +127,8 @@ surface already meets it without filler.
 - Tool: `interrogate~=1.7.0`, in the `lint` extra.
 - Config in `pyproject.toml`: `fail-under = 100`, `ignore-private = true`,
   `ignore-semiprivate = true`, `ignore-nested-functions = true`.
+- The Makefile target also passes `--fail-under 100`, so a config that is not
+  discovered cannot fall back to interrogate's default of 80 percent.
 - Magic methods and `__init__` stay counted, matching `D105` and `D107`.
 - The measured set is `src/git_ferret/` only. `tests/` stays exempt from `D` and
   out of the coverage run.

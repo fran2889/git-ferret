@@ -66,7 +66,7 @@ lint-yaml: ## Lint YAML with yamllint
 	git ls-files -z -- '*.yml' '*.yaml' | xargs -0 $(PYTHON) -m yamllint --strict -c .yamllint.yml
 
 docstring-check: ## Check docstring coverage on the public surface
-	$(PYTHON) -m interrogate $(DOCSTRING_SOURCES)
+	$(PYTHON) -m interrogate --fail-under 100 $(DOCSTRING_SOURCES)
 
 type-check: ## Type check with pyright (strict)
 	$(PYTHON) -m pyright --pythonpath "$(PYTHON_EXE)"
