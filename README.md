@@ -41,9 +41,9 @@ ______________________________________________________________________
 
 ## Installation
 
-git-ferret needs `git` 2.38 or newer and Python 3.14 or newer, which
-[uv](https://docs.astral.sh/uv/) installs for you if you do not have it. The git
-floor is `merge-tree --write-tree`, which `merged` relies on.
+git-ferret needs `git` 2.38 or newer and Python 3.14 or newer.
+[uv](https://docs.astral.sh/uv/) installs Python for you if you do not have it.
+The git floor is `merge-tree --write-tree`, which `merged` relies on.
 
 Install uv first, then choose a route below.
 
@@ -92,8 +92,6 @@ immediately:
 ```console
 $ uv tool install --editable .
 ```
-
-A run over a directory of real repositories prints a report and exits 0.
 
 ______________________________________________________________________
 
@@ -194,7 +192,7 @@ must be kept comes out as `[UNSAFE TO DELETE]`, never as `[OK]`.
 | ----------------- | --------------------------- | --------------------------------------------------------------------------------------------------- |
 | `PATH`            | `local`, `remote`, `merged` | Directory to scan recursively. Defaults to `.`.                                                     |
 | `--no-fetch`      | `local`, `remote`, `merged` | Skip `git fetch --all --prune` and read the existing refs.                                          |
-| `--quiet`, `-q`   | `local`, `remote`, `merged` | Hide clean repositories; `merged` also hides unmerged branches.                                     |
+| `--quiet`, `-q`   | `local`, `remote`, `merged` | Hide repositories with no findings; `merged` also hides unmerged branches.                          |
 | `--update`        | `local`                     | Fast-forward clean worktrees and unchecked-out branches behind their upstream. The only write path. |
 | `--author SUBSTR` | `remote`, `merged`          | Substring of `Name <email>`. Repeatable, or comma-separated.                                        |
 | `--branch SUBSTR` | `remote`, `merged`          | Substring of the branch name. Repeatable, or comma-separated.                                       |
@@ -384,8 +382,9 @@ Findings alone never change the exit code, so a weekly cron job can alert on
 `--quiet` suppresses any repository with no visible findings. For `merged` it
 also hides `[NOT MERGED]`, `[CONFLICTS]`, and `[UNKNOWN]`, so only deletion
 candidates and merged-but-unsafe branches remain; `[NO BASE]`, `[UNREACHABLE]`,
-and the stale warning always print. A quiet run with nothing left to say prints
-nothing, which is easy to test for in a script.
+and the stale warning always print, as does a non-empty `## fast-forwarded`
+block. A quiet run with nothing left to say prints nothing, which is easy to
+test for in a script.
 
 | Exit code | Meaning                                                                                                                  |
 | --------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -478,7 +477,7 @@ $ make check
 [CONTRIBUTING.md](CONTRIBUTING.md) covers the full setup, the Make targets, the
 git hooks, the testing philosophy, and the pull request process.
 `make check-full` runs the local equivalents of the Linux checks, and a nightly
-run repeats them on macOS and Windows. The
+run repeats the test suite on macOS and Windows. The
 [publishing runbook](docs/PYPI_PUBLISHING.md) covers releases.
 
 ______________________________________________________________________
