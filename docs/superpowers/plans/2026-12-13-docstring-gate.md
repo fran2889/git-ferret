@@ -524,7 +524,7 @@ ______________________________________________________________________
 
 - Produces: evidence that the branch is ready.
 
-- [ ] **Step 1: Run the fast gate**
+- [x] **Step 1: Run the fast gate**
 
 ```bash
 uv run --no-sync make check
@@ -532,7 +532,7 @@ uv run --no-sync make check
 
 Expected: PASS, including `docstring-check`.
 
-- [ ] **Step 2: Run the full gate**
+- [x] **Step 2: Run the full gate**
 
 ```bash
 uv run --no-sync make check-full
@@ -542,7 +542,7 @@ Expected: PASS. If `check-repo`, `audit`, or `smoke` cannot run because tooling
 or network is unavailable, record the exact target and failure; do not claim the
 full gate passed.
 
-- [ ] **Step 3: Verify the final tree**
+- [x] **Step 3: Verify the final tree**
 
 ```bash
 git status --short
@@ -552,7 +552,7 @@ git log --oneline origin/main..HEAD
 Expected: no output from `git status --short`, and only the five planned commits
 (design and plan, dependencies, reflow, gate, docs).
 
-- [ ] **Step 4: Tick the remaining plan boxes**
+- [x] **Step 4: Tick the remaining plan boxes**
 
 Tick Task 6's steps and commit the plan if it is not already clean:
 
