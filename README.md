@@ -28,7 +28,6 @@ ______________________________________________________________________
 ## Table of Contents
 
 - [Installation](#installation)
-- [Features](#features)
 - [Usage](#usage)
 - [Reading the Report](#reading-the-report)
 - [How It Decides](#how-it-decides)
@@ -48,18 +47,6 @@ floor is `merge-tree --write-tree`, which `merged` relies on.
 
 Install uv first, then choose a route below.
 
-### Run Without Installing
-
-`uvx` runs the command from the GitHub repository using uv's cache, leaving no
-environment behind and nothing on your `PATH`:
-
-```console
-$ uvx --from git+https://github.com/fran2889/git-ferret git-ferret merged ~/src
-```
-
-The first run clones and builds the package; later runs reuse the cache. Add
-`--refresh` to bypass the cache and pick up a newer commit.
-
 ### Install With uv
 
 Install the latest release from [PyPI](https://pypi.org/project/git-ferret/):
@@ -74,10 +61,13 @@ Or install the latest commit from GitHub:
 $ uv tool install git+https://github.com/fran2889/git-ferret
 ```
 
+To run once without installing, use
+`uvx --from git+https://github.com/fran2889/git-ferret git-ferret merged ~/src`;
+add `--refresh` to bypass the cache.
+
 `uv tool install` puts `git-ferret` on your `PATH` in its own environment, so
-there is no virtual environment to activate. If the shell cannot find it, run
-`uv tool update-shell` and open a new terminal, then confirm with
-`git-ferret --version`.
+there is no virtual environment to activate. If the shell cannot find it, see
+Troubleshooting.
 
 Update with `uv tool upgrade git-ferret` for a PyPI install, or
 `uv tool install --reinstall git+https://github.com/fran2889/git-ferret` for a
@@ -104,24 +94,6 @@ $ uv tool install --editable .
 ```
 
 A run over a directory of real repositories prints a report and exits 0.
-
-______________________________________________________________________
-
-## Features
-
-- **Read-only**: `local --update` is the only write, and it only fast-forwards
-  clean worktrees and clean unchecked-out branches behind their upstream.
-- **Sees squash merges**: `merged` does a real three-way merge in memory instead
-  of testing ancestry.
-- **Trustworthy deletion candidates**: `[SAFE TO DELETE]` requires a merged
-  branch and no unpushed commits on a same-named local branch.
-- **Everything in one scan**: branches, uncommitted changes, detached HEADs,
-  stashes, and IntelliJ shelves.
-- **Filter remote branches**: by author or name, repeatable or comma-separated.
-- **Fresh refs when possible**: fetches before analyzing when a remote is
-  configured; a failed fetch is labeled, not fatal.
-- **Markdown and script friendly**: valid markdown when redirected, and findings
-  never change the exit code.
 
 ______________________________________________________________________
 
@@ -157,9 +129,8 @@ fetched 2026-10-16 09:41:02 · base: origin/main
 
 IntelliJ shelves are listed with their name and modification time, and the
 finding says the contents were not inspected. The reference is the worktree's
-checked-out branch, or the worktree path when HEAD is detached. IntelliJ's
-auto-generated `Uncommitted_changes_before_*` shelf directories are churn rather
-than parked work, so they are skipped.
+checked-out branch, or the worktree path when HEAD is detached. Auto-generated
+`Uncommitted_changes_before_*` shelves are skipped.
 
 `--update` fast-forwards clean worktrees and clean unchecked-out branches that
 are behind their upstream, and reports only what it changed:
@@ -177,9 +148,8 @@ section, among the other findings. How It Decides covers the safety rules.
 
 ### `remote`: Which Remote Branches Can Go?
 
-Remote branches, filtered by author or by name. Useful well beyond "my
-branches": filter by a ticket number and you get every branch for that ticket,
-whoever wrote it.
+Remote branches, filtered by author or by name. Filter by a ticket number to get
+every branch for that ticket, whoever wrote it.
 
 ```console
 $ git-ferret remote ~/src --author you@example.com
@@ -220,17 +190,16 @@ must be kept comes out as `[UNSAFE TO DELETE]`, never as `[OK]`.
 
 ### Options and Arguments
 
-| Option / argument                           | Commands                    | Meaning                                                                                             |
-| ------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------- |
-| `PATH`                                      | `local`, `remote`, `merged` | Directory to scan recursively. Defaults to `.`.                                                     |
-| `--no-fetch`                                | `local`, `remote`, `merged` | Skip `git fetch --all --prune` and read the existing refs.                                          |
-| `--quiet`, `-q`                             | `local`, `remote`, `merged` | Hide clean repositories; `merged` also hides unmerged branches.                                     |
-| `--update`                                  | `local`                     | Fast-forward clean worktrees and unchecked-out branches behind their upstream. The only write path. |
-| `--author SUBSTR`                           | `remote`, `merged`          | Substring of `Name <email>`. Repeatable, or comma-separated.                                        |
-| `--branch SUBSTR`                           | `remote`, `merged`          | Substring of the branch name. Repeatable, or comma-separated.                                       |
-| `--help`                                    | every command               | Show help and exit 0.                                                                               |
-| `--version`                                 | top level                   | Show the installed version and exit 0. Use `git-ferret --version`, not after a subcommand.          |
-| `--install-completion`, `--show-completion` | top level                   | Install or print shell completion for the command.                                                  |
+| Option / argument | Commands                    | Meaning                                                                                             |
+| ----------------- | --------------------------- | --------------------------------------------------------------------------------------------------- |
+| `PATH`            | `local`, `remote`, `merged` | Directory to scan recursively. Defaults to `.`.                                                     |
+| `--no-fetch`      | `local`, `remote`, `merged` | Skip `git fetch --all --prune` and read the existing refs.                                          |
+| `--quiet`, `-q`   | `local`, `remote`, `merged` | Hide clean repositories; `merged` also hides unmerged branches.                                     |
+| `--update`        | `local`                     | Fast-forward clean worktrees and unchecked-out branches behind their upstream. The only write path. |
+| `--author SUBSTR` | `remote`, `merged`          | Substring of `Name <email>`. Repeatable, or comma-separated.                                        |
+| `--branch SUBSTR` | `remote`, `merged`          | Substring of the branch name. Repeatable, or comma-separated.                                       |
+| `--help`          | every command               | Show help and exit 0.                                                                               |
+| `--version`       | top level                   | Show the installed version and exit 0.                                                              |
 
 `local` does not accept `--author` or `--branch`: they describe remote branches,
 and local worktree state has no equivalent.
@@ -272,10 +241,6 @@ UTF-8 and the report is written as UTF-8, so redirecting it is lossless.
 have the merge base locally, and reporting that as a conflict would invent a
 problem you do not have.
 
-Repository headings are relative to the directory you scanned, so the root is
-not repeated. A repository that *is* the root is named `.`. The line under each
-heading shows where that repository's refs came from.
-
 ______________________________________________________________________
 
 ## How It Decides
@@ -300,8 +265,7 @@ $ git merge-tree --write-tree origin/main origin/fix/typo
 ```
 
 Nothing is checked out, no index or ref is touched, and squash-merged branches
-are recognized. This check builds on `git merge-tree`; `git cherry` uses
-patch-ids, which is a different test.
+are recognized.
 
 **Known limitation:** a branch that was merged and then reverted still reports
 as merged. Reverting does not remove ancestry, so the merge genuinely is a
@@ -360,8 +324,7 @@ When any repository was read without a successful fetch this run, one warning
 appears at the end of the report. Repositories are fetched as their analysis
 starts, so the count is only known at the end, which is why the warning is a
 footer. A repository with no remote is not stale, since it had nothing to
-refresh; it still counts in the total, so `1 of 2` means one stale repository
-among the two examined.
+refresh.
 
 The base branch is always `origin/main` (or `origin/master`) when that exists,
 not your local copy: a local `main` forty commits behind would report live
@@ -480,8 +443,8 @@ The repository is still analyzed, marked `[UNREACHABLE]`, and reported as stale.
 
 **The clone is shallow**
 
-The merge test reports `[UNKNOWN]` rather than inventing a conflict. Deepen the
-clone with `git -C <repo> fetch --unshallow`.
+The merge test reports `[UNKNOWN]`; deepen with
+`git -C <repo> fetch --unshallow`.
 
 **There is no base branch**
 
@@ -492,14 +455,6 @@ at nothing else; without one it reports `[NO BASE]`.
    `git -C <repo> remote show origin`.
 2. Create the ref it should compare against, such as
    `git -C <repo> branch main <commit>`, or add the `origin/main` remote ref.
-
-**A Windows console cannot render the report**
-
-The report is written as UTF-8, and the bracketed marker carries the meaning
-even when a legacy console draws an emoji badly.
-
-1. Use Windows Terminal, which handles it.
-2. Or run `chcp 65001` to switch a legacy console's code page.
 
 **Still need help?**
 
@@ -523,9 +478,8 @@ $ make check
 [CONTRIBUTING.md](CONTRIBUTING.md) covers the full setup, the Make targets, the
 git hooks, the testing philosophy, and the pull request process.
 `make check-full` runs the local equivalents of the Linux checks, and a nightly
-run repeats them on macOS and Windows. Releases are cut by release-please from
-Conventional Commits; the [publishing runbook](docs/PYPI_PUBLISHING.md) covers
-the flow and recovery from a failed build.
+run repeats them on macOS and Windows. The
+[publishing runbook](docs/PYPI_PUBLISHING.md) covers releases.
 
 ______________________________________________________________________
 
