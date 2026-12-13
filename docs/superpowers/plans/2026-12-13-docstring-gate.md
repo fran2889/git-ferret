@@ -343,7 +343,7 @@ ______________________________________________________________________
   `check-full`, the CI lint job, and the pre-push hook. The pre-commit hook
   formats docstrings.
 
-- [ ] **Step 1: Add the Makefile target**
+- [x] **Step 1: Add the Makefile target**
 
 Add `docstring-check` to the `.PHONY` list. Add this target after `lint-yaml`:
 
@@ -360,7 +360,7 @@ check: format-check lint lint-yaml docstring-check type-check test ## Run the fa
 check-full: format-check lint lint-yaml docstring-check type-check check-repo audit smoke test-coverage ## Run the full local CI gate
 ```
 
-- [ ] **Step 2: Wire the CI lint job**
+- [x] **Step 2: Wire the CI lint job**
 
 Change the lint job's run line to:
 
@@ -368,7 +368,7 @@ Change the lint job's run line to:
             - run: make format-check lint check-docs docstring-check PYTHON=python TAPLO=taplo
 ```
 
-- [ ] **Step 3: Wire the hooks**
+- [x] **Step 3: Wire the hooks**
 
 Add this hook to `.pre-commit-config.yaml` between `ruff-check` and
 `ruff-format`:
@@ -392,7 +392,7 @@ Add `docstring-check` to the pre-push entry:
 Like the existing `ruff-format` hook, a first run that rewrites a file aborts
 the commit. Re-stage the file and commit again.
 
-- [ ] **Step 4: Verify the gate passes and fails for the right reason**
+- [x] **Step 4: Verify the gate passes and fails for the right reason**
 
 ```bash
 uv run --no-sync make docstring-check
@@ -400,13 +400,16 @@ uv run --no-sync make docstring-check
 
 Expected: `PASSED (minimum: 100.0%, actual: 100.0%)`.
 
-Run the negative case against a temporary copy. The repo `pyproject.toml` is
-still read from the current directory:
+Run the negative case against a temporary copy. `interrogate` reads the
+`pyproject.toml` beside the target, not the caller's directory, so copy it in
+and run from there:
 
 ```bash
-tmp=$(mktemp -d)
+repo=$PWD
+tmp=$(mktemp -d /tmp/opencode/docstring-gate.XXXXXX)
 cp -r src/git_ferret "$tmp/"
-PKG="$tmp/git_ferret" uv run --no-sync python - <<'PY'
+cp pyproject.toml "$tmp/"
+PKG="$tmp/git_ferret" "$repo/.venv/bin/python" - <<'PY'
 import ast
 import os
 import pathlib
@@ -419,7 +422,7 @@ for node in ast.parse("".join(lines)).body:
         break
 path.write_text("".join(lines))
 PY
-uv run --no-sync python -m interrogate "$tmp/git_ferret"
+(cd "$tmp" && "$repo/.venv/bin/python" -m interrogate git_ferret)
 status=$?
 rm -rf "$tmp"
 test "$status" -eq 1
@@ -428,7 +431,7 @@ test "$status" -eq 1
 Expected: the run prints `FAILED` with 98.7 percent, exits 1, and the final
 `test` succeeds.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add Makefile .github/workflows/ci.yml .pre-commit-config.yaml \
