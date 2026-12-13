@@ -127,7 +127,7 @@ The pre-push hook runs its tools through `make`, which uses the locked
 environment without activating it. The per-file hooks call their console scripts
 through uv directly. `SKIP=ruff-check git commit` skips one hook.
 
-## Issue and PR bodies
+## Issue and PR titles and bodies
 
 Every issue and pull request template under [`.github/`](.github/) follows these
 rules.
