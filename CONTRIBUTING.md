@@ -1,10 +1,9 @@
 # Contributing to git-ferret
 
-Thanks for taking the time to improve the tool. This guide covers the
-development setup, the local checks, and the pull request process for human
-contributors. If you are an AI agent, read [`AGENTS.md`](AGENTS.md) first: it is
-the agent-facing counterpart to this guide, and this file is authoritative if
-the two disagree.
+Thank you for your interest in contributing to git-ferret! This is the primary
+contributor guide. If you are an AI agent, read [`AGENTS.md`](AGENTS.md) after
+this file: it adds agent-specific constraints and pointers, and this file wins
+if the two disagree.
 
 ## Development setup
 
@@ -29,10 +28,12 @@ installs Python 3.14 for you when it is missing.
    ready for the Python-backed targets. The lockfile is committed, and CI
    installs with `uv sync --locked`, so a dependency change has to update
    `uv.lock` in the same pull request. Dependabot uses the `uv` ecosystem for
-   that reason.
+   that reason. The import package lives under `src/`, so the checkout has to be
+   installed before Python code can import it; `make install` is what installs
+   it.
 
-   `make hooks` installs the git hooks for this checkout; see
-   [Git hooks](#git-hooks).
+   `make hooks` installs the git hooks for this checkout. See the Git hooks note
+   below.
 
 3. **Run the tests:**
 
@@ -50,7 +51,7 @@ installs Python 3.14 for you when it is missing.
 
 4. **Lint and format:**
 
-   The project uses ruff for formatting and linting, and pyright in strict mode
+   The project uses Ruff for formatting and linting, and Pyright in strict mode
    for types. Run the read-only checks first:
 
    ```bash
@@ -68,17 +69,28 @@ installs Python 3.14 for you when it is missing.
    make lint-fix
    ```
 
-   Code ordering follows the [code ordering rules](./AGENTS.md#code-ordering);
-   ruff enforces import order, and the rest is reviewed by hand. The Ruff rule
-   set is strict: 88 columns, five parameters, docstrings, security, pathlib,
-   and timezone rules. Suppress a finding with a coded `# noqa` and a reason,
-   never a bare one.
+   The Ruff rule set is strict: 88 columns, five parameters, docstrings,
+   security, pathlib, and timezone rules. The conventions the tools cannot check
+   are in [Code conventions](#code-conventions).
 
-The Makefile runs every Python-backed target through `uv run --no-sync python`,
-so plain `make` uses the environment `make install` built, without resolving it
-again or requiring activation. `make check` must pass before you open a pull
-request. On Windows, `make` is not installed by default; install it, or run the
-underlying `uv run --no-sync python -m ...` commands.
+5. **Run and build:**
+
+   From a checkout, run the CLI with `uv run --no-sync git-ferret ...`. Build
+   and smoke-test the wheel with `make smoke`.
+
+`make help` lists every target, and the `Makefile` is authoritative.
+`make check` runs the fast local checks while you iterate; `make check-repo`
+runs the workflow and link checks alone; `make check-docs` runs the Markdown,
+YAML, and TOML checks alone; and `make check-full` is the full gate before a
+pull request. `make check-full` adds coverage, the build, the wheel smoke test,
+the dependency audit, workflow linting and security, and documentation links.
+
+Every Python-backed target runs through `uv run --no-sync python`, so plain
+`make` uses the environment `make install` built, without resolving it again or
+requiring activation. Set `PYTHON` to select a different interpreter; CI sets
+`PYTHON=python`. `make check` must pass before you open a pull request. On
+Windows, `make` is not installed by default; install it, or run the underlying
+`uv run --no-sync python -m ...` commands.
 
 If the environment breaks, rebuild it. Every script in `.venv/bin` records the
 absolute path of the interpreter that created it, so uninstalling or upgrading
@@ -89,48 +101,89 @@ rm -rf .venv
 make install
 ```
 
-## Make targets
-
-`make help` lists every target, and the `Makefile` is authoritative.
-`make check` runs the fast local checks while you iterate; `make check-repo`
-runs the workflow and link checks alone; and `make check-full` is the full gate
-before a pull request, adding the repository checks, coverage, the build, the
-wheel smoke test, and the dependency audit.
-
-`make check-docs` runs the Markdown, YAML, and TOML checks alone. Markdown is
-reflowed at 80 columns, YAML is linted at 120, and TOML is formatted with
-taplo's defaults. `CHANGELOG.md` and `uv.lock` are generated and excluded.
-
-Every Python target runs `python -m ...` through `PYTHON`, which defaults to
-`uv run --no-sync python`, so `make check` uses the locked environment. Set
-`PYTHON` to select a different interpreter; CI sets `PYTHON=python`. The extra
-tools and network access `check-full` needs are listed in
-[`AGENTS.md`](AGENTS.md#interpreter-and-environment).
-
-## Git hooks
-
-`make hooks` installs the [`pre-commit`](https://pre-commit.com) hooks for this
-repository. It does not change your global git configuration. `pre-commit`
-refuses to install while a `core.hooksPath` is set. A checkout that used the
-previous `make hooks` has a local one pointing at the deleted `.githooks`; clear
-it once with `git config --local --unset-all core.hooksPath` before installing.
-
-The hooks are declared in `.pre-commit-config.yaml`:
+**Git hooks.** `make hooks` installs the [`pre-commit`](https://pre-commit.com)
+hooks declared in `.pre-commit-config.yaml`:
 
 - `pre-commit` runs `ruff check --fix` and `ruff format` on staged Python files.
 - `pre-push` runs `make type-check test check-docs`, so the slower gates fail
   before CI sees them.
 - `commit-msg` runs `gitlint` with the checked-in `.gitlint` configuration. See
-  [Pull Request Process](#pull-request-process) for the commit rules.
+  [Pull request process](#pull-request-process) for the commit rules.
 
-The pre-push hook runs its tools through `make`, which uses the locked
-environment without activating it. The per-file hooks call their console scripts
-through uv directly. `SKIP=ruff-check git commit` skips one hook.
+`pre-commit` refuses to install while a `core.hooksPath` is set. A checkout that
+used the previous `make hooks` has a local one pointing at the deleted
+`.githooks`; clear it once with `git config --local --unset-all core.hooksPath`
+before installing. The hooks do not change your global git configuration. The
+pre-push hook runs its tools through `make`, which uses the locked environment
+without activating it. The per-file hooks call their console scripts through uv
+directly. `SKIP=ruff-check git commit` skips one hook.
+
+## Code conventions
+
+Most code conventions are enforced by Ruff and Pyright. Run `make lint`,
+`make format-check`, and `make type-check`, and read `pyproject.toml` for the
+full rule set; it covers the SPDX header, import order, the five-parameter
+limit, docstring presence, complexity, security, pathlib, and timezone rules.
+The enforced class and member group order is in
+[`AGENTS.md`](AGENTS.md#code-ordering).
+
+The conventions the tools cannot check are reviewed by hand:
+
+- Step-down order inside a member group: primary entry point first, then its
+  helpers in first-use order, then secondary workflows, then teardown. Never
+  group by visibility. Place a property and its setter together, ordered by
+  first use.
+- Class body order: fields first, then special methods and the constructor, then
+  the remaining methods in step-down order.
+- Module-level declarations: after the module docstring and imports, place types
+  and classes, constants, the primary public function or class, then helpers. Do
+  not alphabetize.
+- Positional parameters: infrastructure dependencies first, then the subject or
+  data, then configuration, then callbacks and optional arguments.
+- A callable that would exceed the five-parameter limit takes one dependency or
+  options object; `RunOptions` is the pattern.
+- Public APIs document the contract a caller needs, including injected
+  dependencies. Treat untrusted input as `object` and narrow it before use.
+- Use `from __future__ import annotations` in modules that benefit from it.
+- Prose: no em dashes; use a colon, a semicolon, or two sentences. Use the
+  Oxford comma.
+
+## Testing
+
+- Add or update tests for every behavior change.
+- Name a test for the behavior it proves: third-person present tense, no leading
+  `should`, and a title that reads as a statement.
+- Use one test module per module under test, named `tests/test_<module>.py`.
+  Group with classes or nested functions by behavior or operation in lower-case
+  sentence case, and add a group only when it holds several related tests or a
+  parameterized group. Group by method or function only when it is the public
+  boundary; move a test to the group it belongs to instead of renaming it to
+  fit.
+- Collapse repeated cases into `pytest.mark.parametrize`, with IDs that read
+  correctly after interpolation.
+- Pair an output or log assertion with the observable result or side effect it
+  accompanies, and assert the side effect before the output. An output call
+  alone does not prove the behavior.
+- Build real git repositories with `make_repo`, `commit`, `clone_local`, and
+  `run` from `tests.helpers`. Mocking git tests the mock, and the behavior worth
+  protecting is git's own. Shared fixture builders live in `tests/helpers.py`;
+  there is deliberately no `conftest.py`.
+- The suite runs on Linux on every pull request and on macOS and Windows
+  nightly. Keep subprocess decoding on UTF-8, build paths with `pathlib` rather
+  than joining strings with `/`, and let the entry point own the output
+  encoding: the CLI reconfigures its streams to UTF-8 rather than the console
+  code page.
+- Coverage is measured over `src/git_ferret/`, including branch coverage, with a
+  floor of 90 in `pyproject.toml`. Cover a distinct path or failure mode rather
+  than duplicating an existing test to move the number.
 
 ## Issue and PR titles and bodies
 
 Every issue and pull request template under [`.github/`](.github/) follows these
-rules.
+rules. Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
+[enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in
+`.github/ISSUE_TEMPLATE/`; choose the template that matches the report and fill
+in the requested details.
 
 - Reference related issues and pull requests by number, for example `#123`.
   Write `Resolves #123` so the issue closes when the pull request merges. Do not
@@ -149,14 +202,17 @@ rules.
   [Pull request process](#pull-request-process).
 - Issue templates apply `bug` and `enhancement`; add other labels deliberately.
 - Issues state acceptance criteria as plain `-` bullets: what must be true, not
-  which file changes. Do not add checkbox items (`- [ ]`) to a body; they belong
-  to a pull request Test Plan, where each box records a check that was run.
+  which file changes. Do not use "CI passes" as an acceptance criterion; the
+  required checks are the gate. Do not add Markdown checkbox items (`- [ ]`) to
+  an issue body; they belong to a pull request Test Plan, where each box records
+  a check that was run.
 
 ## Pull request process
 
-1. **Create a feature branch:** Name branches `type/kebab-case-slug`, where
-   `type` is a Conventional Commits type (for example `feat`, `fix`, `docs`, or
-   `test`). Match the branch prefix to the type in your PR title.
+1. **Create a feature branch:** Name branches `type/kebab-case-slug`, 2 to 4
+   words, where `type` is a Conventional Commits type (for example `feat`,
+   `fix`, `docs`, or `test`). Match the branch prefix to the type in your PR
+   title.
 
    ```bash
    git checkout -b feat/report-local-upstreams
@@ -170,7 +226,8 @@ rules.
    trailing punctuation. The subject has no leading or trailing whitespace, hard
    tabs, or "WIP", and is at most 72 characters. A body is optional; when
    present, put a blank line after the subject, wrap it at 80 columns, and avoid
-   trailing whitespace and hard tabs.
+   trailing whitespace and hard tabs. Match the scope to the module or area you
+   changed, for example `cli`, `report`, or `analysis`.
 
    gitlint enforces these rules on ordinary commits; reviewers check the
    imperative wording. Example commit message: `feat: report local upstreams`.
@@ -181,9 +238,9 @@ rules.
    letter or ends with a period, except for an ellipsis. Do not add
    `Generated by` or `Co-Authored-By` footers to commit messages.
 
-3. **Write tests:** Add or update tests for behaviour changes. A bug fix needs a
-   test that failed before the fix; a feature needs tests for the new path. The
-   suite builds real git repositories; see [Tests](#tests).
+3. **Write tests and update docs:** See [Testing](#testing) for the test
+   location and conventions. Update [`README.md`](README.md) when the change is
+   user-facing.
 
 4. **Run the checks:** Run the local equivalents of the
    [CI checks](.github/workflows/ci.yml) before you push:
@@ -193,89 +250,26 @@ rules.
    ```
 
    `make check` runs the fast checks while you iterate. See
-   [Make targets](#make-targets) for the gates and
-   [`AGENTS.md`](AGENTS.md#interpreter-and-environment) for the tools they need.
-   For workflow or documentation changes only, `make check-repo` runs the
-   workflow and link checks.
+   [Development setup](#development-setup) for the gates and the tools they
+   need. `make check-full` needs actionlint, zizmor, lychee, and optionally
+   shellcheck on `PATH`, plus network for the audit and zizmor's online audits;
+   the CI workflow pins the versions. zizmor runs online when `GH_TOKEN` or
+   `GITHUB_TOKEN` is set, offline otherwise. For workflow or documentation
+   changes only, `make check-repo` runs the workflow and link checks.
 
 5. **Submit your PR:** Push your branch and open a Pull Request against the
    `main` branch. Follow the [body template](.github/PULL_REQUEST_TEMPLATE.md)
    and its inline guidance. `gh pr create` does not apply the template
    automatically; pass a filled copy with `--body-file`.
 
-   Issue templates for [bugs](.github/ISSUE_TEMPLATE/bug-report.yml) and
-   [enhancements](.github/ISSUE_TEMPLATE/enhancement.md) live in
-   `.github/ISSUE_TEMPLATE/`.
+## PyPI publishing
 
-## Tests
+PyPI publishing is a separate manual deployment from the GitHub release. See
+[docs/PYPI_PUBLISHING.md](docs/PYPI_PUBLISHING.md) for the release flow, the tag
+check, the failed-build recovery procedure, and how to publish the released
+artifacts.
 
-The suite builds real git repositories and runs real git commands. Mocking git
-would test the mock, and the behaviour worth protecting here is git's own.
-Fixture builders live in `tests/helpers.py`; there is no `conftest.py`.
-
-Coverage is measured over `src/git_ferret/`, including branch coverage, with a
-floor of 90 in `pyproject.toml`. Cover a distinct path or failure mode rather
-than duplicating an existing test to move the number. The cross-platform rules,
-test naming, and fixture details are in [`AGENTS.md`](AGENTS.md#testing).
-
-Warnings fail the suite (`filterwarnings = ["error"]` in `pyproject.toml`). Fix
-a warning that points at our own code, including a `ResourceWarning` from a
-subprocess or file handle. A warning raised inside a dependency is an upgrade
-signal: upgrade or pin first, and add a filter scoped to the package, category,
-and message only when no fixed release exists, with a comment naming the removal
-condition. Never add a blanket `ignore`.
-
-## Layout
-
-The import package lives under `src/`, so an editable install is required to
-import it from a checkout. The layout is:
-
-- `src/git_ferret/cli.py`: typer commands, usage errors, and the run loop.
-- `src/git_ferret/gitcmd.py`: the only module that calls `subprocess`; every git
-  invocation goes here.
-- `src/git_ferret/discovery.py`: finding repositories and worktrees without
-  descending into them.
-- `src/git_ferret/gitops.py`: fetch, base refs, branch state, and the merge
-  test.
-- `src/git_ferret/analysis/`: the verdicts for `local`, `remote`, and `merged`.
-- `src/git_ferret/report.py`: markdown rendering and the TTY-only rich path.
-- `tests/`: the suite and its fixture builders.
-- `.gitlint`: the rules the `commit-msg` hook runs.
-- `.pre-commit-config.yaml`: the git hooks `make hooks` installs.
-- `.github/`: CI, release automation, and the issue and pull request templates.
-
-## Documentation
-
-Update `README.md` when user-facing behaviour changes. The README is the user
-manual. Do not restate the `Makefile` targets or the `pyproject.toml`
-configuration in prose; point at them instead.
-
-## CI
-
-`.github/workflows/ci.yml` is the merge gate; dependency review and CodeQL are
-required separately in the `Protect main` ruleset. The test job runs on Linux on
-every pull request, and a nightly workflow repeats it on macOS and Windows and
-checks external documentation links. The lint job also runs the Markdown, YAML,
-and TOML checks. Run the local equivalent, `make check-full`, before you push.
-
-## Releases
-
-release-please is the only release path; do not hand-edit versions or tags. The
-flow and the recovery procedure for a failed build are in
-[docs/PYPI_PUBLISHING.md](docs/PYPI_PUBLISHING.md).
-
-## Licence
+## License
 
 git-ferret is GPL-3.0-only. By contributing, you agree that your contribution is
 licensed under the same terms. See [LICENSE](LICENSE).
-
-## Licence headers
-
-Every Python file under `src/git_ferret/` and `tests/` starts with:
-
-```python
-# SPDX-FileCopyrightText: 2026 Fran
-# SPDX-License-Identifier: GPL-3.0-only
-```
-
-`make check` enforces the header through Ruff rule `CPY001`.
