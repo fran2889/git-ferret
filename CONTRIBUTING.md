@@ -78,18 +78,18 @@ installs Python 3.14 for you when it is missing.
    and smoke-test the wheel with `make smoke`.
 
 `make help` lists every target, and the `Makefile` is authoritative.
-`make check` runs the fast local checks while you iterate; `make check-repo`
-runs the workflow and link checks alone; `make check-docs` runs the Markdown,
-YAML, and TOML checks alone; and `make check-full` is the full gate before a
-pull request. `make check-full` adds coverage, the build, the wheel smoke test,
-the dependency audit, workflow linting and security, and documentation links.
+`make check` runs the fast local checks while you iterate and must pass before
+you continue; `make check-repo` runs the workflow and link checks alone;
+`make check-docs` runs the Markdown, YAML, and TOML checks alone; and
+`make check-full` is the full gate before you open or push a pull request.
+`make check-full` adds coverage, the build, the wheel smoke test, the dependency
+audit, workflow linting and security, and documentation links.
 
 Every Python-backed target runs through `uv run --no-sync python`, so plain
 `make` uses the environment `make install` built, without resolving it again or
 requiring activation. Set `PYTHON` to select a different interpreter; CI sets
-`PYTHON=python`. `make check` must pass before you open a pull request. On
-Windows, `make` is not installed by default; install it, or run the underlying
-`uv run --no-sync python -m ...` commands.
+`PYTHON=python`. On Windows, `make` is not installed by default; install it, or
+run the underlying `uv run --no-sync python -m ...` commands.
 
 If the environment breaks, rebuild it. Every script in `.venv/bin` records the
 absolute path of the interpreter that created it, so uninstalling or upgrading
