@@ -210,12 +210,12 @@ record decisions at the time; do not rewrite them to match later code.
 
 ## GitHub
 
-### Issue and PR bodies
+### Issue and PR titles and bodies
 
 Shared with human contributors:
-[CONTRIBUTING.md](./CONTRIBUTING.md#issue-and-pr-bodies). The issue and pull
-request templates in [`.github/`](.github/) add the per-template shape. Bug
-reports use an issue form, which only renders on the web:
+[CONTRIBUTING.md](./CONTRIBUTING.md#issue-and-pr-titles-and-bodies). The issue
+and pull request templates in [`.github/`](.github/) add the per-template shape.
+Bug reports use an issue form, which only renders on the web:
 `gh issue create --template` cannot read it, so write a body matching the form's
 fields and pass it with `--body-file`. The enhancement and PR templates are
 Markdown; `gh` can start from one with `--template`, but that flag cannot
@@ -249,9 +249,6 @@ combine with `--body-file`, so write a filled copy to a file and pass
   letter or ends with a period, except for an ellipsis. Add its
   `semantic-pull-request` check to the `Protect main` ruleset so it blocks
   merges.
-- Issue titles: imperative, descriptive, no trailing period. Issue templates
-  apply `bug` and `enhancement`; add other labels deliberately, and never apply
-  Dependabot's automation labels by hand.
 - Dependabot uses the `uv` ecosystem so its pull requests update `uv.lock` as
   well as `pyproject.toml`.
 

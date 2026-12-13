@@ -12,7 +12,7 @@ body:
               Confirm you are on the
               [latest release](https://github.com/fran2889/git-ferret/releases/latest)
               and that this is not a
-              [known issue](https://github.com/fran2889/git-ferret/issues?q=is%3Aissue).
+              [known issue](https://github.com/fran2889/git-ferret/issues).
     - type: textarea
       id: description
       attributes:
