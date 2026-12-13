@@ -11,9 +11,9 @@ when stdout is a TTY.
 There are no tables: wide tables do not wrap in a terminal, and this report is
 read on screen far more often than in a rendered file.
 
-Spacing is part of the text. A repository's title and the fetch stamp beneath
-it are one unit with no blank line between; a blank line separates one
-repository from the next.
+Spacing is part of the text. A repository's title and the fetch stamp beneath it
+are one unit with no blank line between; a blank line separates one repository
+from the next.
 """
 
 from __future__ import annotations
@@ -36,9 +36,9 @@ def _line_for(finding: Finding) -> str:
     delimits itself, and a dash between two self-delimiting parts is a third
     thing to read past.
 
-    An emoji left blank falls back to the status's own glyph, so a list reads
-    by shape rather than by which call sites remembered to pass one. An override
-    is reserved for the one case where a status is not quite the verdict.
+    An emoji left blank falls back to the status's own glyph, so a list reads by
+    shape rather than by which call sites remembered to pass one. An override is
+    reserved for the one case where a status is not quite the verdict.
 
     One space separates the glyph from the branch, matching the stale warning.
     Every glyph is a single-codepoint emoji with East Asian Width wide, so a
@@ -67,9 +67,9 @@ def display_path(path: Path, root: Path | None) -> str:
     """*path* as a heading should show it: relative to the scan root.
 
     The root the user typed is the one part of the path they already know, so
-    repeating it above every heading is pure noise, and with thirty
-    repositories it is the noise that wraps. A repository that *is* the root
-    prints as ``.``, matching how worktree findings name it.
+    repeating it above every heading is pure noise, and with thirty repositories
+    it is the noise that wraps. A repository that *is* the root prints as ``.``,
+    matching how worktree findings name it.
 
     A path outside *root* keeps its full form rather than raising: discovery
     only ever yields repositories under the root, so this is a guard against a
@@ -182,9 +182,8 @@ def _split_heading(text: str) -> tuple[str, str]:
     Return just the text when there is no title line. A section title is
     rendered on its own so that the line beneath it stays beneath it. Rendered
     inside one markdown document, ``rich`` puts a blank line between a heading
-    and whatever follows; here that "whatever" is the fetch stamp, which
-    belongs to the title, and the gap pushes the two halves of one header
-    apart.
+    and whatever follows; here that "whatever" is the fetch stamp, which belongs
+    to the title, and the gap pushes the two halves of one header apart.
     """
     title, newline, body = text.partition("\n")
     if newline and title.startswith("## "):

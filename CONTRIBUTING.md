@@ -50,12 +50,14 @@ installs Python 3.14 for you when it is missing.
 
 4. **Lint and format:**
 
-   The project uses Ruff for formatting and linting, and Pyright in strict mode
-   for types. Run the read-only checks first:
+   The project uses Ruff for formatting and linting, Pyright in strict mode for
+   types, docformatter for docstrings, and interrogate for coverage. Run the
+   read-only checks first:
 
    ```bash
    make format-check
    make lint
+   make docstring-check
    make type-check
    ```
 
@@ -103,9 +105,11 @@ make install
 **Git hooks.** `make hooks` installs the [`pre-commit`](https://pre-commit.com)
 hooks declared in `.pre-commit-config.yaml`:
 
-- `pre-commit` runs `ruff check --fix` and `ruff format` on staged Python files.
-- `pre-push` runs `make type-check test check-docs`, so the slower gates fail
-  before CI sees them.
+- `pre-commit` runs `ruff check --fix` and `ruff format` on staged Python files,
+  and `docformatter` on staged files under `src/git_ferret/`. A hook that
+  rewrites a file aborts the commit; re-stage and commit again.
+- `pre-push` runs `make type-check test check-docs docstring-check`, so the
+  slower gates fail before CI sees them.
 - `commit-msg` runs `gitlint` with the checked-in `.gitlint` configuration. See
   [Pull request process](#pull-request-process) for the commit rules.
 
@@ -139,6 +143,13 @@ The conventions the tools cannot check are reviewed by hand:
   options object; `RunOptions` is the pattern.
 - Public APIs document the contract a caller needs, including injected
   dependencies. Treat untrusted input as `object` and narrow it before use.
+- Docstrings: `make docstring-check` measures coverage over the public surface
+  of `src/git_ferret/` and fails below 100 percent. Private helpers, nested
+  functions, and tests are out of scope. `make format` reflows docstrings with
+  docformatter at 88 columns for the summary and 80 for the description. The
+  summary is one sentence. docformatter 1.7.8 can split an inline literal or
+  corrupt a two-sentence summary followed by a description, and it accepts the
+  corrupted result; read the diff and reword rather than lowering the gate.
 - Use `from __future__ import annotations` in modules that benefit from it.
 - Prose: no em dashes; use a colon, a semicolon, or two sentences. Use the
   Oxford comma.

@@ -80,8 +80,8 @@ class RunOptions:
 def _show_version(value: bool) -> None:
     """Print the version and stop, before typer asks for a subcommand.
 
-    A bug report that cannot name the version it was filed against is worth
-    much less, so this answers without a scan and without a repository.
+    A bug report that cannot name the version it was filed against is worth much
+    less, so this answers without a scan and without a repository.
     """
     if value:
         print(f"git-ferret {__version__}")
@@ -98,7 +98,7 @@ def _toplevel(
         help="Show the installed version and exit.",
     ),
 ) -> None:
-    """Audit many local git repositories at once. Reports only."""
+    """Audit many local git repositories at once, reporting only."""
 
 
 def _aborts_on_interrupt(func: Callable[..., None]) -> Callable[..., None]:
@@ -130,9 +130,9 @@ def _emit_repo(
     footer even though its section is gone. Without ``hide_unmerged``, quiet
     removes whole sections and never lines.
 
-    ``hide_unmerged`` is the one command-specific rule: ``merged --quiet``
-    drops branches whose verdict is not merged, keeping repository-level
-    warnings such as ``[NO BASE]`` and ``[UNREACHABLE]`` visible.
+    ``hide_unmerged`` is the one command-specific rule: ``merged --quiet`` drops
+    branches whose verdict is not merged, keeping repository-level warnings such
+    as ``[NO BASE]`` and ``[UNREACHABLE]`` visible.
     """
     if not quiet:
         emit(render_repo(report, root))
@@ -435,10 +435,10 @@ def _has_in_progress_operation(worktrees: list[tuple[Path, str | None]]) -> bool
     """Whether a worktree is mid-rebase, mid-am, or mid-bisect.
 
     All three detach HEAD, so the branch they are working on is absent from
-    ``list_worktrees`` and would look unchecked-out to the ref-only pass.
-    Moving that branch would fight the operation, so the ref-only pass is
-    skipped for the repository. A worktree whose git dir cannot be read fails
-    closed, because this gates a write.
+    ``list_worktrees`` and would look unchecked-out to the ref-only pass. Moving
+    that branch would fight the operation, so the ref-only pass is skipped for
+    the repository. A worktree whose git dir cannot be read fails closed,
+    because this gates a write.
     """
     for worktree, _ in worktrees:
         git_dir = run_git(worktree, "rev-parse", "--absolute-git-dir")
@@ -467,8 +467,8 @@ def _fast_forward_worktrees(worktrees: list[tuple[Path, str | None]]) -> list[st
     a worktree whose status could not be read (``worktree_status`` reports that
     as dirty, which is what it is for), a branch with no upstream, and a
     diverged one each produce a finding there. Listing them again under a
-    heading that says "fast-forwarded" would put work that was deliberately
-    not done beside work that was.
+    heading that says "fast-forwarded" would put work that was deliberately not
+    done beside work that was.
 
     The one case no finding covers is a base branch (``main``, ``master``, the
     resolved base ref) with no upstream: base branches are excluded from branch
@@ -564,8 +564,8 @@ def _move_ref(repo: Path, branch: str, new: str, old: str) -> bool:
     follow the symref and move its target instead. If the ref did become
     symbolic, the expected-old OID cannot match the symref's target string, so
     the write is refused. The expected-old value is mandatory: without it
-    ``update-ref`` would silently overwrite a branch that moved or was
-    recreated after it was read.
+    ``update-ref`` would silently overwrite a branch that moved or was recreated
+    after it was read.
     """
     proc = run_git(repo, "update-ref", "--no-deref", f"refs/heads/{branch}", new, old)
     return proc.returncode == 0

@@ -4,9 +4,8 @@
 """Remote branch enumeration, filtering, and the safe-to-delete verdict.
 
 Two subcommands share this enumeration. ``remote`` answers "which remote
-branches match X" and does not judge deletion safety at all; ``merged`` adds
-the merge verdict and the gate that keeps a live branch out of the deletable
-set.
+branches match X" and does not judge deletion safety at all; ``merged`` adds the
+merge verdict and the gate that keeps a live branch out of the deletable set.
 """
 
 from __future__ import annotations
@@ -64,8 +63,8 @@ def _candidate_refs(repo: Path, config: Config, base_ref: str | None) -> list[st
 
     Excludes the base ref itself and ``main``/``master`` **on the base's own
     remote**. A second remote's ``main`` is a different branch, often a fork's
-    trunk and exactly the kind of divergence worth reporting, so it must not
-    be dropped just because its short name is "main".
+    trunk and exactly the kind of divergence worth reporting, so it must not be
+    dropped just because its short name is "main".
     """
     base_remote = base_ref.split("/")[0] if base_ref and "/" in base_ref else None
     candidates: list[str] = []
@@ -135,7 +134,7 @@ def analyse_remote(
     identities: list[str],
     branch_filter: str | list[str] | None,
 ) -> RepoReport:
-    """List remote branches matching the filters. No deletion verdict here."""
+    """List remote branches matching the filters, without a deletion verdict."""
     report = _new_report(repo, base_ref)
     if base_ref is None:
         return report

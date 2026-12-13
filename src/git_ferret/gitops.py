@@ -114,8 +114,8 @@ def _has_packed_remote_refs(packed: Path) -> bool:
 def refs_updated_at(repo: Path) -> datetime | None:
     """When the remote-tracking refs were last written, or ``None``.
 
-    ``git clone`` writes remote-tracking refs but no ``FETCH_HEAD``, so relying on
-    that file alone labels every freshly cloned repository "never fetched" --
+    ``git clone`` writes remote-tracking refs but no ``FETCH_HEAD``, so relying
+    on that file alone labels every freshly cloned repository "never fetched" --
     a false staleness signal on the freshest state possible. The refs are the
     thing actually being read, so their write time is the honest answer.
 
@@ -187,9 +187,9 @@ def _ref_exists(repo: Path, ref: str) -> bool:
 def _merge_ref(repo: Path, branch: str) -> str | None:
     """Return a comparison ref for a branch whose upstream ref has been deleted.
 
-    The remote-tracking ref is gone, so there is nothing left to compare
-    against directly. The base branch is the best remaining yardstick: commits
-    on this branch that the base does not have are the ones at risk.
+    The remote-tracking ref is gone, so there is nothing left to compare against
+    directly. The base branch is the best remaining yardstick: commits on this
+    branch that the base does not have are the ones at risk.
     """
     for candidate in ("origin/main", "origin/master", "main", "master"):
         if candidate != branch and _ref_exists(repo, candidate):
@@ -219,8 +219,8 @@ def list_branches(repo: Path) -> list[BranchInfo]:
     """Every local branch, with its upstream relationship.
 
     A branch whose upstream ref is gone still has a configured upstream, so it
-    is not "no upstream": it is a deleted upstream, which is a different
-    finding and the reason pruning matters.
+    is not "no upstream": it is a deleted upstream, which is a different finding
+    and the reason pruning matters.
     """
     refs = run_git_text(repo, "for-each-ref", "--format=%(refname)", "refs/heads/")
     branches: list[BranchInfo] = []
