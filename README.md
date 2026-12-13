@@ -11,7 +11,7 @@ Read-only reporting tool for auditing many local git repositories.
 Keep twenty or thirty repositories in one directory and the state rots quietly:
 branches pushed long ago and forgotten, upstream branches deleted server-side,
 work abandoned on a branch from four months back. Nothing surfaces it. Auditing
-repo by repo is too slow to do regularly.
+them one at a time is too slow to do regularly.
 
 git-ferret answers *what is lying around, and what is safe to remove?* and never
 removes anything itself. You delete; it reports and explains. The only write is
@@ -36,76 +36,56 @@ ______________________________________________________________________
 - [Using It Regularly](#using-it-regularly)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
-- [Licence](#licence)
+- [License](#license)
 
 ______________________________________________________________________
 
 ## Installation
 
-git-ferret needs `git` 2.38 or newer. Python 3.14 or newer is required, and
-[uv](https://docs.astral.sh/uv/) installs it for you if you do not have it. The
-git floor is `merge-tree --write-tree`, which the `merged` analysis uses; older
-git cannot answer the question that command exists to ask.
+git-ferret needs `git` 2.38 or newer and Python 3.14 or newer, which
+[uv](https://docs.astral.sh/uv/) installs for you if you do not have it. The git
+floor is `merge-tree --write-tree`, which `merged` relies on.
 
-Install uv first, then choose one of the routes below.
+Install uv first, then choose a route below.
 
 ### Run Without Installing
 
-`uvx` runs the command straight from the GitHub repository, using uv's cache. It
-leaves no environment behind and puts nothing on your `PATH`:
+`uvx` runs the command from the GitHub repository using uv's cache, leaving no
+environment behind and nothing on your `PATH`:
 
 ```console
-$ uvx --from git+https://github.com/fran2889/git-ferret git-ferret --version
 $ uvx --from git+https://github.com/fran2889/git-ferret git-ferret merged ~/src
 ```
 
 The first run clones and builds the package; later runs reuse the cache. Add
 `--refresh` to bypass the cache and pick up a newer commit.
 
-### Install From PyPI
+### Install With uv
 
-Install the latest published release from
-[PyPI](https://pypi.org/project/git-ferret/):
+Install the latest release from [PyPI](https://pypi.org/project/git-ferret/):
 
 ```console
 $ uv tool install git-ferret
-$ git-ferret --version
 ```
 
-Update to the latest published release:
-
-```console
-$ uv tool upgrade git-ferret
-```
-
-Remove it with `uv tool uninstall git-ferret`.
-
-### Install From GitHub
+Or install the latest commit from GitHub:
 
 ```console
 $ uv tool install git+https://github.com/fran2889/git-ferret
-$ git-ferret --version
 ```
 
 `uv tool install` puts `git-ferret` on your `PATH` in its own environment, so
-there is no virtual environment to activate. If the shell cannot find the
-command, run `uv tool update-shell` and open a new terminal.
+there is no virtual environment to activate. If the shell cannot find it, run
+`uv tool update-shell` and open a new terminal, then confirm with
+`git-ferret --version`.
 
-Update to the latest commit:
-
-```console
-$ uv tool install --reinstall git+https://github.com/fran2889/git-ferret
-```
-
-Remove it:
-
-```console
-$ uv tool uninstall git-ferret
-```
+Update with `uv tool upgrade git-ferret` for a PyPI install, or
+`uv tool install --reinstall git+https://github.com/fran2889/git-ferret` for a
+GitHub one. Remove either with `uv tool uninstall git-ferret`.
 
 ### From a Checkout
 
-Clone the repository when you want to read the code or run an unreleased change:
+Clone the repository to read the code or run an unreleased change:
 
 ```console
 $ git clone https://github.com/fran2889/git-ferret
@@ -114,29 +94,14 @@ $ uv sync --locked
 $ uv run git-ferret --help
 ```
 
-`uv sync --locked` installs the runtime dependencies and the package from the
-committed lockfile, and fails if `uv.lock` no longer matches `pyproject.toml`.
-Add `--all-extras` for the tools behind `make check`.
-
-To put the checkout's command on your `PATH`, with edits taking effect
+`uv sync --locked` installs from the committed lockfile and fails if `uv.lock`
+no longer matches `pyproject.toml`. Add `--all-extras` for the tools behind
+`make check`. To put the checkout on `PATH`, with edits taking effect
 immediately:
 
 ```console
 $ uv tool install --editable .
 ```
-
-### Check Your Install
-
-If you installed with `uv tool install`, run:
-
-```console
-$ git-ferret --version
-git-ferret 0.1.0
-$ git-ferret local ~/src --no-fetch | head
-```
-
-From a checkout, use `uv run git-ferret ...`; with `uvx`, use the
-`uvx --from git+https://github.com/fran2889/git-ferret git-ferret ...` prefix.
 
 A run over a directory of real repositories prints a report and exits 0.
 
@@ -144,25 +109,19 @@ ______________________________________________________________________
 
 ## Features
 
-- **Read-only by default**: the only write is an explicit `local --update`, and
-  it only fast-forwards clean worktrees and clean unchecked-out branches that
-  are behind their upstream. There is no code path that deletes, stashes,
-  commits, resets, or rewrites anything.
-- **Sees squash merges**: `merged` performs a real three-way merge in memory
-  instead of asking whether a branch is an ancestor of main.
-- **Deletion candidates you can trust**: a branch is `[SAFE TO DELETE]` only
-  when it is merged and no local branch of the same name has unpushed commits.
+- **Read-only**: `local --update` is the only write, and it only fast-forwards
+  clean worktrees and clean unchecked-out branches behind their upstream.
+- **Sees squash merges**: `merged` does a real three-way merge in memory instead
+  of testing ancestry.
+- **Trustworthy deletion candidates**: `[SAFE TO DELETE]` requires a merged
+  branch and no unpushed commits on a same-named local branch.
 - **Everything in one scan**: branches, uncommitted changes, detached HEADs,
-  stashes, and IntelliJ shelves across every repository under a directory.
-- **Filter remote branches**: by author or by branch name, repeatable or
-  comma-separated, so a ticket number finds every branch for that ticket.
-- **Fresh refs by default**: every command fetches first; a failed fetch is
-  reported and labelled rather than fatal.
-- **Markdown output**: prints cleanly in a terminal and stays valid markdown
-  when redirected. Emoji are decorative; the bracketed marker carries the
-  meaning.
-- **Script friendly**: `--quiet` hides clean repositories, and findings never
-  change the exit code.
+  stashes, and IntelliJ shelves.
+- **Filter remote branches**: by author or name, repeatable or comma-separated.
+- **Fresh refs when possible**: fetches before analyzing when a remote is
+  configured; a failed fetch is labeled, not fatal.
+- **Markdown and script friendly**: valid markdown when redirected, and findings
+  never change the exit code.
 
 ______________________________________________________________________
 
@@ -203,7 +162,7 @@ auto-generated `Uncommitted_changes_before_*` shelf directories are churn rather
 than parked work, so they are skipped.
 
 `--update` fast-forwards clean worktrees and clean unchecked-out branches that
-are behind their upstream, and reports what it did:
+are behind their upstream, and reports only what it changed:
 
 ```markdown
 ## fast-forwarded
@@ -212,27 +171,9 @@ are behind their upstream, and reports what it did:
 - web-app: `main` fast-forwarded
 ```
 
-Only what was updated. A worktree or branch that was left alone is not an
-update, so it does not appear here: its state is already reported in that
-repository's own section, where `[DIRTY]`, `[DETACHED]`,
-`[NOT PUSHED] no upstream configured` and `[DIVERGED]` sit among the other
-findings. Nothing is lost by not repeating it, and the block stays the short
-record of what this run wrote.
-
-A worktree with uncommitted changes is skipped rather than updated. Git would in
-fact allow that when the incoming changes touch different files, as it refuses
-only when they would overwrite your edits, but skipping keeps this tool from
-moving a working tree that has unsaved work.
-
-A branch that no worktree has checked out has no working tree to protect. When
-it is behind its upstream, the branch ref is moved by compare-and-swap from its
-own tip: `git update-ref` only succeeds if the branch still points where it did
-when it was read, so a branch that moved in the meantime is refused rather than
-forced. An ahead or diverged branch is left alone and reported as before.
-
-A repository with a rebase, `git am`, or bisect in progress is skipped by the
-ref-only pass: those operations detach HEAD, so the branch they are working on
-would otherwise look unchecked-out.
+A worktree with uncommitted changes is skipped. A worktree or branch that was
+left alone is not repeated here; its state is already in that repository's own
+section, among the other findings. How It Decides covers the safety rules.
 
 ### `remote`: Which Remote Branches Can Go?
 
@@ -254,8 +195,7 @@ $ git-ferret merged ~/src --branch "ABC-123,DEF-456"
 
 A branch matches any pattern, and the author filter still applies. Blank
 patterns are ignored; if all patterns are blank, no branch-name filter is
-applied. `--author` and `--branch` match case-insensitively. Whitelist patterns
-are configured separately and remain case-sensitive.
+applied. `--author` and `--branch` match case-insensitively.
 
 ### `merged`: Which Remote Branches Are Already in Main?
 
@@ -307,10 +247,8 @@ $ git-ferret local ~/src > report.md
 ```
 
 No ANSI escapes and no tables ever reach the file. Emoji are decorative only:
-the bracketed marker always carries the meaning on its own, so a terminal
-without an emoji font loses nothing. Git output is decoded as UTF-8 regardless
-of the console code page, and the report is written as UTF-8 too, so redirecting
-it is lossless.
+the bracketed marker carries the meaning on its own. Git output is decoded as
+UTF-8 and the report is written as UTF-8, so redirecting it is lossless.
 
 | Marker               | Meaning                                                                        |
 | -------------------- | ------------------------------------------------------------------------------ |
@@ -334,17 +272,15 @@ it is lossless.
 have the merge base locally, and reporting that as a conflict would invent a
 problem you do not have.
 
-Repository headings are relative to the directory you scanned, so the root you
-typed is not repeated above every one of them. A repository that *is* the root
-you scanned is named `.`. The line under a heading belongs to it, which is where
-that repository's refs came from, and repositories are separated from each other
-by a blank line.
+Repository headings are relative to the directory you scanned, so the root is
+not repeated. A repository that *is* the root is named `.`. The line under each
+heading shows where that repository's refs came from.
 
 ______________________________________________________________________
 
 ## How It Decides
 
-### Merged Is a Behavioural Test
+### Merged Is a Behavioral Test
 
 Most tools answer "is this branch merged?" with `git branch --merged`, which
 only asks whether the branch is an *ancestor* of main. That is wrong in a way
@@ -355,7 +291,7 @@ that matters here:
 - A branch merged and later **reverted** stays an ancestor, so it reads as
   "merged" when its changes are gone.
 
-git-ferret instead asks the behavioural question: *would applying this branch
+git-ferret instead asks the behavioral question: *would applying this branch
 change anything?* by performing a real three-way merge in memory and comparing
 the result to the base tree:
 
@@ -364,7 +300,7 @@ $ git merge-tree --write-tree origin/main origin/fix/typo
 ```
 
 Nothing is checked out, no index or ref is touched, and squash-merged branches
-are recognised. This check builds on `git merge-tree`; `git cherry` uses
+are recognized. This check builds on `git merge-tree`; `git cherry` uses
 patch-ids, which is a different test.
 
 **Known limitation:** a branch that was merged and then reverted still reports
@@ -390,7 +326,23 @@ worse, marked `[OK]`:
 `local` reports the same branch as `[NOT PUSHED]`, so the problem is visible
 from both directions.
 
-### Fresh Refs, Labelled Stale
+### What `--update` Touches
+
+A worktree with uncommitted changes is skipped rather than updated, even though
+git would allow it when the incoming changes touch different files. Skipping
+keeps this tool from moving a worktree that has unsaved work.
+
+A branch that no worktree has checked out has no working tree to protect. When
+it is behind its upstream, the branch ref is moved by compare-and-swap from its
+own tip: `git update-ref` only succeeds if the branch still points where it did
+when it was read, so a branch that moved in the meantime is refused rather than
+forced. An ahead or diverged branch is left alone and reported as before.
+
+A repository with a rebase, `git am`, or bisect in progress is skipped by the
+ref-only pass: those operations detach HEAD, so the branch they are working on
+would otherwise look unchecked-out.
+
+### Fresh Refs, Labeled Stale
 
 Conclusions drawn from old refs are the main way a tool like this could quietly
 mislead you, so every repository carries the time of its last successful fetch:
@@ -404,25 +356,21 @@ A local-only repository shows `never fetched` if it has neither a fetch record
 nor remote-tracking refs. If you remove a remote after fetching, later scans
 still show the recorded fetch time.
 
-When any repository was read without a successful fetch this run, a warning
-appears once at the end of the report. It is a footer rather than a header
-because repositories are fetched one at a time as their analysis starts, so the
-count is not known until the last one has been read. A repository with no remote
-is not counted as stale: there is nothing it could have refreshed, and its own
-`[UNREACHABLE]` line already says so. It still counts toward the total, so
-`1 of 2` means one stale repository among the two examined.
+When any repository was read without a successful fetch this run, one warning
+appears at the end of the report. Repositories are fetched as their analysis
+starts, so the count is only known at the end, which is why the warning is a
+footer. A repository with no remote is not stale, since it had nothing to
+refresh; it still counts in the total, so `1 of 2` means one stale repository
+among the two examined.
 
 The base branch is always `origin/main` (or `origin/master`) when that exists,
-not your local copy. A local `main` forty commits behind would report live
+not your local copy: a local `main` forty commits behind would report live
 branches as unmerged and send you deleting live work. When no remote ref exists
-it falls back to the local one, and says so, which is a weaker claim, and the
-output treats it as one.
+it falls back to the local one, and says so.
 
-All three commands fetch (`git fetch --all --prune`) before analysing when at
-least one remote participates, so the refs they read are current. A failed fetch
-is never fatal: the repository is still analysed and the failure is reported. A
-`git` that cannot be executed is not a fetch failure: the run stops before
-reading any repository and exits 2.
+All three commands fetch (`git fetch --all --prune`) before analyzing when at
+least one remote participates. A failed fetch is never fatal: the repository is
+still analyzed and the failure reported.
 
 Once you have a fresh set of refs, repeat runs are cheap and touch no network:
 
@@ -451,7 +399,8 @@ patterns = [
 
 A branch matching the whitelist is hidden from `local` **only when it is
 clean**, so a whitelisted branch with unpushed commits or a dirty worktree still
-shows up. For `remote` and `merged` it is ignored outright.
+shows up. For `remote` and `merged` it is ignored outright. Patterns are
+case-sensitive, unlike `--author` and `--branch`.
 
 A file that cannot be parsed, or whose values have the wrong shape, is reported
 as a usage error naming the file rather than as a traceback.
@@ -469,12 +418,11 @@ ______________________________________________________________________
 Findings alone never change the exit code, so a weekly cron job can alert on
 *new* findings by diffing two reports rather than on exit status.
 
-`--quiet` suppresses the section for any repository with no visible findings.
-For `merged` it also hides `[NOT MERGED]`, `[CONFLICTS]`, and `[UNKNOWN]`
-branches, so only deletion candidates and merged-but-unsafe branches remain.
-`[NO BASE]` and `[UNREACHABLE]` always print. The stale warning and a non-empty
-`## fast-forwarded` block still print; a quiet run with nothing left to say
-prints nothing, which is easy to test for in a script.
+`--quiet` suppresses any repository with no visible findings. For `merged` it
+also hides `[NOT MERGED]`, `[CONFLICTS]`, and `[UNKNOWN]`, so only deletion
+candidates and merged-but-unsafe branches remain; `[NO BASE]`, `[UNREACHABLE]`,
+and the stale warning always print. A quiet run with nothing left to say prints
+nothing, which is easy to test for in a script.
 
 | Exit code | Meaning                                                                                                                  |
 | --------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -494,49 +442,37 @@ ______________________________________________________________________
 ## Troubleshooting
 
 Most problems are in the install or the fetch, not the scan. If a report looks
-wrong, read the `fetched ...` line on the repository first: when a repository
-was read without a successful fetch, the report says so, and a warning appears
-once at the end of the report.
+wrong, read the `fetched ...` line on the repository first.
 
 **`git-ferret` is not found**
 
-`uv tool install` puts the command in a tool directory that may not be on your
-`PATH` yet.
+`uv tool install` puts the command in a directory that may not be on `PATH` yet.
 
 1. Run `uv tool update-shell` and open a new terminal.
-2. Check the tool is installed with `uv tool list`.
-3. Run `uv tool install --reinstall git+https://github.com/fran2889/git-ferret`
-   if the entry is missing.
+2. Check the tool is listed with `uv tool list`.
+3. Reinstall with
+   `uv tool install --reinstall git+https://github.com/fran2889/git-ferret` if
+   the entry is missing.
 
 **The install broke after a Python upgrade**
 
-A tool environment records the interpreter that created it, so removing or
-upgrading that Python makes the command fail. Reinstall it:
-
-```console
-$ uv tool install --reinstall git+https://github.com/fran2889/git-ferret
-```
-
-For a checkout, rebuild the environment:
-
-```console
-$ rm -rf .venv
-$ uv sync --locked
-```
+A uv tool environment records the interpreter that created it, so removing that
+Python breaks the command. Reinstall with
+`uv tool install --reinstall git+https://github.com/fran2889/git-ferret`; for a
+checkout, rebuild it with `rm -rf .venv && uv sync --locked`.
 
 **`git` cannot be run**
 
-git-ferret checks that `git` can be executed before it walks the tree. If it
-cannot, the run prints one line and exits 2 instead of producing a report it
-cannot trust.
+git-ferret checks that `git` executes before it walks the tree; if it cannot,
+the run prints one line and exits 2 instead of producing an untrustworthy
+report.
 
 1. Run `git --version`.
 2. Check the binary is on `PATH`.
 
 **The fetch failed**
 
-The repository is still analysed, marked `[UNREACHABLE]`, and the run is
-labelled stale.
+The repository is still analyzed, marked `[UNREACHABLE]`, and reported as stale.
 
 1. Check `git -C <repo> remote -v`.
 2. Retry with `git -C <repo> fetch --all --prune`.
@@ -544,38 +480,33 @@ labelled stale.
 
 **The clone is shallow**
 
-A shallow clone may not have the merge base locally, so the merge test reports
-`[UNKNOWN]` rather than inventing a conflict. Deepen it with
-`git -C <repo> fetch --unshallow`.
+The merge test reports `[UNKNOWN]` rather than inventing a conflict. Deepen the
+clone with `git -C <repo> fetch --unshallow`.
 
 **There is no base branch**
 
-git-ferret uses `origin/main`, `origin/master`, `main`, or `master`, and does
-not guess at anything else. A repository with none of them reports `[NO BASE]`.
+git-ferret uses `origin/main`, `origin/master`, `main`, or `master`, and guesses
+at nothing else; without one it reports `[NO BASE]`.
 
 1. Inspect what exists with `git -C <repo> branch -a` and
    `git -C <repo> remote show origin`.
-2. Create the ref it should compare against, for example
-   `git -C <repo> branch main <commit>` for a local `main`, or add the
-   `origin/main` remote ref.
+2. Create the ref it should compare against, such as
+   `git -C <repo> branch main <commit>`, or add the `origin/main` remote ref.
 
 **A Windows console cannot render the report**
 
-Git output is decoded as UTF-8, and the report is always written as UTF-8, so a
-redirected file keeps every emoji and branch name. A legacy console may still
-draw an emoji badly, but the bracketed marker carries the meaning either way.
+The report is written as UTF-8, and the bracketed marker carries the meaning
+even when a legacy console draws an emoji badly.
 
 1. Use Windows Terminal, which handles it.
 2. Or run `chcp 65001` to switch a legacy console's code page.
 
 **Still need help?**
 
-Open an issue with the bug report template:
-https://github.com/fran2889/git-ferret/issues
-
-Include the output of `git-ferret --version`, `python --version`,
-`uv --version`, and `git --version`, the exact command you ran, and the full
-report or the error and exit code.
+Open an issue at https://github.com/fran2889/git-ferret/issues with the exact
+command you ran, the output of `git-ferret --version`, `python --version`,
+`uv --version`, and `git --version`, and the full report or the error and exit
+code.
 
 ______________________________________________________________________
 
@@ -590,16 +521,14 @@ $ make check
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) covers the full setup, the Make targets, the
-git hooks, the testing philosophy, and the pull request process. The merge gate
-is defined in `.github/workflows/ci.yml`; `make check-full` runs the local
-equivalents of the Linux checks, and CONTRIBUTING.md explains the workflow.
-Dependency review, CodeQL, and a nightly macOS and Windows run are separate
-checks. Releases are cut by release-please from Conventional Commits; the
-[publishing runbook](docs/PYPI_PUBLISHING.md) covers the flow, the recovery
-procedure for a failed build, and how to publish to PyPI.
+git hooks, the testing philosophy, and the pull request process.
+`make check-full` runs the local equivalents of the Linux checks, and a nightly
+run repeats them on macOS and Windows. Releases are cut by release-please from
+Conventional Commits; the [publishing runbook](docs/PYPI_PUBLISHING.md) covers
+the flow and recovery from a failed build.
 
 ______________________________________________________________________
 
-## Licence
+## License
 
 GPL-3.0-only. See [LICENSE](LICENSE).
