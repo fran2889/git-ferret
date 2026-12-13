@@ -50,12 +50,14 @@ installs Python 3.14 for you when it is missing.
 
 4. **Lint and format:**
 
-   The project uses Ruff for formatting and linting, and Pyright in strict mode
-   for types. Run the read-only checks first:
+   The project uses Ruff for formatting and linting, Pyright in strict mode for
+   types, docformatter for docstrings, and interrogate for coverage. Run the
+   read-only checks first:
 
    ```bash
    make format-check
    make lint
+   make docstring-check
    make type-check
    ```
 
@@ -103,9 +105,9 @@ make install
 **Git hooks.** `make hooks` installs the [`pre-commit`](https://pre-commit.com)
 hooks declared in `.pre-commit-config.yaml`:
 
-- `pre-commit` runs `ruff check --fix`, `docformatter`, and `ruff format` on
-  staged Python files. A hook that rewrites a file aborts the commit; re-stage
-  and commit again.
+- `pre-commit` runs `ruff check --fix` and `ruff format` on staged Python files,
+  and `docformatter` on staged files under `src/git_ferret/`. A hook that
+  rewrites a file aborts the commit; re-stage and commit again.
 - `pre-push` runs `make type-check test check-docs docstring-check`, so the
   slower gates fail before CI sees them.
 - `commit-msg` runs `gitlint` with the checked-in `.gitlint` configuration. See

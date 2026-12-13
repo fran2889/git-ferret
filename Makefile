@@ -34,6 +34,7 @@ format: format-py format-md format-toml ## Format Python, Markdown, and TOML
 
 format-check: format-py-check format-md-check format-toml-check ## Check Python, Markdown, and TOML formatting
 
+# docformatter exits 3 after rewriting a file; 1 and 2 are real failures.
 format-py: ## Format Python docstrings and code
 	$(PYTHON) -m docformatter --in-place $(DOCSTRING_SOURCES) || test $$? -eq 3
 	$(PYTHON) -m ruff format $(SOURCES)
@@ -65,6 +66,8 @@ lint-fix: ## Lint and apply safe fixes
 lint-yaml: ## Lint YAML with yamllint
 	git ls-files -z -- '*.yml' '*.yaml' | xargs -0 $(PYTHON) -m yamllint --strict -c .yamllint.yml
 
+# Repeat the floor so a config that is not discovered cannot fall back to
+# interrogate's 80 percent default.
 docstring-check: ## Check docstring coverage on the public surface
 	$(PYTHON) -m interrogate --fail-under 100 $(DOCSTRING_SOURCES)
 
