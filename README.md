@@ -107,8 +107,8 @@ Every command takes an optional directory, defaulting to `.`.
 
 ### `local`: What Am I Sitting On?
 
-Branches checked out locally, plus worktree state: uncommitted changes, detached
-HEADs, stashes, IntelliJ shelves.
+Local branches, plus worktree state: uncommitted changes, detached HEADs,
+stashes, IntelliJ shelves.
 
 ```console
 $ git-ferret local ~/src
