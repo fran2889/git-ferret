@@ -21,6 +21,7 @@ user can judge it.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from enum import StrEnum
 from pathlib import Path
 
@@ -71,8 +72,65 @@ def merge_verdict(repo: Path, base_ref: str, branch_ref: str) -> MergeVerdict:
     return MergeVerdict.UNKNOWN
 
 
+def configured_remote_names(repo: Path) -> list[str]:
+    """Names of the remotes configured in *repo*."""
+    output = run_git_text(repo, "remote")
+    return [line.strip() for line in output.splitlines() if line.strip()]
+
+
+def _fetch_refspecs(repo: Path) -> dict[str, list[str]]:
+    """Each configured remote's fetch refspecs, defaulting to heads to remotes."""
+    refspecs: dict[str, list[str]] = {}
+    for name in configured_remote_names(repo):
+        proc = run_git(repo, "config", "--get-all", f"remote.{name}.fetch")
+        values = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+        if proc.returncode != 0 or not values:
+            values = [f"+refs/heads/*:refs/remotes/{name}/*"]
+        refspecs[name] = values
+    return refspecs
+
+
+def _parse_fetch_refspec(refspec: str) -> tuple[str, str] | None:
+    """``(source, destination)`` of a fetch refspec, or ``None`` without one."""
+    source, separator, destination = refspec.removeprefix("+").partition(":")
+    if not separator or not source or not destination:
+        return None
+    return source, destination
+
+
+def _destination_matches(ref: str, destination: str) -> bool:
+    """Whether *ref* falls under a refspec *destination* pattern."""
+    prefix, wildcard, suffix = destination.partition("*")
+    if not wildcard:
+        return ref == destination
+    return (
+        ref.startswith(prefix)
+        and ref.endswith(suffix)
+        and len(ref) > len(prefix) + len(suffix)
+    )
+
+
+def _fetch_destinations(repo: Path) -> list[tuple[str, bool]]:
+    """Fetch destinations paired with whether they are sourced from heads."""
+    destinations: list[tuple[str, bool]] = []
+    for refspecs in _fetch_refspecs(repo).values():
+        for refspec in refspecs:
+            parsed = _parse_fetch_refspec(refspec)
+            if parsed is None:
+                continue
+            source, destination = parsed
+            destinations.append((destination, source.startswith("refs/heads/")))
+    return destinations
+
+
 def remote_branches(repo: Path) -> list[str]:
-    """Every remote-tracking branch ref, across all remotes.
+    """Every remote-tracking branch ref mapped from a remote's fetch refspecs.
+
+    Only refs under configured remotes' ``refs/heads/`` fetch destinations are
+    listed. Orphan refs with no owning remote, and refs fetched from namespaces
+    such as ``refs/pull/``, are tracking refs rather than remote branches and
+    must not be reported as deletable branches. A ref that any configured
+    refspec maps from a non-head namespace is excluded as ambiguous.
 
     Full ref names are used deliberately: ``%(refname:short)`` renders
     ``refs/remotes/origin/HEAD`` as bare ``origin``, which is indistinguishable
@@ -81,11 +139,19 @@ def remote_branches(repo: Path) -> list[str]:
     The ``HEAD`` symref is dropped: it points at the default branch rather than
     being a branch of its own.
     """
+    destinations = _fetch_destinations(repo)
     output = run_git_text(repo, "for-each-ref", "--format=%(refname)", "refs/remotes/")
     refs: list[str] = []
     for line in output.splitlines():
         ref = line.strip()
         if not ref or ref.endswith("/HEAD"):
+            continue
+        matches = [
+            from_heads
+            for destination, from_heads in destinations
+            if _destination_matches(ref, destination)
+        ]
+        if not matches or not all(matches):
             continue
         refs.append(ref.removeprefix("refs/remotes/"))
     return refs
@@ -104,6 +170,27 @@ def commits_in_range(repo: Path, base_ref: str, branch_ref: str) -> list[str]:
     return [line.strip() for line in output.splitlines() if line.strip()]
 
 
-def branch_name_from_ref(ref: str) -> str:
+def split_remote_ref(
+    ref: str, remote_names: Iterable[str] = ()
+) -> tuple[str | None, str]:
+    """Split a remote-tracking ref into its remote and branch parts.
+
+    When *remote_names* is given, the longest configured remote name that
+    prefixes *ref* wins, so a remote named ``team/origin`` is not split at the
+    first slash. Without a configured match the first path segment is assumed to
+    be the remote, which keeps display names working for unconfigured refs.
+    """
+    configured = sorted((name for name in remote_names if name), key=len, reverse=True)
+    for name in configured:
+        prefix = f"{name}/"
+        if ref.startswith(prefix):
+            return name, ref.removeprefix(prefix)
+    if "/" in ref:
+        remote, _, branch = ref.partition("/")
+        return remote, branch
+    return None, ref
+
+
+def branch_name_from_ref(ref: str, remote_names: Iterable[str] = ()) -> str:
     """``origin/feature/x`` -> ``feature/x``."""
-    return ref.split("/", 1)[1] if "/" in ref else ref
+    return split_remote_ref(ref, remote_names)[1]
