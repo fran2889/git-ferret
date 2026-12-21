@@ -15,6 +15,7 @@ import io
 import os
 import subprocess
 import sys
+from collections.abc import Callable
 from importlib.metadata import version
 from pathlib import Path
 
@@ -165,7 +166,9 @@ def test_an_interrupt_is_reported_and_exits_one(
 ):
     # Silently exiting 0 would make an interrupted scan indistinguishable from a
     # clean one, which is the one thing a report you script against must not be.
-    def interrupted(root: Path) -> list[Path]:
+    def interrupted(
+        root: Path, warn: Callable[[str], None] | None = None
+    ) -> list[Path]:
         raise KeyboardInterrupt
 
     monkeypatch.setattr(cli, "discover_repos", interrupted)
@@ -176,7 +179,9 @@ def test_an_interrupt_is_reported_and_exits_one(
 def test_an_interrupt_in_a_remote_run_is_reported_too(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
-    def interrupted(root: Path) -> list[Path]:
+    def interrupted(
+        root: Path, warn: Callable[[str], None] | None = None
+    ) -> list[Path]:
         raise KeyboardInterrupt
 
     monkeypatch.setattr(cli, "discover_repos", interrupted)
@@ -228,6 +233,28 @@ def test_one_unreadable_repository_does_not_stop_the_run(
     err = capsys.readouterr().err
     assert "error analysing" in err
     assert str(broken) in err
+
+
+@pytest.mark.parametrize("command", ["local", "remote", "merged"])
+def test_an_unreadable_directory_warning_reaches_stderr(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], command: str
+):
+    blocked = tmp_path / "blocked"
+    blocked.mkdir()
+    blocked.chmod(0)
+    try:
+        try:
+            list(blocked.iterdir())
+        except PermissionError:
+            pass
+        else:
+            pytest.skip("cannot enforce directory permissions for this user")
+        assert _main([command, str(tmp_path), "--no-fetch"]) == 0
+    finally:
+        blocked.chmod(0o700)
+    err = capsys.readouterr().err
+    assert "warning: cannot read directory" in err
+    assert str(blocked) in err
 
 
 def test_the_good_repository_is_still_reported(
@@ -286,7 +313,7 @@ def test_an_unexpected_failure_is_one_line_and_exits_two(
     # Exit 1 is reserved for what the caller typed. A run that could not finish
     # is the documented 2, so a script can tell "fix your command" from "come
     # back later" without parsing stderr.
-    def boom(root: Path) -> list[Path]:
+    def boom(root: Path, warn: Callable[[str], None] | None = None) -> list[Path]:
         raise RuntimeError("disk on fire")
 
     monkeypatch.setattr(cli, "discover_repos", boom)

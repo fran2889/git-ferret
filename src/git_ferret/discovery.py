@@ -6,12 +6,15 @@
 Discovery stops descending at the first repository it finds. A personal
 collection routinely contains nested checkouts (a dotfiles repo with cloned
 plugins, a vendored dependency), and walking into them would fetch and report
-the same tree twice.
+the same tree twice. Symlinked directories are followed, with each resolved tree
+walked once, so linked repositories are found without letting a link loop run
+forever.
 """
 
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from pathlib import Path
 
 from git_ferret.gitcmd import run_git_text
@@ -95,12 +98,29 @@ def repository_identity(path: Path) -> str | None:
     return str(target)
 
 
-def discover_repos(root: Path) -> list[Path]:
+def _unreadable_handler(
+    root: Path, warn: Callable[[str], None] | None
+) -> Callable[[OSError], None]:
+    def handle(error: OSError) -> None:
+        if warn is None:
+            return
+        path = Path(os.fsdecode(error.filename)) if error.filename else root
+        reason = error.strerror or str(error)
+        warn(f"warning: cannot read directory {path}: {reason}")
+
+    return handle
+
+
+def discover_repos(root: Path, warn: Callable[[str], None] | None = None) -> list[Path]:
     """Every repository at or under *root*, sorted, without descending into one.
 
     A repository is reported once. A linked worktree sitting beside its main
     repository resolves to the same repository and is not reported again, which
     would otherwise double every finding and fetch the same repository twice.
+
+    Symlinked directories are followed, and each resolved directory is walked
+    once. A directory that cannot be read is skipped and reported to *warn*;
+    without a callback the failure is silent.
 
     Sorting keeps report output deterministic across runs, which is what makes
     two reports worth diffing.
@@ -110,8 +130,16 @@ def discover_repos(root: Path) -> list[Path]:
 
     chosen: dict[str, Path] = {}
     has_main: set[str] = set()
-    for dirpath, dirnames, _ in os.walk(root):
+    visited: set[Path] = set()
+    for dirpath, dirnames, _ in os.walk(
+        root, followlinks=True, onerror=_unreadable_handler(root, warn)
+    ):
         current = Path(dirpath)
+        resolved = current.resolve()
+        if resolved in visited:
+            dirnames[:] = []
+            continue
+        visited.add(resolved)
         if is_git_dir(current) and not is_submodule(current):
             identity = repository_identity(current)
             if identity is not None:

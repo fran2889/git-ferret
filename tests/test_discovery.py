@@ -5,6 +5,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from git_ferret.discovery import (
     discover_repos,
     is_git_dir,
@@ -43,6 +45,45 @@ def test_result_is_sorted_for_deterministic_output(tmp_path: Path):
 
 def test_missing_root_returns_empty(tmp_path: Path):
     assert discover_repos(tmp_path / "nope") == []
+
+
+def test_warns_about_an_unreadable_directory(tmp_path: Path):
+    blocked = tmp_path / "blocked"
+    blocked.mkdir()
+    blocked.chmod(0)
+    warnings: list[str] = []
+    try:
+        try:
+            list(blocked.iterdir())
+        except PermissionError:
+            pass
+        else:
+            pytest.skip("cannot enforce directory permissions for this user")
+        assert discover_repos(tmp_path, warnings.append) == []
+    finally:
+        blocked.chmod(0o700)
+    assert any(str(blocked) in message for message in warnings)
+
+
+def test_follows_a_symlinked_directory_to_a_nested_repo(tmp_path: Path):
+    scan = tmp_path / "scan"
+    scan.mkdir()
+    repo = make_repo(tmp_path / "elsewhere" / "r")
+    link = scan / "link"
+    try:
+        link.symlink_to(repo.parent, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks are not available")
+    assert discover_repos(scan) == [link / "r"]
+
+
+def test_symlink_cycles_are_walked_once(tmp_path: Path):
+    repo = make_repo(tmp_path / "r")
+    try:
+        (tmp_path / "loop").symlink_to(tmp_path, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks are not available")
+    assert discover_repos(tmp_path) == [repo]
 
 
 def test_is_submodule_false_for_real_repo(tmp_path: Path):

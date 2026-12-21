@@ -178,7 +178,7 @@ def local(
     require_git()
     updated: list[tuple[Path, str]] = []
 
-    repos = discover_repos(root)
+    repos = discover_repos(root, warn=_warn)
     stale = analysed = 0
     # Repositories are fetched as their analysis starts, so each section can be
     # printed as soon as it is ready and the stale count can wait for the footer.
@@ -352,7 +352,7 @@ def _run(analysis: Analysis, options: RunOptions) -> None:
     root = _resolve_root(options.path)
     require_git()
 
-    repos = discover_repos(root)
+    repos = discover_repos(root, warn=_warn)
     stale = analysed = 0
     # Fetch each repository as its turn comes (see `local`): results stream as
     # each one is ready rather than waiting for every fetch to finish.
