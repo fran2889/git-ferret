@@ -52,10 +52,18 @@ def test_fresh_clone_has_a_timestamp(tmp_path: Path):
     assert refs_updated_at(clone) is not None
 
 
-def test_fresh_clone_timestamp_is_recent(tmp_path: Path):
+def test_fresh_clone_timestamp_is_recent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # The clone entry records when the clone ran, not when HEAD's commit was
+    # authored; an old upstream commit must not make a fresh clone look stale.
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2020-01-02T03:04:05+00:00")
+    monkeypatch.setenv("GIT_AUTHOR_DATE", "2020-01-02T03:04:05+00:00")
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
+    monkeypatch.delenv("GIT_COMMITTER_DATE")
+    monkeypatch.delenv("GIT_AUTHOR_DATE")
     clone = clone_local(src, tmp_path / "clone")
     stamp = refs_updated_at(clone)
     assert stamp is not None

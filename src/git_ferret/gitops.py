@@ -104,16 +104,16 @@ def fetch_head_mtime(repo: Path) -> datetime | None:
 
 
 def _clone_time(repo: Path) -> datetime | None:
-    proc = run_git(repo, "log", "-g", "--format=%ct%x09%gs", "HEAD")
+    proc = run_git(repo, "log", "-g", "--date=unix", "--format=%gd%x09%gs", "HEAD")
     if proc.returncode != 0:
         return None
     for line in proc.stdout.splitlines():
-        stamp, separator, subject = line.partition("\t")
+        selector, separator, subject = line.partition("\t")
         if not separator or not subject.startswith("clone: from"):
             continue
         try:
-            seconds = int(stamp)
-        except ValueError:
+            seconds = int(selector.rsplit("@{", 1)[1].removesuffix("}"))
+        except IndexError, ValueError:
             continue
         return datetime.fromtimestamp(seconds, tz=UTC).astimezone()
     return None
