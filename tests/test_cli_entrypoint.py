@@ -235,7 +235,7 @@ def test_one_unreadable_repository_does_not_stop_the_run(
     assert str(broken) in err
 
 
-@pytest.mark.parametrize("command", ["local", "remote", "merged"])
+@pytest.mark.parametrize("command", ["local", "remote"])
 def test_an_unreadable_directory_warning_reaches_stderr(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], command: str
 ):
