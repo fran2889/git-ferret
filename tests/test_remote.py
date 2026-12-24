@@ -3,6 +3,7 @@
 
 """Tests for remote branch filtering and safe-to-delete gating."""
 
+from datetime import date, datetime
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,7 @@ from git_ferret import config
 from git_ferret.analysis.merged import MergeVerdict
 from git_ferret.analysis.remote import (
     _STATUS_FOR_VERDICT,  # pyright: ignore[reportPrivateUsage]
+    BranchFilters,
     analyse_merged_candidates,
     analyse_remote,
     local_branch_unpushed_map,
@@ -56,14 +58,21 @@ def test_remote_filters_by_branch_name(tmp_path: Path):
     clone = _repo_with_branches(
         tmp_path, [("ABC-123-add-thing", FRAN), ("ZZZ-other", OTHER)]
     )
-    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), [], "ABC-123")
+    rep = analyse_remote(
+        clone, Config(), resolve_base_ref(clone), BranchFilters(branch_filter="ABC-123")
+    )
     assert "origin/ABC-123-add-thing" in _names(rep)
     assert "origin/ZZZ-other" not in _names(rep)
 
 
 def test_remote_filters_by_author(tmp_path: Path):
     clone = _repo_with_branches(tmp_path, [("by-fran", FRAN), ("by-someone", OTHER)])
-    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), ["fran@z.com"], None)
+    rep = analyse_remote(
+        clone,
+        Config(),
+        resolve_base_ref(clone),
+        BranchFilters(identities=["fran@z.com"]),
+    )
     assert "origin/by-fran" in _names(rep)
     assert "origin/by-someone" not in _names(rep)
 
@@ -71,7 +80,10 @@ def test_remote_filters_by_author(tmp_path: Path):
 def test_both_filters_combine_with_and(tmp_path: Path):
     clone = _repo_with_branches(tmp_path, [("by-fran", FRAN), ("by-someone", OTHER)])
     rep = analyse_remote(
-        clone, Config(), resolve_base_ref(clone), ["fran@z.com"], "by-fran"
+        clone,
+        Config(),
+        resolve_base_ref(clone),
+        BranchFilters(identities=["fran@z.com"], branch_filter="by-fran"),
     )
     assert _names(rep) == {"origin/by-fran"}
 
@@ -79,21 +91,21 @@ def test_both_filters_combine_with_and(tmp_path: Path):
 def test_remote_ignores_whitelisted_branches(tmp_path: Path):
     clone = _repo_with_branches(tmp_path, [("release/9", FRAN)])
     rep = analyse_remote(
-        clone, Config(whitelist=["release/*"]), resolve_base_ref(clone), [], None
+        clone, Config(whitelist=["release/*"]), resolve_base_ref(clone), BranchFilters()
     )
     assert "origin/release/9" not in _names(rep)
 
 
 def test_remote_never_lists_the_base_ref(tmp_path: Path):
     clone = _repo_with_branches(tmp_path, [("feature", FRAN)])
-    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), [], None)
+    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), BranchFilters())
     assert "origin/main" not in _names(rep)
 
 
 def test_remote_ignores_orphan_tracking_ref(tmp_path: Path):
     clone = _repo_with_branches(tmp_path, [("feature", FRAN)])
     run(clone, "update-ref", "refs/remotes/pr/72", "refs/remotes/origin/feature")
-    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), [], None)
+    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), BranchFilters())
     assert "pr/72" not in _names(rep)
     assert "origin/feature" in _names(rep)
 
@@ -118,14 +130,14 @@ def test_remote_ignores_refs_fetched_from_pull_refspec(tmp_path: Path):
     )
     run(clone, "fetch", "origin")
     run(clone, "rev-parse", "--verify", "refs/remotes/origin/pr/72")
-    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), [], None)
+    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), BranchFilters())
     assert "origin/pr/72" not in _names(rep)
     assert "origin/feature" in _names(rep)
 
 
 def test_empty_identities_lists_all_remote_branches(tmp_path: Path):
     clone = _repo_with_branches(tmp_path, [("someone-elses", OTHER)])
-    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), [], None)
+    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), BranchFilters())
     assert "origin/someone-elses" in _names(rep)
 
 
@@ -148,7 +160,9 @@ def _merged_repo(tmp_path: Path):
 def test_merged_branch_marked_safe_when_no_local_unpushed(tmp_path: Path):
     clone = _merged_repo(tmp_path)
     assert local_branch_unpushed_map(clone).get("done", False) is False
-    rep = analyse_merged_candidates(clone, Config(), resolve_base_ref(clone), [], None)
+    rep = analyse_merged_candidates(
+        clone, Config(), resolve_base_ref(clone), BranchFilters()
+    )
     f = next(x for x in rep.findings if x.branch == "origin/done")
     assert f.status is Status.SAFE_TO_DELETE
 
@@ -161,7 +175,9 @@ def test_merged_branch_marked_unsafe_when_local_unpushed(tmp_path: Path):
     (clone / "local-only.txt").write_text("mine\n")
     commit(clone, "local only")
     assert local_branch_unpushed_map(clone)["done"] is True
-    rep = analyse_merged_candidates(clone, Config(), resolve_base_ref(clone), [], None)
+    rep = analyse_merged_candidates(
+        clone, Config(), resolve_base_ref(clone), BranchFilters()
+    )
     f = next(x for x in rep.findings if x.branch == "origin/done")
     # Merged is not the claim being made here, so the marker must not be [OK].
     assert f.status is Status.UNSAFE_TO_DELETE
@@ -176,7 +192,9 @@ def test_unpushed_map_has_no_entry_for_an_absent_branch(tmp_path: Path):
 def test_merged_never_recommends_orphan_tracking_ref(tmp_path: Path):
     clone = _merged_repo(tmp_path)
     run(clone, "update-ref", "refs/remotes/pr/72", "refs/remotes/origin/done")
-    rep = analyse_merged_candidates(clone, Config(), resolve_base_ref(clone), [], None)
+    rep = analyse_merged_candidates(
+        clone, Config(), resolve_base_ref(clone), BranchFilters()
+    )
     assert "pr/72" not in _names(rep)
     assert "origin/done" in _names(rep)
 
@@ -203,7 +221,9 @@ def test_merged_never_recommends_refs_fetched_from_pull_refspec(tmp_path: Path):
     )
     run(clone, "fetch", "origin")
     run(clone, "rev-parse", "--verify", "refs/remotes/origin/pr/72")
-    rep = analyse_merged_candidates(clone, Config(), resolve_base_ref(clone), [], None)
+    rep = analyse_merged_candidates(
+        clone, Config(), resolve_base_ref(clone), BranchFilters()
+    )
     assert "origin/pr/72" not in _names(rep)
     assert "origin/done" in _names(rep)
 
@@ -226,7 +246,9 @@ def test_merged_branch_unsafe_when_local_branch_has_no_upstream(tmp_path: Path):
     (clone / "local-only.txt").write_text("mine\n")
     commit(clone, "local only")
 
-    rep = analyse_merged_candidates(clone, Config(), resolve_base_ref(clone), [], None)
+    rep = analyse_merged_candidates(
+        clone, Config(), resolve_base_ref(clone), BranchFilters()
+    )
     f = next(x for x in rep.findings if x.branch == "origin/done")
     assert f.status is Status.UNSAFE_TO_DELETE
     assert "unpushed" in f.detail.lower()
@@ -242,7 +264,9 @@ def test_merged_unmerged_branch_is_not_safe(tmp_path: Path):
     run(src, "checkout", "main")
     clone = clone_local(src, tmp_path / "clone")
     run(clone, "fetch", "--all", "--prune")
-    rep = analyse_merged_candidates(clone, Config(), resolve_base_ref(clone), [], None)
+    rep = analyse_merged_candidates(
+        clone, Config(), resolve_base_ref(clone), BranchFilters()
+    )
     f = next(x for x in rep.findings if x.branch == "origin/open-work")
     assert f.status is Status.NOT_MERGED
 
@@ -259,7 +283,9 @@ def test_merged_conflicting_branch_is_not_safe(tmp_path: Path):
     commit(src, "side b")
     clone = clone_local(src, tmp_path / "clone")
     run(clone, "fetch", "--all", "--prune")
-    rep = analyse_merged_candidates(clone, Config(), resolve_base_ref(clone), [], None)
+    rep = analyse_merged_candidates(
+        clone, Config(), resolve_base_ref(clone), BranchFilters()
+    )
     f = next(x for x in rep.findings if x.branch == "origin/conflict")
     assert f.status is Status.CONFLICTS
 
@@ -275,7 +301,9 @@ def test_merged_never_marks_unknown_as_safe(tmp_path: Path):
     run(src, "checkout", "main")
     clone = clone_local(src, tmp_path / "clone")
     run(clone, "fetch", "--all", "--prune")
-    rep = analyse_merged_candidates(clone, Config(), resolve_base_ref(clone), [], None)
+    rep = analyse_merged_candidates(
+        clone, Config(), resolve_base_ref(clone), BranchFilters()
+    )
     f = next(x for x in rep.findings if x.branch == "origin/orphan")
     assert f.status is Status.UNKNOWN
 
@@ -297,7 +325,9 @@ def test_safe_to_delete_against_a_local_base_ref_is_marked_weaker(tmp_path: Path
     # Strip origin/main from the clone so the base ref falls back to local main,
     # which is a weaker claim than the remote's own.
     run(clone, "update-ref", "-d", "refs/remotes/origin/main")
-    rep = analyse_merged_candidates(clone, Config(), resolve_base_ref(clone), [], None)
+    rep = analyse_merged_candidates(
+        clone, Config(), resolve_base_ref(clone), BranchFilters()
+    )
     f = next(x for x in rep.findings if x.branch == "origin/done")
     assert f.status is Status.SAFE_TO_DELETE
     assert f.emoji == Status.UNKNOWN.emoji
@@ -307,7 +337,7 @@ def test_safe_to_delete_against_a_local_base_ref_is_marked_weaker(tmp_path: Path
 def test_merged_respects_branch_filter(tmp_path: Path):
     clone = _merged_repo(tmp_path)
     rep = analyse_merged_candidates(
-        clone, Config(), resolve_base_ref(clone), [], "nomatch"
+        clone, Config(), resolve_base_ref(clone), BranchFilters(branch_filter="nomatch")
     )
     assert "origin/done" not in _names(rep)
 
@@ -333,7 +363,7 @@ def test_the_base_remotes_own_trunk_is_never_a_candidate(tmp_path: Path):
     # remote's `main` is a different branch and stays eligible, which
     # test_other_remotes_main_is_not_silently_dropped covers.
     clone = _clone_with_both_trunks(tmp_path)
-    rep = analyse_remote(clone, Config(), "origin/master", [], None)
+    rep = analyse_remote(clone, Config(), "origin/master", BranchFilters())
     names = _names(rep)
     assert "origin/master" not in names
     assert "origin/main" not in names
@@ -344,7 +374,7 @@ def test_the_base_remote_with_slash_keeps_its_own_trunk_out(tmp_path: Path):
     clone = _clone_with_both_trunks(tmp_path)
     run(clone, "remote", "rename", "origin", "team/fork")
     run(clone, "fetch", "--all", "--prune")
-    rep = analyse_remote(clone, Config(), "team/fork/main", [], None)
+    rep = analyse_remote(clone, Config(), "team/fork/main", BranchFilters())
     names = _names(rep)
     assert "team/fork/main" not in names
     assert "team/fork/master" not in names
@@ -368,7 +398,7 @@ def test_merged_uses_local_branch_name_with_slash_remote(tmp_path: Path):
     run(clone, "checkout", "done")
     (clone / "local-only.txt").write_text("mine\n")
     commit(clone, "local only")
-    rep = analyse_merged_candidates(clone, Config(), "team/fork/main", [], None)
+    rep = analyse_merged_candidates(clone, Config(), "team/fork/main", BranchFilters())
     finding = next(x for x in rep.findings if x.branch == "team/fork/done")
     assert finding.status is Status.UNSAFE_TO_DELETE
     assert "local 'done'" in finding.detail
@@ -509,3 +539,72 @@ def test_multiple_patterns_preserve_merge_verdicts_and_unpushed_gate(
     assert result.exit_code == 0, result.output
     assert "`origin/ABC-done` [UNSAFE TO DELETE]" in result.stdout
     assert "`origin/DEF-open` [NOT MERGED]" in result.stdout
+
+
+def _local_noon(day: date) -> str:
+    return datetime(day.year, day.month, day.day, 12, 0).astimezone().isoformat()
+
+
+@pytest.fixture
+def dated_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A clone with branches dated before, on, and after 2026-10-16.
+
+    The author date is deliberately old on every branch commit, so a filter
+    reading the author date would drop them all; only the committer date varies.
+    """
+    src = make_repo(tmp_path / "src")
+    (src / "base.txt").write_text("base\n")
+    commit(src, "base")
+    monkeypatch.setenv("GIT_AUTHOR_DATE", "2020-01-01T12:00:00+00:00")
+    for name, author, day in (
+        ("old", FRAN, date(2026, 10, 15)),
+        ("old-other", OTHER, date(2026, 10, 15)),
+        ("boundary", FRAN, date(2026, 10, 16)),
+        ("newer", OTHER, date(2026, 10, 17)),
+    ):
+        run(src, "checkout", "-b", name, "main")
+        (src / f"{name}.txt").write_text(f"{name}\n")
+        monkeypatch.setenv("GIT_COMMITTER_DATE", _local_noon(day))
+        commit(src, f"work on {name}", author=author)
+        run(src, "checkout", "main")
+    monkeypatch.delenv("GIT_AUTHOR_DATE")
+    monkeypatch.delenv("GIT_COMMITTER_DATE")
+    clone = clone_local(src, tmp_path / "clone")
+    run(clone, "fetch", "--all", "--prune")
+    config_path = tmp_path / "config.toml"
+    config_path.write_text('author = ["fran@z.com", "o@x.com"]\n')
+    monkeypatch.setattr(config, "DEFAULT_CONFIG_PATH", config_path)
+    return clone
+
+
+@pytest.mark.parametrize("command", ["remote", "merged"])
+def test_since_filters_by_committer_date_and_includes_the_boundary_date(
+    dated_repo: Path, command: str
+):
+    result = runner.invoke(
+        build_parser(),
+        [command, str(dated_repo), "--no-fetch", "--since", "2026-10-16"],
+    )
+    assert result.exit_code == 0, result.output
+    assert _reported_names(result.stdout) == {"origin/boundary", "origin/newer"}
+
+
+@pytest.mark.parametrize("command", ["remote", "merged"])
+@pytest.mark.parametrize(
+    ("extra", "expected"),
+    [
+        (["--author", "o@x.com"], {"origin/newer"}),
+        (["--branch", "old"], set[str]()),
+        (["--branch", "boundary"], {"origin/boundary"}),
+    ],
+    ids=["author", "branch-excluded", "branch-kept"],
+)
+def test_since_combines_with_author_and_branch_filters_by_and(
+    dated_repo: Path, command: str, extra: list[str], expected: set[str]
+):
+    result = runner.invoke(
+        build_parser(),
+        [command, str(dated_repo), "--no-fetch", "--since", "2026-10-16", *extra],
+    )
+    assert result.exit_code == 0, result.output
+    assert _reported_names(result.stdout) == expected

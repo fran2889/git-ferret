@@ -419,6 +419,24 @@ def test_missing_path_exits_one(tmp_path: Path):
     assert "Traceback" not in result.stderr
 
 
+@pytest.mark.parametrize("command", ["remote", "merged"])
+@pytest.mark.parametrize("value", ["not-a-date", "30d", "2026-1-2", "2026-13-01"])
+def test_invalid_since_date_exits_one_without_a_report(
+    tmp_path: Path, command: str, value: str
+):
+    repo = make_repo(tmp_path / "r")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+
+    result = _cli(command, str(repo), "--no-fetch", "--since", value)
+
+    assert result.returncode == 1, result.stderr
+    assert result.stdout == ""
+    assert len(result.stderr.strip().splitlines()) == 1
+    assert "--since" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
 def test_a_git_that_cannot_run_exits_two_with_one_line(tmp_path: Path):
     # The tool depends on git, but a machine without it should get a readable
     # failure and the documented "run stopped" code, not a traceback.

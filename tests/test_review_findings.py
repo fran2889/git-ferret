@@ -15,7 +15,11 @@ import git_ferret.analysis.remote as remote_mod
 from git_ferret.analysis.health import report_remote_health
 from git_ferret.analysis.local import analyse_local, worktree_status
 from git_ferret.analysis.merged import merge_verdict
-from git_ferret.analysis.remote import analyse_merged_candidates, analyse_remote
+from git_ferret.analysis.remote import (
+    BranchFilters,
+    analyse_merged_candidates,
+    analyse_remote,
+)
 from git_ferret.cli import RunOptions, run_command
 from git_ferret.config import Config, identity_matches, resolve_identities
 from git_ferret.gitops import resolve_base_ref
@@ -42,7 +46,7 @@ def test_unmerged_remote_branch_is_not_reported_as_not_pushed(tmp_path: Path):
     run(src, "checkout", "main")
     clone = clone_local(src, tmp_path / "clone")
     run(clone, "fetch", "--all", "--prune")
-    rep = analyse_merged_candidates(clone, Config(), _base(clone), [], None)
+    rep = analyse_merged_candidates(clone, Config(), _base(clone), BranchFilters())
     f = next(x for x in rep.findings if x.branch == "origin/open")
     assert f.status is not Status.NOT_PUSHED
     assert f.status.marker == "[NOT MERGED]"
@@ -65,7 +69,7 @@ def test_other_remotes_main_is_not_silently_dropped(tmp_path: Path):
     run(clone, "fetch", "--all", "--prune")
 
     assert _base(clone) == "origin/main"
-    rep = analyse_remote(clone, Config(), _base(clone), [], None)
+    rep = analyse_remote(clone, Config(), _base(clone), BranchFilters())
     names = {f.branch for f in rep.findings}
     # origin/main is the base and is excluded; mirror/main is a different
     # branch and must still be listed.
@@ -232,7 +236,7 @@ def test_merged_does_not_rescan_branches_per_candidate(
         return original(repo)
 
     monkeypatch.setattr(remote_mod, "list_branches", counting)
-    analyse_merged_candidates(clone, Config(), _base(clone), [], None)
+    analyse_merged_candidates(clone, Config(), _base(clone), BranchFilters())
     # Once for the shared snapshot, not once per merged candidate.
     assert len(calls) <= 2, f"list_branches called {len(calls)} times"
 
