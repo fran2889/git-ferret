@@ -78,18 +78,6 @@ def configured_remote_names(repo: Path) -> list[str]:
     return [line.strip() for line in output.splitlines() if line.strip()]
 
 
-def _fetch_refspecs(repo: Path) -> dict[str, list[str]]:
-    """Each configured remote's fetch refspecs, defaulting to heads to remotes."""
-    refspecs: dict[str, list[str]] = {}
-    for name in configured_remote_names(repo):
-        proc = run_git(repo, "config", "--get-all", f"remote.{name}.fetch")
-        values = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
-        if proc.returncode != 0 or not values:
-            values = [f"+refs/heads/*:refs/remotes/{name}/*"]
-        refspecs[name] = values
-    return refspecs
-
-
 def _parse_fetch_refspec(refspec: str) -> tuple[str, str] | None:
     """``(source, destination)`` of a fetch refspec, or ``None`` without one."""
     source, separator, destination = refspec.removeprefix("+").partition(":")
@@ -110,10 +98,16 @@ def _destination_matches(ref: str, destination: str) -> bool:
     )
 
 
-def _fetch_destinations(repo: Path) -> list[tuple[str, bool]]:
+def _fetch_destinations(
+    repo: Path, remote_names: Iterable[str]
+) -> list[tuple[str, bool]]:
     """Fetch destinations paired with whether they are sourced from heads."""
     destinations: list[tuple[str, bool]] = []
-    for refspecs in _fetch_refspecs(repo).values():
+    for name in remote_names:
+        proc = run_git(repo, "config", "--get-all", f"remote.{name}.fetch")
+        refspecs = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+        if proc.returncode != 0 or not refspecs:
+            refspecs = [f"+refs/heads/*:refs/remotes/{name}/*"]
         for refspec in refspecs:
             parsed = _parse_fetch_refspec(refspec)
             if parsed is None:
@@ -123,14 +117,17 @@ def _fetch_destinations(repo: Path) -> list[tuple[str, bool]]:
     return destinations
 
 
-def remote_branches(repo: Path) -> list[str]:
+def remote_branches(repo: Path, remote_names: Iterable[str] | None = None) -> list[str]:
     """Every remote-tracking branch ref mapped from a remote's fetch refspecs.
 
-    Only refs under configured remotes' ``refs/heads/`` fetch destinations are
+    Only refs under a fetch destination whose source is in ``refs/heads/`` are
     listed. Orphan refs with no owning remote, and refs fetched from namespaces
     such as ``refs/pull/``, are tracking refs rather than remote branches and
     must not be reported as deletable branches. A ref that any configured
     refspec maps from a non-head namespace is excluded as ambiguous.
+
+    *remote_names* overrides the configured remotes read from *repo*, so a
+    caller that already resolved them does not query them twice.
 
     Full ref names are used deliberately: ``%(refname:short)`` renders
     ``refs/remotes/origin/HEAD`` as bare ``origin``, which is indistinguishable
@@ -139,7 +136,8 @@ def remote_branches(repo: Path) -> list[str]:
     The ``HEAD`` symref is dropped: it points at the default branch rather than
     being a branch of its own.
     """
-    destinations = _fetch_destinations(repo)
+    names = remote_names if remote_names is not None else configured_remote_names(repo)
+    destinations = _fetch_destinations(repo, names)
     output = run_git_text(repo, "for-each-ref", "--format=%(refname)", "refs/remotes/")
     refs: list[str] = []
     for line in output.splitlines():

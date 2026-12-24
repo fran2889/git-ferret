@@ -74,7 +74,7 @@ def _candidate_refs(
     """
     base_remote = split_remote_ref(base_ref, remote_names)[0] if base_ref else None
     candidates: list[str] = []
-    for ref in remote_branches(repo):
+    for ref in remote_branches(repo, remote_names):
         remote, name = split_remote_ref(ref, remote_names)
         if base_ref is not None and ref == base_ref:
             continue
