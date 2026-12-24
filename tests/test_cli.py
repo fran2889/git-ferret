@@ -78,3 +78,14 @@ def test_remote_and_merged_help_list_quiet(command: str):
     help_text = _help(command)
     assert "--quiet" in help_text
     assert "-q" in help_text
+
+
+@pytest.mark.parametrize("command", ["remote", "merged"])
+def test_remote_and_merged_help_list_since(command: str):
+    help_text = _help(command)
+    assert "--since" in help_text
+    assert "YYYY-MM-DD" in help_text
+
+
+def test_local_help_does_not_list_since():
+    assert "--since" not in _help("local")

@@ -10,6 +10,8 @@ merge verdict and the gate that keeps a live branch out of the deletable set.
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from git_ferret.analysis.local import NO_BASE_REASON, branch_status_is_clean
@@ -22,6 +24,7 @@ from git_ferret.analysis.merged import (
     split_remote_ref,
 )
 from git_ferret.config import Config, identity_matches, split_identities
+from git_ferret.gitcmd import run_git_text
 from git_ferret.gitops import (
     base_ref_is_remote,
     list_branches,
@@ -42,6 +45,38 @@ _STATUS_FOR_VERDICT = {
 # than repeating the statuses, so adding a verdict cannot leave it visible in a
 # `merged --quiet` section by omission.
 UNMERGED_STATUSES: frozenset[Status] = frozenset(_STATUS_FOR_VERDICT.values())
+
+
+@dataclass(frozen=True)
+class BranchFilters:
+    """Filters shared by ``remote`` and ``merged``, combined with AND."""
+
+    identities: list[str] = field(default_factory=list[str])
+    branch_filter: str | list[str] | None = None
+    since: date | None = None
+
+
+def _last_commit_dates(repo: Path) -> dict[str, date]:
+    """Committer date of every remote-tracking branch, in local wall time."""
+    output = run_git_text(
+        repo,
+        "for-each-ref",
+        "--format=%(refname)%00%(committerdate:unix)",
+        "refs/remotes/",
+    )
+    dates: dict[str, date] = {}
+    for line in output.splitlines():
+        ref, separator, stamp = line.partition("\0")
+        if not separator or not stamp:
+            continue
+        try:
+            timestamp = int(stamp)
+        except ValueError:
+            continue
+        dates[ref.removeprefix("refs/remotes/")] = (
+            datetime.fromtimestamp(timestamp, tz=UTC).astimezone().date()
+        )
+    return dates
 
 
 def local_branch_unpushed_map(repo: Path) -> dict[str, bool]:
@@ -91,26 +126,34 @@ def _passes_filters(
     repo: Path,
     ref: str,
     base_ref: str,
-    identities: list[str],
-    branch_filter: str | list[str] | None,
+    filters: BranchFilters,
+    commit_dates: dict[str, date],
 ) -> bool:
-    """Apply OR within branch patterns and AND with the optional author filter.
+    """Apply OR within branch patterns and AND with the date and author filters.
 
     Branch patterns match case-insensitively, so ``--branch abc`` finds
     ``origin/ABC-123``. Author matching is case-insensitive too, in
-    :func:`git_ferret.config.identity_matches`.
+    :func:`git_ferret.config.identity_matches`. A branch whose last commit falls
+    on the ``--since`` date is included, and one that predates it is excluded;
+    the date is the tip commit's committer date in local wall time.
     """
     patterns = split_identities(
-        [branch_filter] if isinstance(branch_filter, str) else branch_filter or []
+        [filters.branch_filter]
+        if isinstance(filters.branch_filter, str)
+        else filters.branch_filter or []
     )
     folded_ref = ref.casefold()
     if patterns and not any(pattern.casefold() in folded_ref for pattern in patterns):
         return False
-    if identities:
+    if filters.since is not None:
+        commit_date = commit_dates.get(ref)
+        if commit_date is None or commit_date < filters.since:
+            return False
+    if filters.identities:
         # The range matters: the user's commits sit in the base history and are
         # therefore reachable from every branch.
         authors = commits_in_range(repo, base_ref, ref)
-        if not identity_matches(authors, identities):
+        if not identity_matches(authors, filters.identities):
             return False
     return True
 
@@ -136,8 +179,7 @@ def analyse_remote(
     repo: Path,
     config: Config,
     base_ref: str | None,
-    identities: list[str],
-    branch_filter: str | list[str] | None,
+    filters: BranchFilters,
 ) -> RepoReport:
     """List remote branches matching the filters, without a deletion verdict."""
     report = _new_report(repo, base_ref)
@@ -145,8 +187,9 @@ def analyse_remote(
         return report
 
     remote_names = configured_remote_names(repo)
+    commit_dates = _last_commit_dates(repo) if filters.since is not None else {}
     for ref in _candidate_refs(repo, config, base_ref, remote_names):
-        if not _passes_filters(repo, ref, base_ref, identities, branch_filter):
+        if not _passes_filters(repo, ref, base_ref, filters, commit_dates):
             continue
         report.findings.append(
             Finding(
@@ -162,8 +205,7 @@ def analyse_merged_candidates(
     repo: Path,
     config: Config,
     base_ref: str | None,
-    identities: list[str],
-    branch_filter: str | list[str] | None,
+    filters: BranchFilters,
 ) -> RepoReport:
     """Remote branches, each marked a deletion candidate or not.
 
@@ -179,9 +221,10 @@ def analyse_merged_candidates(
 
     unpushed = local_branch_unpushed_map(repo)
     remote_names = configured_remote_names(repo)
+    commit_dates = _last_commit_dates(repo) if filters.since is not None else {}
 
     for ref in _candidate_refs(repo, config, base_ref, remote_names):
-        if not _passes_filters(repo, ref, base_ref, identities, branch_filter):
+        if not _passes_filters(repo, ref, base_ref, filters, commit_dates):
             continue
 
         verdict = merge_verdict(repo, base_ref, ref)

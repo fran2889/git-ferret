@@ -165,6 +165,18 @@ A branch matches any pattern, and the author filter still applies. Blank
 patterns are ignored; if all patterns are blank, no branch-name filter is
 applied. `--author` and `--branch` match case-insensitively.
 
+Narrow either `remote` or `merged` to branches whose last commit is on or after
+a date with `--since YYYY-MM-DD`:
+
+```console
+$ git-ferret merged ~/src --since 2026-10-16
+```
+
+The date is the committer date of the branch's last commit, and a commit that
+falls on the given date is included. `--since` combines with `--author` and
+`--branch` using AND. Relative forms such as `30d` are rejected as a usage
+error.
+
 ### `merged`: Which Remote Branches Are Already in Main?
 
 Remote branches whose changes are fully present in the base branch, marked as
@@ -196,6 +208,7 @@ must be kept comes out as `[UNSAFE TO DELETE]`, never as `[OK]`.
 | `--update`        | `local`                     | Fast-forward clean worktrees and unchecked-out branches behind their upstream. The only write path. |
 | `--author SUBSTR` | `remote`, `merged`          | Substring of `Name <email>`. Repeatable, or comma-separated.                                        |
 | `--branch SUBSTR` | `remote`, `merged`          | Substring of the branch name. Repeatable, or comma-separated.                                       |
+| `--since DATE`    | `remote`, `merged`          | Last commit on or after `YYYY-MM-DD` (committer date). Combines with other filters using AND.       |
 | `--help`          | every command               | Show help and exit 0.                                                                               |
 | `--version`       | top level                   | Show the installed version and exit 0.                                                              |
 
@@ -392,11 +405,11 @@ and the stale warning always print, as does a non-empty `## fast-forwarded`
 block. A quiet run with nothing left to say prints nothing, which is easy to
 test for in a script.
 
-| Exit code | Meaning                                                                                                                  |
-| --------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `0`       | The run completed. Findings do **not** change this.                                                                      |
-| `1`       | Usage error: unknown command or flag, a path that is not a directory, or an unusable config file.                        |
-| `2`       | The run could not start or finish: `git` could not be run, or an unexpected error stopped it before the report finished. |
+| Exit code | Meaning                                                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `0`       | The run completed. Findings do **not** change this.                                                                          |
+| `1`       | Usage error: unknown command or flag, a path that is not a directory, an invalid `--since` date, or an unusable config file. |
+| `2`       | The run could not start or finish: `git` could not be run, or an unexpected error stopped it before the report finished.     |
 
 A repository that cannot be read is reported and skipped, not fatal.
 

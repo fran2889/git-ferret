@@ -16,11 +16,12 @@ for.
 from __future__ import annotations
 
 import functools
+import re
 import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 import click
@@ -31,6 +32,7 @@ from git_ferret.analysis.health import report_remote_health
 from git_ferret.analysis.local import analyse_local
 from git_ferret.analysis.remote import (
     UNMERGED_STATUSES,
+    BranchFilters,
     analyse_merged_candidates,
     analyse_remote,
 )
@@ -54,15 +56,15 @@ from git_ferret.report import (
 
 app = typer.Typer(help="Audit many local git repositories at once. Reports only.")
 
-Analysis = Callable[
-    [Path, Config, str | None, list[str], str | list[str] | None], RepoReport
-]
+Analysis = Callable[[Path, Config, str | None, BranchFilters], RepoReport]
 
 ANALYSES: dict[str, Analysis] = {
-    "local": lambda repo, cfg, base, _ids, _bfilter: analyse_local(repo, cfg, base),
+    "local": lambda repo, cfg, base, _filters: analyse_local(repo, cfg, base),
     "remote": analyse_remote,
     "merged": analyse_merged_candidates,
 }
+
+SINCE_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 @dataclass(frozen=True)
@@ -73,6 +75,7 @@ class RunOptions:
     no_fetch: bool
     author: list[str] | None = None
     branch_filter: str | list[str] | None = None
+    since: date | None = None
     quiet: bool = False
     hide_unmerged: bool = False
 
@@ -206,9 +209,12 @@ def local(
     _emit_footer(stale, analysed)
 
 
+# Typer exposes one callback parameter per CLI option, so these command
+# callbacks cannot fold their flags into an options object without hiding them
+# from --help.
 @app.command()
 @_aborts_on_interrupt
-def remote(
+def remote(  # noqa: PLR0913, PLR0917
     path: Path = typer.Argument(Path()),
     no_fetch: bool = typer.Option(False, "--no-fetch"),
     author: list[str] = typer.Option(
@@ -226,6 +232,11 @@ def remote(
             "Case-insensitive substring of the branch name. "
             "Repeatable, or comma-separated."
         ),
+    ),
+    since: str | None = typer.Option(
+        None,
+        "--since",
+        help="Only branches whose last commit is on or after YYYY-MM-DD.",
     ),
     quiet: bool = typer.Option(
         False, "--quiet", "-q", help="Print only repositories with findings."
@@ -239,6 +250,7 @@ def remote(
             no_fetch=no_fetch,
             author=author,
             branch_filter=branch,
+            since=_parse_since(since),
             quiet=quiet,
         ),
     )
@@ -246,7 +258,7 @@ def remote(
 
 @app.command()
 @_aborts_on_interrupt
-def merged(
+def merged(  # noqa: PLR0913, PLR0917
     path: Path = typer.Argument(Path()),
     no_fetch: bool = typer.Option(False, "--no-fetch"),
     author: list[str] = typer.Option(
@@ -264,6 +276,11 @@ def merged(
             "Case-insensitive substring of the branch name. "
             "Repeatable, or comma-separated."
         ),
+    ),
+    since: str | None = typer.Option(
+        None,
+        "--since",
+        help="Only branches whose last commit is on or after YYYY-MM-DD.",
     ),
     quiet: bool = typer.Option(
         False,
@@ -280,6 +297,7 @@ def merged(
             no_fetch=no_fetch,
             author=author,
             branch_filter=branch,
+            since=_parse_since(since),
             quiet=quiet,
             hide_unmerged=True,
         ),
@@ -326,6 +344,23 @@ def _resolve_root(path: Path) -> Path:
     return root
 
 
+def _parse_since(value: str | None) -> date | None:
+    """Parse ``--since`` as an ISO ``YYYY-MM-DD`` date, or reject it.
+
+    Relative forms such as ``30d`` are deliberately not accepted: a typo that
+    silently matched everything would be indistinguishable from "no changes" in
+    a cron job.
+    """
+    if value is None:
+        return None
+    if SINCE_PATTERN.fullmatch(value):
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            pass
+    raise UsageError(f"invalid --since date {value!r}: expected YYYY-MM-DD")
+
+
 def _warn(message: str) -> None:
     print(message, file=sys.stderr)
 
@@ -366,8 +401,13 @@ def _run(analysis: Analysis, options: RunOptions) -> None:
         # supersede, reporting live branches as unmerged.
         base_ref = resolve_base_ref(repo)
         identities = resolve_identities(options.author or [], config, repo)
+        filters = BranchFilters(
+            identities=identities,
+            branch_filter=options.branch_filter,
+            since=options.since,
+        )
         try:
-            report = analysis(repo, config, base_ref, identities, options.branch_filter)
+            report = analysis(repo, config, base_ref, filters)
         except (GitError, OSError, subprocess.SubprocessError) as exc:
             _warn(f"error analysing {repo}: {exc}")
             continue
