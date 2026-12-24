@@ -116,6 +116,7 @@ class BranchInfo:
     ahead: int = 0
     behind: int = 0
     last_commit_rel: str = ""
+    upstream_is_local: bool = False
 
     @property
     def has_upstream(self) -> bool:

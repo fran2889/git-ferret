@@ -230,6 +230,8 @@ def configured_upstream(repo: Path, branch: str) -> tuple[str | None, str | None
     if not remote_name or not merge_ref:
         return None, None
     short = merge_ref.removeprefix("refs/heads/")
+    if remote_name == ".":
+        return remote_name, f"refs/heads/{short}"
     return remote_name, f"{remote_name}/{short}"
 
 
@@ -279,7 +281,7 @@ def list_branches(repo: Path) -> list[BranchInfo]:
     for record in _branch_records(repo):
         ref, upstream_ref, remote_name, remote_merge, track, last_commit_rel = record
         name = ref.removeprefix("refs/heads/")
-        remote, upstream = _recorded_upstream(
+        remote, upstream, upstream_is_local = _recorded_upstream(
             name, upstream_ref, remote_name, remote_merge, configured
         )
         upstream_gone = _upstream_gone(repo, upstream_ref, upstream, track)
@@ -296,6 +298,7 @@ def list_branches(repo: Path) -> list[BranchInfo]:
                 ahead=ahead,
                 behind=behind,
                 last_commit_rel=last_commit_rel,
+                upstream_is_local=upstream_is_local,
             )
         )
     return branches
@@ -410,15 +413,19 @@ def _recorded_upstream(
     remote_name: str,
     remote_merge: str,
     configured: dict[str, tuple[str, str]],
-) -> tuple[str | None, str | None]:
+) -> tuple[str | None, str | None, bool]:
     if upstream_ref and remote_name and remote_merge:
         remote, merge_ref = remote_name, remote_merge
     else:
         remote, merge_ref = configured.get(branch, (None, None))
         if not remote or not merge_ref:
-            return None, None
+            return None, None, False
+    if remote == ".":
+        short = merge_ref.removeprefix("refs/heads/")
+        resolved = upstream_ref or f"refs/heads/{short}"
+        return remote, resolved, True
     short = merge_ref.removeprefix("refs/heads/")
-    return remote, f"{remote}/{short}"
+    return remote, f"{remote}/{short}", False
 
 
 def _upstream_gone(

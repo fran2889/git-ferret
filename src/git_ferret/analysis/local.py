@@ -37,6 +37,20 @@ def branch_finding(branch: BranchInfo) -> Finding:
     """
     age = _age_suffix(branch.last_commit_rel)
     if branch.upstream_gone:
+        if branch.upstream_is_local:
+            upstream = _local_upstream_name(branch)
+            extra = (
+                f"also {branch.ahead} commit{'s' if branch.ahead != 1 else ''} ahead"
+                if branch.ahead
+                else None
+            )
+            detail = " · ".join(p for p in (extra, age) if p)
+            return _finding(
+                branch,
+                Status.UPSTREAM_DELETED,
+                f"local upstream {upstream} deleted"
+                + (f" · {detail}" if detail else ""),
+            )
         extra = (
             f"also {branch.ahead} commit{'s' if branch.ahead != 1 else ''} unpushed"
             if branch.ahead
@@ -62,15 +76,22 @@ def branch_finding(branch: BranchInfo) -> Finding:
             f"no upstream configured{' · ' + age if age else ''}",
         )
     if branch.ahead > 0:
+        detail = f"{branch.ahead} commit{'s' if branch.ahead != 1 else ''} ahead"
+        if branch.upstream_is_local:
+            detail += f" of {_local_upstream_name(branch)}"
         return _finding(
             branch,
             Status.NOT_PUSHED,
-            f"{branch.ahead} commit{'s' if branch.ahead != 1 else ''} ahead"
-            f"{' · ' + age if age else ''}",
+            detail + (f" · {age}" if age else ""),
         )
     # Nothing to say beyond the marker: this branch is not the problem, and a
     # "fully pushed" line spends a finding's worth of attention restating that.
     return _finding(branch, Status.OK, age)
+
+
+def _local_upstream_name(branch: BranchInfo) -> str:
+    upstream = branch.upstream or ""
+    return upstream.removeprefix("refs/heads/")
 
 
 def _age_suffix(last_commit_rel: str) -> str:
