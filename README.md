@@ -202,6 +202,11 @@ must be kept comes out as `[UNSAFE TO DELETE]`, never as `[OK]`.
 `local` does not accept `--author` or `--branch`: they describe remote branches,
 and local worktree state has no equivalent.
 
+Discovery follows symlinked directories, including linked repositories, and
+walks each resolved tree once so links cannot loop. A directory it cannot read
+is skipped with a warning naming it on stderr, so a partial scan is never
+silent.
+
 ______________________________________________________________________
 
 ## Reading the Report
