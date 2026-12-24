@@ -140,8 +140,13 @@ def test_local_scan_preserves_fetch_without_an_eligible_remote(
     result = _cli("local", str(clone))
 
     assert result.returncode == 0, result.stderr
-    assert f"fetched {previous:%Y-%m-%d %H:%M:%S}" in result.stdout
     assert fetch_head_mtime(clone) == previous
+    assert f"fetched {previous:%Y-%m-%d %H:%M:%S}" in result.stdout
+    if skip_setting is None:
+        assert "stale local state" not in result.stdout
+    else:
+        assert "1 of 1 repositories analysed from stale local state" in result.stdout
+        assert "[UNREACHABLE]" not in result.stdout
 
 
 def test_an_active_remote_is_fetched_when_another_is_skipped(tmp_path: Path):
@@ -166,6 +171,7 @@ def test_an_active_remote_is_fetched_when_another_is_skipped(tmp_path: Path):
     assert result.returncode == 0, result.stderr
     assert "fetched 2021-01-01" not in result.stdout
     assert "\nfetched " in result.stdout
+    assert "stale local state" not in result.stdout
 
 
 def test_successful_fetch_from_an_empty_remote_is_fresh(tmp_path: Path):
