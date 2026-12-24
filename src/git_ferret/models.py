@@ -148,9 +148,10 @@ class RepoReport:
     def is_stale(self) -> bool:
         """Whether this report rests on state this run did not refresh.
 
-        True whenever no fetch was attempted (``--no-fetch``) or the attempt
-        failed. A repository that was never fetched is a different case from one
-        fetched seconds ago, and both differ from one holding month-old refs.
+        True whenever no fetch was attempted (``--no-fetch`` or all remotes
+        skipped) or the attempt failed. A repository that was never fetched is a
+        different case from one fetched seconds ago, and both differ from one
+        holding month-old refs.
 
         False for a repository with no remote: there is nothing that could have
         been refreshed, and counting it would inflate a warning that exists to
