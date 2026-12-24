@@ -71,6 +71,24 @@ def test_fresh_clone_timestamp_is_recent(
     assert (time.time() - stamp.timestamp()) < 300
 
 
+def test_clone_timestamp_is_the_reflog_entry_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # Packed refs have no trustworthy time, so an old clone must still report
+    # the timestamp recorded in its reflog rather than the current clock.
+    src = make_repo(tmp_path / "src")
+    (src / "f.txt").write_text("a\n")
+    commit(src, "base")
+    cloned_at = 1577934245
+    monkeypatch.setenv("GIT_COMMITTER_DATE", f"{cloned_at} +0000")
+    clone = clone_local(src, tmp_path / "clone")
+    monkeypatch.delenv("GIT_COMMITTER_DATE")
+    run(clone, "pack-refs", "--all")
+    stamp = refs_updated_at(clone)
+    assert stamp is not None
+    assert stamp.timestamp() == cloned_at
+
+
 def test_loose_remote_tracking_ref_gives_a_refs_timestamp(tmp_path: Path):
     repo = make_repo(tmp_path / "repo")
     (repo / "f.txt").write_text("a\n")
