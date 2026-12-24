@@ -189,8 +189,3 @@ def split_remote_ref(
         remote, _, branch = ref.partition("/")
         return remote, branch
     return None, ref
-
-
-def branch_name_from_ref(ref: str, remote_names: Iterable[str] = ()) -> str:
-    """``origin/feature/x`` -> ``feature/x``."""
-    return split_remote_ref(ref, remote_names)[1]
