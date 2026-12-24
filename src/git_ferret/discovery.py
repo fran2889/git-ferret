@@ -24,7 +24,7 @@ def is_git_dir(path: Path) -> bool:
 
 
 def _gitdir_target(path: Path) -> Path | None:
-    """Return the git directory a ``.git`` *file* points at, if this is a worktree.
+    """Return the git directory a ``.git`` *file* points at, or ``None``.
 
     A linked worktree's ``.git`` is a file naming its directory under the main
     repository's ``.git/worktrees/``. That is what identifies a secondary
