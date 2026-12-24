@@ -179,6 +179,20 @@ def test_list_branches_marks_deleted_upstream(tmp_path: Path):
     assert branches["gone-branch"].upstream_gone is True
 
 
+def test_deleted_upstream_fallback_skips_the_branch_itself(tmp_path: Path):
+    repo = make_repo(tmp_path / "r")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "branch", "master")
+    (repo / "f.txt").write_text("a\nlocal\n")
+    commit(repo, "local work")
+    run(repo, "config", "branch.main.remote", "origin")
+    run(repo, "config", "branch.main.merge", "refs/heads/main")
+    branch = {b.name: b for b in list_branches(repo)}["main"]
+    assert branch.upstream_gone is True
+    assert branch.ahead == 1
+
+
 def test_list_branches_reports_ahead_when_unpushed(tmp_path: Path):
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")

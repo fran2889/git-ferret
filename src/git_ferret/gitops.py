@@ -191,7 +191,7 @@ def _merge_ref(repo: Path, branch: str) -> str | None:
     directly. The base branch is the best remaining yardstick: commits on this
     branch that the base does not have are the ones at risk.
     """
-    for candidate in ("origin/main", "origin/master", "main", "master"):
+    for candidate in BASE_CANDIDATES:
         if candidate != branch and _ref_exists(repo, candidate):
             return candidate
     return None
