@@ -3,7 +3,6 @@
 
 """End-to-end coverage: all three subcommands over a realistic repository tree."""
 
-import subprocess
 from datetime import datetime
 from pathlib import Path
 from typing import TextIO
@@ -13,6 +12,7 @@ from typer.testing import CliRunner
 
 from git_ferret import cli as cli_module
 from git_ferret.cli import build_parser
+from git_ferret.gitcmd import GitError
 from tests.helpers import clone_local, commit, make_repo, run
 
 runner = CliRunner()
@@ -429,7 +429,7 @@ def test_quiet_does_not_hide_an_analysis_error(
     clone = _clean_clone(tmp_path, tmp_path / "clean")
 
     def refuse(*args: object, **kwargs: object) -> None:
-        raise subprocess.SubprocessError("git said no")
+        raise GitError(["status"], 128, "git said no")
 
     monkeypatch.setattr(cli_module, "analyse_local", refuse)
     res = runner.invoke(build_parser(), ["local", str(clone), "--quiet"])

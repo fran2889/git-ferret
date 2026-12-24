@@ -121,7 +121,7 @@ def test_unchecked_out_ahead_branch_is_not_moved(tmp_path: Path):
     assert fast_forward_branches(clone) == []
     assert run(clone, "rev-parse", "feat").stdout.strip() == before
     finding = _finding(clone, Status.NOT_PUSHED)
-    assert "1 commits ahead" in finding.detail
+    assert "1 commit ahead" in finding.detail
 
 
 def test_unchecked_out_branch_with_no_upstream_is_not_moved(tmp_path: Path):

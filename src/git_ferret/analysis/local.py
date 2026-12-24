@@ -37,7 +37,11 @@ def branch_finding(branch: BranchInfo) -> Finding:
     """
     age = _age_suffix(branch.last_commit_rel)
     if branch.upstream_gone:
-        extra = f"also {branch.ahead} commits unpushed" if branch.ahead else None
+        extra = (
+            f"also {branch.ahead} commit{'s' if branch.ahead != 1 else ''} unpushed"
+            if branch.ahead
+            else None
+        )
         detail = " · ".join(p for p in (extra, age) if p)
         return _finding(
             branch,
@@ -61,7 +65,8 @@ def branch_finding(branch: BranchInfo) -> Finding:
         return _finding(
             branch,
             Status.NOT_PUSHED,
-            f"{branch.ahead} commits ahead{' · ' + age if age else ''}",
+            f"{branch.ahead} commit{'s' if branch.ahead != 1 else ''} ahead"
+            f"{' · ' + age if age else ''}",
         )
     # Nothing to say beyond the marker: this branch is not the problem, and a
     # "fully pushed" line spends a finding's worth of attention restating that.
