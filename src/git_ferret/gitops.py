@@ -256,7 +256,6 @@ def list_branches(repo: Path) -> list[BranchInfo]:
                 upstream_gone=upstream_gone,
                 ahead=ahead,
                 behind=behind,
-                has_upstream=bool(upstream),
                 last_commit_rel=_last_commit_relative(repo, ref),
             )
         )
