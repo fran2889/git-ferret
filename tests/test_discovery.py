@@ -79,11 +79,26 @@ def test_follows_a_symlinked_directory_to_a_nested_repo(tmp_path: Path):
 
 def test_symlink_cycles_are_walked_once(tmp_path: Path):
     repo = make_repo(tmp_path / "r")
+    blocked = tmp_path / "blocked"
+    blocked.mkdir()
+    blocked.chmod(0)
+    warnings: list[str] = []
     try:
-        (tmp_path / "loop").symlink_to(tmp_path, target_is_directory=True)
-    except OSError:
-        pytest.skip("symlinks are not available")
-    assert discover_repos(tmp_path) == [repo]
+        try:
+            list(blocked.iterdir())
+        except PermissionError:
+            pass
+        else:
+            pytest.skip("cannot enforce directory permissions for this user")
+        try:
+            (tmp_path / "loop").symlink_to(tmp_path, target_is_directory=True)
+        except OSError:
+            pytest.skip("symlinks are not available")
+        assert discover_repos(tmp_path, warnings.append) == [repo]
+    finally:
+        blocked.chmod(0o700)
+    assert len(warnings) == 1
+    assert str(blocked) in warnings[0]
 
 
 def test_is_submodule_false_for_real_repo(tmp_path: Path):
