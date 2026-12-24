@@ -28,7 +28,7 @@ import typer
 
 from git_ferret import __version__
 from git_ferret.analysis.health import report_remote_health
-from git_ferret.analysis.local import analyse_local
+from git_ferret.analysis.local import analyse_local, worktree_status
 from git_ferret.analysis.remote import (
     UNMERGED_STATUSES,
     analyse_merged_candidates,
@@ -482,8 +482,8 @@ def _fast_forward_worktrees(worktrees: list[tuple[Path, str | None]]) -> list[st
     for worktree, branch in worktrees:
         if branch is None:
             continue
-        status = run_git(worktree, "status", "--porcelain", check=False)
-        if status.returncode != 0 or status.stdout.strip():
+        dirty, _ = worktree_status(worktree)
+        if dirty:
             continue
         has_upstream = (
             run_git(
