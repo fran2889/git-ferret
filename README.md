@@ -172,10 +172,10 @@ a date with `--since YYYY-MM-DD`:
 $ git-ferret merged ~/src --since 2026-10-16
 ```
 
-The date is the committer date of the branch's last commit, and a commit that
-falls on the given date is included. `--since` combines with `--author` and
-`--branch` using AND. Relative forms such as `30d` are rejected as a usage
-error.
+The date is the committer date of the branch's last commit in the machine's
+local timezone, and a commit that falls on the given date is included. `--since`
+combines with `--author` and `--branch` using AND. Relative forms such as `30d`
+are rejected as a usage error.
 
 ### `merged`: Which Remote Branches Are Already in Main?
 
