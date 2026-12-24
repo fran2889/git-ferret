@@ -115,8 +115,12 @@ class BranchInfo:
     upstream_gone: bool = False
     ahead: int = 0
     behind: int = 0
-    has_upstream: bool = False
     last_commit_rel: str = ""
+
+    @property
+    def has_upstream(self) -> bool:
+        """Whether this branch has a configured upstream."""
+        return self.upstream is not None
 
 
 @dataclass
