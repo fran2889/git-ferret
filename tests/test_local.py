@@ -162,17 +162,26 @@ def test_reports_detached_head(tmp_path: Path):
     assert Status.DETACHED in _statuses(rep)
 
 
-def test_reports_upstream_deleted(tmp_path: Path):
+@pytest.mark.parametrize(
+    ("commits", "expected"),
+    [(1, "1 commit unpushed"), (2, "2 commits unpushed")],
+    ids=["one-commit", "two-commits"],
+)
+def test_reports_upstream_deleted(tmp_path: Path, commits: int, expected: str):
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
     run(src, "branch", "gone-branch")
     clone = clone_local(src, tmp_path / "clone")
     run(clone, "checkout", "-b", "gone-branch", "origin/gone-branch")
+    for index in range(commits):
+        (clone / "f.txt").write_text(f"a\nlocal {index}\n")
+        commit(clone, f"local work {index}")
     run(clone, "update-ref", "-d", "refs/remotes/origin/gone-branch")
     rep = _report(clone)
     f = next(x for x in rep.findings if x.branch == "gone-branch")
     assert f.status is Status.UPSTREAM_DELETED
+    assert expected in f.detail
 
 
 def test_reports_diverged_when_ahead_and_behind(tmp_path: Path):

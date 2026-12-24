@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import functools
 import re
-import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -29,7 +28,7 @@ import typer
 
 from git_ferret import __version__
 from git_ferret.analysis.health import report_remote_health
-from git_ferret.analysis.local import analyse_local
+from git_ferret.analysis.local import analyse_local, worktree_status
 from git_ferret.analysis.remote import (
     UNMERGED_STATUSES,
     BranchFilters,
@@ -193,7 +192,7 @@ def local(
         base_ref = resolve_base_ref(repo)
         try:
             report = analyse_local(repo, config, base_ref)
-        except (GitError, OSError, subprocess.SubprocessError) as exc:
+        except (GitError, OSError) as exc:
             _warn(f"error analysing {repo}: {exc}")
             continue
         _stamp_fetch(report, fetch)
@@ -408,7 +407,7 @@ def _run(analysis: Analysis, options: RunOptions) -> None:
         )
         try:
             report = analysis(repo, config, base_ref, filters)
-        except (GitError, OSError, subprocess.SubprocessError) as exc:
+        except (GitError, OSError) as exc:
             _warn(f"error analysing {repo}: {exc}")
             continue
         _stamp_fetch(report, fetch)
@@ -522,8 +521,8 @@ def _fast_forward_worktrees(worktrees: list[tuple[Path, str | None]]) -> list[st
     for worktree, branch in worktrees:
         if branch is None:
             continue
-        status = run_git(worktree, "status", "--porcelain", check=False)
-        if status.returncode != 0 or status.stdout.strip():
+        dirty, _ = worktree_status(worktree)
+        if dirty:
             continue
         has_upstream = (
             run_git(
@@ -633,7 +632,8 @@ def _configure_output() -> None:
             continue
         try:
             reconfigure(encoding="utf-8", errors="replace")
-        except OSError, ValueError:
+        # Keep the tuple parentheses; PEP 758 would remove them.
+        except (OSError, ValueError):  # fmt: skip
             # Detached or already-closed stream: nothing to configure.
             continue
 

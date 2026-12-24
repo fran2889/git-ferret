@@ -118,7 +118,7 @@ $ git-ferret local ~/src
 ## api-server
 fetched 2026-10-16 09:41:02 · base: origin/main
 
-- ⏫ `feat/new-auth` [NOT PUSHED] 1 commits ahead · last commit 4 months ago
+- ⏫ `feat/new-auth` [NOT PUSHED] 1 commit ahead · last commit 4 months ago
 - 🟢 `feature/done` [OK] last commit 2 weeks ago
 - 🔌 `api-server` [UNREACHABLE] fetch failed for origin
 - 📦 `api-server` [STASH] stash@{0}: On main: refactor storage layer
@@ -332,8 +332,10 @@ mislead you, so every repository carries the time of its last successful fetch:
 fetched 2026-10-16 09:41:02 · base: origin/main
 ```
 
-A local-only repository shows `never fetched` if it has neither a fetch record
-nor remote-tracking refs. If you remove a remote after fetching, later scans
+A repository shows `never fetched` if it has no fetch record, loose
+remote-tracking refs, or reflog clone entry. Packed refs are ignored so a repack
+cannot look like a fetch; the reflog keeps a fresh clone's time when its
+tracking refs are packed. If you remove a remote after fetching, later scans
 still show the recorded fetch time.
 
 When any repository was read without a successful fetch this run, one warning
