@@ -223,6 +223,40 @@ def configured_upstream(repo: Path, branch: str) -> tuple[str | None, str | None
     return remote_name, f"{remote_name}/{short}"
 
 
+def _ahead_behind(
+    repo: Path,
+    branch: str,
+    upstream: str | None,
+    upstream_gone: bool,  # noqa: FBT001
+) -> tuple[int, int]:
+    """Return how many commits *branch* is ahead of and behind its upstream."""
+    if not upstream:
+        return 0, 0
+    # Compare against the configured merge ref even when the remote tracking
+    # ref is gone: the commits ahead are exactly the work that exists only
+    # locally, which is the number a deleted-upstream finding needs to report.
+    comparison = upstream if not upstream_gone else _merge_ref(repo, branch)
+    if not comparison or not _ref_exists(repo, comparison):
+        return 0, 0
+    counts = run_git(
+        repo,
+        "rev-list",
+        "--left-right",
+        "--count",
+        f"refs/heads/{branch}...{comparison}",
+    )
+    if counts.returncode != 0:
+        return 0, 0
+    # Output is tab-separated: <ahead>\t<behind>.
+    fields = counts.stdout.split()
+    if len(fields) != AHEAD_BEHIND_FIELDS:
+        return 0, 0
+    try:
+        return int(fields[0]), int(fields[1])
+    except ValueError:
+        return 0, 0
+
+
 def list_branches(repo: Path) -> list[BranchInfo]:
     """Every local branch, with its upstream relationship.
 
@@ -238,24 +272,7 @@ def list_branches(repo: Path) -> list[BranchInfo]:
         name = ref.removeprefix("refs/heads/")
         remote, upstream = configured_upstream(repo, name)
         upstream_gone = upstream is not None and not _ref_exists(repo, upstream)
-
-        ahead = behind = 0
-        if upstream:
-            # Compare against the configured merge ref even when the remote
-            # tracking ref is gone: the commits ahead are exactly the work that
-            # exists only locally, which is the number a deleted-upstream
-            # finding needs to report.
-            comparison = upstream if not upstream_gone else _merge_ref(repo, name)
-            if comparison and _ref_exists(repo, comparison):
-                counts = run_git(
-                    repo, "rev-list", "--left-right", "--count", f"{ref}...{comparison}"
-                )
-                if counts.returncode == 0:
-                    # Output is tab-separated: <ahead>\t<behind>.
-                    fields = counts.stdout.split()
-                    if len(fields) == AHEAD_BEHIND_FIELDS:
-                        ahead, behind = int(fields[0]), int(fields[1])
-
+        ahead, behind = _ahead_behind(repo, name, upstream, upstream_gone)
         branches.append(
             BranchInfo(
                 name=name,
