@@ -3,10 +3,10 @@
 
 """Tests for fetch-age reporting and CLI exit codes.
 
-Fetch age comes from ``FETCH_HEAD`` or loose remote-tracking refs, never from
-``packed-refs``: a repack or ``git gc`` must not move the reported fetch time.
-The exit-code tests pin that an unrecognised command or flag exits 1, the
-documented usage-error contract.
+Fetch age comes from ``FETCH_HEAD``, loose remote-tracking refs, or the reflog
+clone entry, never from ``packed-refs``: a fresh clone has a known time and a
+repack or ``git gc`` must not move it. The exit-code tests pin that an
+unrecognised command or flag exits 1, the documented usage-error contract.
 """
 
 import os
@@ -43,25 +43,50 @@ def _cli(*args: str) -> subprocess.CompletedProcess[str]:
 # --- fetch age ----------------------------------------------------------------
 
 
-def test_loose_remote_tracking_ref_gives_a_refs_timestamp(tmp_path: Path):
+def test_fresh_clone_has_a_timestamp(tmp_path: Path):
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
     clone = clone_local(src, tmp_path / "clone")
-    run(clone, "update-ref", "refs/remotes/origin/side", "main")
     assert fetch_head_mtime(clone) is None
     assert refs_updated_at(clone) is not None
 
 
-def test_refs_timestamp_is_recent_for_a_loose_remote_ref(tmp_path: Path):
+def test_fresh_clone_timestamp_is_recent(tmp_path: Path):
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
     clone = clone_local(src, tmp_path / "clone")
-    run(clone, "update-ref", "refs/remotes/origin/side", "main")
     stamp = refs_updated_at(clone)
     assert stamp is not None
     assert (time.time() - stamp.timestamp()) < 300
+
+
+def test_loose_remote_tracking_ref_gives_a_refs_timestamp(tmp_path: Path):
+    repo = make_repo(tmp_path / "repo")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "update-ref", "refs/remotes/origin/side", "main")
+    assert fetch_head_mtime(repo) is None
+    assert refs_updated_at(repo) is not None
+
+
+def test_refs_timestamp_is_recent_for_a_loose_remote_ref(tmp_path: Path):
+    repo = make_repo(tmp_path / "repo")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "update-ref", "refs/remotes/origin/side", "main")
+    stamp = refs_updated_at(repo)
+    assert stamp is not None
+    assert (time.time() - stamp.timestamp()) < 300
+
+
+def test_symbolic_remote_ref_is_not_a_timestamp(tmp_path: Path):
+    repo = make_repo(tmp_path / "repo")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/heads/main")
+    assert refs_updated_at(repo) is None
 
 
 def test_refs_updated_at_none_for_a_repo_with_no_refs(tmp_path: Path):
@@ -97,15 +122,17 @@ def _clone_bare_origin(tmp_path: Path) -> Path:
     return clone_local(origin, tmp_path / "clone")
 
 
-def test_packed_remote_refs_with_empty_fetch_head_are_not_a_fetch(tmp_path: Path):
-    clone = _clone_bare_origin(tmp_path)
-    run(clone, "symbolic-ref", "-d", "refs/remotes/origin/HEAD")
-    run(clone, "pack-refs", "--all")
-    packed = clone / ".git" / "packed-refs"
+def test_packed_remote_refs_and_empty_fetch_head_are_not_a_fetch(tmp_path: Path):
+    repo = make_repo(tmp_path / "repo")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "update-ref", "refs/remotes/origin/side", "main")
+    run(repo, "pack-refs", "--all")
+    packed = repo / ".git" / "packed-refs"
     os.utime(packed, (1609459200, 1609459200))
-    (clone / ".git" / "FETCH_HEAD").touch()
+    (repo / ".git" / "FETCH_HEAD").touch()
 
-    assert refs_updated_at(clone) is None
+    assert refs_updated_at(repo) is None
 
 
 def test_gc_does_not_report_its_time_as_a_fetch(tmp_path: Path):
@@ -113,24 +140,27 @@ def test_gc_does_not_report_its_time_as_a_fetch(tmp_path: Path):
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
     clone = clone_local(src, tmp_path / "clone")
-    run(clone, "update-ref", "refs/remotes/origin/side", "main")
     assert fetch_head_mtime(clone) is None
+    run(clone, "pack-refs", "--all")
+    packed = clone / ".git" / "packed-refs"
+    assert packed.exists()
     old = time.time() - 86400
+    os.utime(packed, (old, old))
     for ref in (clone / ".git" / "refs" / "remotes").rglob("*"):
         if ref.is_file():
             os.utime(ref, (old, old))
-    assert refs_updated_at(clone) is not None
+    before = refs_updated_at(clone)
+    assert before is not None
 
     run(clone, "gc", "-q")
 
-    packed = clone / ".git" / "packed-refs"
-    assert packed.exists()
     assert packed.stat().st_mtime > old
     assert fetch_head_mtime(clone) is None
-    assert refs_updated_at(clone) is None
+    assert refs_updated_at(clone) == before
     result = _cli("local", str(clone), "--no-fetch")
     assert result.returncode == 0, result.stderr
-    assert "never fetched · base:" in result.stdout
+    assert f"fetched {before:%Y-%m-%d %H:%M:%S} · base:" in result.stdout
+    assert "never fetched" not in result.stdout
 
 
 @pytest.mark.parametrize("skip_setting", [None, "skipFetchAll", "skipDefaultUpdate"])
@@ -208,19 +238,18 @@ def test_fetched_repo_uses_fetch_head(tmp_path: Path):
     assert refs_updated_at(clone) is not None
 
 
-def test_loose_remote_ref_reports_when_it_was_written(
+def test_fresh_clone_reports_when_its_refs_were_written(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
-    clone = clone_local(src, tmp_path / "clone")
-    run(clone, "update-ref", "refs/remotes/origin/side", "main")
+    clone_local(src, tmp_path / "clone")
 
     run_command("local", RunOptions(path=tmp_path / "clone", no_fetch=True))
     out = capsys.readouterr().out
-    # A loose remote-tracking ref and no FETCH_HEAD: the timestamp comes from
-    # the ref rather than claiming the repository was never fetched.
+    # A fresh clone has no FETCH_HEAD: the timestamp must come from its clone
+    # record rather than claiming the repository was never fetched.
     assert "never fetched" not in out
     assert "fetched " in out
     # --no-fetch still warns, because no fetch happened this run.

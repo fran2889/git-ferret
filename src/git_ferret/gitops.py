@@ -103,15 +103,34 @@ def fetch_head_mtime(repo: Path) -> datetime | None:
     return _fetch_head_time(_git_dir(repo))
 
 
-def refs_updated_at(repo: Path) -> datetime | None:
-    """When ``FETCH_HEAD`` or loose remote-tracking refs were written, or ``None``.
+def _clone_time(repo: Path) -> datetime | None:
+    proc = run_git(repo, "log", "-g", "--format=%ct%x09%gs", "HEAD")
+    if proc.returncode != 0:
+        return None
+    for line in proc.stdout.splitlines():
+        stamp, separator, subject = line.partition("\t")
+        if not separator or not subject.startswith("clone: from"):
+            continue
+        try:
+            seconds = int(stamp)
+        except ValueError:
+            continue
+        return datetime.fromtimestamp(seconds, tz=UTC).astimezone()
+    return None
 
-    Loose remote-tracking refs are the fallback for repositories with no
-    ``FETCH_HEAD``. Symbolic aliases such as ``origin/HEAD`` are ignored because
-    they do not record when a ref was updated.
+
+def refs_updated_at(repo: Path) -> datetime | None:
+    """When the last fetch or clone was recorded, or ``None``.
+
+    ``FETCH_HEAD`` is the primary record, with loose remote-tracking refs as the
+    fallback for repositories without one. Symbolic aliases such as
+    ``origin/HEAD`` are ignored because they do not record when a ref was
+    updated.
 
     ``packed-refs`` is ignored because ``git gc`` and ``git pack-refs`` rewrite
-    it without fetching, so a repack must not move the reported fetch time.
+    it without fetching, so a repack must not move the reported fetch time. A
+    fresh clone has no ``FETCH_HEAD`` and may have packed its remote-tracking
+    refs, so the clone timestamp in the reflog is the final fallback.
     """
     git_dir = _git_dir(repo)
     recorded = _fetch_head_time(git_dir)
@@ -132,11 +151,9 @@ def refs_updated_at(repo: Path) -> datetime | None:
             if newest is not None and mtime <= newest:
                 continue
             newest = mtime
-    return (
-        datetime.fromtimestamp(newest, tz=UTC).astimezone()
-        if newest is not None
-        else None
-    )
+    if newest is None:
+        return _clone_time(repo)
+    return datetime.fromtimestamp(newest, tz=UTC).astimezone()
 
 
 def resolve_base_ref(repo: Path) -> str | None:
