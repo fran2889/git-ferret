@@ -14,6 +14,7 @@ import pytest
 from git_ferret.analysis import merged as merged_module
 from git_ferret.analysis.merged import (
     MergeVerdict,
+    _first_tree_line,  # pyright: ignore[reportPrivateUsage]
     commits_in_range,
     merge_verdict,
     remote_branches,
@@ -33,6 +34,17 @@ def _clone_with_feature(tmp_path: Path):
     clone = clone_local(src, tmp_path / "clone")
     run(clone, "fetch", "--all", "--prune")
     return src, clone
+
+
+@pytest.mark.parametrize(
+    "output", ["", " ", "\n\t \n"], ids=["empty", "spaces", "whitespace-lines"]
+)
+def test_merge_tree_output_without_a_tree_line_is_unknown(output: str):
+    assert _first_tree_line(output) is None
+
+
+def test_merge_tree_output_uses_its_first_line_as_the_tree():
+    assert _first_tree_line("tree123\npath\n") == "tree123"
 
 
 def test_squash_merged_branch_is_merged(tmp_path: Path):

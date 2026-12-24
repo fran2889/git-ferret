@@ -5,8 +5,8 @@
 
 Every git invocation in the project goes through this module, and no other
 module imports ``subprocess``. Concentrating the calls in a single file is what
-makes the report-only safety property auditable: the whole of what git-ferret
-can do to a repository is the argv assembled by :func:`run_git`.
+makes the tool's write surface auditable: every invocation that can modify a
+repository or its object database is the argv assembled by :func:`run_git`.
 """
 
 from __future__ import annotations

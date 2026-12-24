@@ -6,12 +6,14 @@ commands, branch and PR rules, tests, and issue bodies. This file adds the
 constraints agents tend to violate or that are easy to miss, plus pointers to
 the code that owns each rule.
 
-**git-ferret** is a read-only reporting tool for auditing many local git
-repositories at once. It finds branches that are merged, unpushed, diverged, or
-safe to delete, and it never deletes anything itself. The only write path is an
+**git-ferret** is an auditing tool for many local git repositories. It finds
+branches that are merged, unpushed, diverged, or safe to delete, and it never
+deletes anything itself. No branch, index, or worktree is modified except by an
 explicit `local --update`, which fast-forwards a clean worktree or a clean
 unchecked-out branch behind its upstream; the unchecked-out path is skipped
-while a rebase, am, or bisect is in progress in the repository.
+while a rebase, am, or bisect is in progress in the repository. Every run's
+`git fetch` updates remote-tracking refs, and `git merge-tree --write-tree`
+writes unreachable tree objects.
 
 Stack: Python 3.14, typer and rich for the CLI, pytest for tests, ruff for
 formatting and linting, pyright in strict mode for types, and uv for the locked
@@ -39,10 +41,11 @@ toolchain and there must not be one.
 
 ## Hard constraints
 
-- Read-only by default. `local --update` is the only write path, and only for a
-  clean worktree or a clean unchecked-out branch behind its upstream. The
-  unchecked-out path is skipped while a rebase, am, or bisect is in progress in
-  the repository. Do not add another write.
+- No branch, index, or worktree is modified by default. `local --update` is the
+  only path that modifies them, and only for a clean worktree or a clean
+  unchecked-out branch behind its upstream. The unchecked-out path is skipped
+  while a rebase, am, or bisect is in progress in the repository. Do not add
+  another write to branches, the index, or worktrees.
 - Preserve unrelated working-tree changes in any file you edit.
 
 ### Git boundary
@@ -101,8 +104,8 @@ exists. Do not leave finished work unchecked or batch the updates at the end.
 - Markdown is formatted by `mdformat` at 80 columns; YAML is linted by
   `yamllint` at 120 columns; TOML is formatted by `taplo`. `CHANGELOG.md` and
   `uv.lock` are generated and excluded.
-- `RunOptions` carries the read-only run options. `local --update` keeps its own
-  loop; do not move the only write path into `_run`.
+- `RunOptions` carries the analysis run options. `local --update` keeps its own
+  loop; do not move the update write path into `_run`.
 - Imports are sorted by Ruff (`I`), and `E402` keeps them above module code. In
   `src/git_ferret/`, a function-level import is reserved for a deliberate lazy
   import or an import cycle; the lazy `rich` imports in `report.emit` are the

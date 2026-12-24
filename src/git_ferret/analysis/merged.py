@@ -54,7 +54,9 @@ def merge_verdict(repo: Path, base_ref: str, branch_ref: str) -> MergeVerdict:
     """
     proc = run_git(repo, "merge-tree", "--write-tree", base_ref, branch_ref)
     if proc.returncode == MERGED_EXIT:
-        result_tree = proc.stdout.strip().splitlines()[0].strip()
+        result_tree = _first_tree_line(proc.stdout)
+        if result_tree is None:
+            return MergeVerdict.UNKNOWN
         base_tree = tree_hash(repo, base_ref)
         if base_tree is None:
             return MergeVerdict.UNKNOWN
@@ -70,6 +72,14 @@ def merge_verdict(repo: Path, base_ref: str, branch_ref: str) -> MergeVerdict:
             return MergeVerdict.CONFLICTS
         return MergeVerdict.UNKNOWN
     return MergeVerdict.UNKNOWN
+
+
+def _first_tree_line(output: str) -> str | None:
+    """First non-blank tree line from a clean ``merge-tree`` output, or None."""
+    lines = output.strip().splitlines()
+    if not lines:
+        return None
+    return lines[0].strip() or None
 
 
 def configured_remote_names(repo: Path) -> list[str]:

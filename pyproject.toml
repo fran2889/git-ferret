@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "git-ferret"
 version = "0.1.0"
-description = "Read-only reporting tool for auditing multiple local git repositories"
+description = "Report on local git repositories without modifying branches, the index, or worktrees"
 readme = "README.md"
 requires-python = ">=3.14"
 license = "GPL-3.0-only"

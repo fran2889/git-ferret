@@ -126,6 +126,11 @@ jobs:
         needs: [lint, doc-links, type-check, test, build, audit]
         steps:
             - name: Check for failures
-              if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+              # A skipped required job is a failure too: it means a check did
+              # not run, which must not pass the gate.
+              if: >-
+                  ${{ contains(needs.*.result, 'failure') ||
+                  contains(needs.*.result, 'cancelled') ||
+                  contains(needs.*.result, 'skipped') }}
               run: exit 1
             - run: echo "All required jobs succeeded!"
