@@ -103,49 +103,57 @@ def fetch_head_mtime(repo: Path) -> datetime | None:
     return _fetch_head_time(_git_dir(repo))
 
 
-def _has_packed_remote_refs(packed: Path) -> bool:
-    # Packing only local branches and tags is not evidence of a fetch.
-    with packed.open("rb") as refs:
-        return any(
-            line.partition(b" ")[2].startswith(b"refs/remotes/") for line in refs
-        )
+def _clone_time(repo: Path) -> datetime | None:
+    proc = run_git(repo, "log", "-g", "--date=unix", "--format=%gd%x09%gs", "HEAD")
+    if proc.returncode != 0:
+        return None
+    for line in proc.stdout.splitlines():
+        selector, separator, subject = line.partition("\t")
+        if not separator or not subject.startswith("clone: from"):
+            continue
+        try:
+            seconds = int(selector.rsplit("@{", 1)[1].removesuffix("}"))
+        except IndexError, ValueError:
+            continue
+        return datetime.fromtimestamp(seconds, tz=UTC).astimezone()
+    return None
 
 
 def refs_updated_at(repo: Path) -> datetime | None:
-    """When the remote-tracking refs were last written, or ``None``.
+    """When the last fetch or clone was recorded, or ``None``.
 
-    ``git clone`` writes remote-tracking refs but no ``FETCH_HEAD``, so relying
-    on that file alone labels every freshly cloned repository "never fetched" --
-    a false staleness signal on the freshest state possible. The refs are the
-    thing actually being read, so their write time is the honest answer.
+    ``FETCH_HEAD`` is the primary record, with loose remote-tracking refs as the
+    fallback for repositories without one. Symbolic aliases such as
+    ``origin/HEAD`` are ignored because they do not record when a ref was
+    updated.
 
-    ``packed-refs`` counts too, since ``git gc`` moves loose refs into it.
+    ``packed-refs`` is ignored because ``git gc`` and ``git pack-refs`` rewrite
+    it without fetching, so a repack must not move the reported fetch time. A
+    fresh clone has no ``FETCH_HEAD`` and may have packed its remote-tracking
+    refs, so the clone timestamp in the reflog is the final fallback.
     """
     git_dir = _git_dir(repo)
     recorded = _fetch_head_time(git_dir)
     newest = recorded.timestamp() if recorded is not None else None
 
-    packed = git_dir / "packed-refs"
-    candidates = [packed]
     remotes = git_dir / "refs" / "remotes"
     if remotes.is_dir():
-        candidates.extend(p for p in remotes.rglob("*") if p.is_file())
-
-    for path in candidates:
-        try:
-            mtime = path.stat().st_mtime
+        for path in remotes.rglob("*"):
+            if not path.is_file():
+                continue
+            try:
+                with path.open("rb") as ref:
+                    if ref.read(5) == b"ref: ":
+                        continue
+                mtime = path.stat().st_mtime
+            except OSError:
+                continue
             if newest is not None and mtime <= newest:
                 continue
-            if path == packed and not _has_packed_remote_refs(packed):
-                continue
-        except OSError:
-            continue
-        newest = mtime
-    return (
-        datetime.fromtimestamp(newest, tz=UTC).astimezone()
-        if newest is not None
-        else None
-    )
+            newest = mtime
+    if newest is None:
+        return _clone_time(repo)
+    return datetime.fromtimestamp(newest, tz=UTC).astimezone()
 
 
 def resolve_base_ref(repo: Path) -> str | None:
