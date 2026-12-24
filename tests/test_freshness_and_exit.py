@@ -65,6 +65,7 @@ def test_fresh_clone_timestamp_is_recent(
     monkeypatch.delenv("GIT_COMMITTER_DATE")
     monkeypatch.delenv("GIT_AUTHOR_DATE")
     clone = clone_local(src, tmp_path / "clone")
+    run(clone, "pack-refs", "--all")
     stamp = refs_updated_at(clone)
     assert stamp is not None
     assert (time.time() - stamp.timestamp()) < 300
