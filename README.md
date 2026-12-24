@@ -107,8 +107,8 @@ Every command takes an optional directory, defaulting to `.`.
 
 ### `local`: What Am I Sitting On?
 
-Branches checked out locally, plus worktree state: uncommitted changes, detached
-HEADs, stashes, IntelliJ shelves.
+Local branches, plus worktree state: uncommitted changes, detached HEADs,
+stashes, IntelliJ shelves.
 
 ```console
 $ git-ferret local ~/src
@@ -326,8 +326,9 @@ still show the recorded fetch time.
 When any repository was read without a successful fetch this run, one warning
 appears at the end of the report. Repositories are fetched as their analysis
 starts, so the count is only known at the end, which is why the warning is a
-footer. A repository with no remote is not stale, since it had nothing to
-refresh.
+footer. If every remote is skipped by `skipFetchAll` or `skipDefaultUpdate`, the
+repository counts as stale just as it does with `--no-fetch`. A repository with
+no remote is not stale, since it had nothing to refresh.
 
 The base branch is always `origin/main` (or `origin/master`) when that exists,
 not your local copy: a local `main` forty commits behind would report live

@@ -26,37 +26,8 @@ def is_git_dir(path: Path) -> bool:
     return dot_git.is_dir() or dot_git.is_file()
 
 
-def is_submodule(path: Path) -> bool:
-    """Whether *path* is a submodule rather than a repository of the user's.
-
-    A submodule's ``.git`` is a file pointing into the superproject's
-    ``.git/modules`` tree. Those are vendored content and get skipped.
-    """
-    dot_git = path / ".git"
-    if not dot_git.is_file():
-        return False
-    try:
-        content = dot_git.read_text(encoding="utf-8").strip()
-    except OSError:
-        return False
-    if not content.startswith("gitdir:"):
-        return False
-    target = content.split(":", 1)[1].strip()
-    resolved = Path(target)
-    if not resolved.is_absolute():
-        resolved = (path / resolved).resolve()
-    # Path components, not a string containing "/.git/modules/": Windows
-    # writes backslashes, and a directory merely named "modules" is not a
-    # submodule's git directory.
-    parts = resolved.parts
-    return any(
-        parts[index] == ".git" and parts[index + 1] == "modules"
-        for index in range(len(parts) - 1)
-    )
-
-
 def _gitdir_target(path: Path) -> Path | None:
-    """Return the git directory a ``.git`` *file* points at, if this is a worktree.
+    """Return the git directory a ``.git`` *file* points at, or ``None``.
 
     A linked worktree's ``.git`` is a file naming its directory under the main
     repository's ``.git/worktrees/``. That is what identifies a secondary
@@ -76,6 +47,25 @@ def _gitdir_target(path: Path) -> Path | None:
     if not target.is_absolute():
         target = (path / target).resolve()
     return target
+
+
+def is_submodule(path: Path) -> bool:
+    """Whether *path* is a submodule rather than a repository of the user's.
+
+    A submodule's ``.git`` is a file pointing into the superproject's
+    ``.git/modules`` tree. Those are vendored content and get skipped.
+    """
+    resolved = _gitdir_target(path)
+    if resolved is None:
+        return False
+    # Path components, not a string containing "/.git/modules/": Windows
+    # writes backslashes, and a directory merely named "modules" is not a
+    # submodule's git directory.
+    parts = resolved.parts
+    return any(
+        parts[index] == ".git" and parts[index + 1] == "modules"
+        for index in range(len(parts) - 1)
+    )
 
 
 def repository_identity(path: Path) -> str | None:

@@ -24,9 +24,10 @@ AUTO_SHELF_PREFIX = "Uncommitted_changes_before_"
 SHELF_TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M"
 
 
-def branch_finding(branch: BranchInfo) -> Finding | None:
-    """One finding for *branch*, or ``None`` when it should not be listed.
+def branch_finding(branch: BranchInfo) -> Finding:
+    """One finding for *branch*.
 
+    Callers filter excluded branches and clean whitelisted ones.
     Overlapping conditions collapse to a single primary status in precedence
     order, because a branch whose upstream was deleted is simultaneously ahead
     of an upstream that no longer exists. The primary label is the one that
@@ -169,9 +170,7 @@ def analyse_local(repo: Path, config: Config, base_ref: str | None) -> RepoRepor
             # The whitelist suppresses "exists and is fine". A whitelisted
             # branch with a real problem still surfaces.
             continue
-        finding = branch_finding(branch)
-        if finding is not None:
-            report.findings.append(finding)
+        report.findings.append(branch_finding(branch))
 
     return report
 

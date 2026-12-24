@@ -172,7 +172,10 @@ def local(
         False, "--quiet", "-q", help="Print only repositories with findings."
     ),
 ) -> None:
-    """Branches checked out locally, worktrees, dirty state."""
+    """Local branches and worktree state.
+
+    Uncommitted changes, detached HEADs, stashes, IntelliJ shelves.
+    """
     config = Config.load()
     root = _resolve_root(path)
     require_git()
