@@ -130,6 +130,100 @@ def test_remote_branches_returns_no_phantom_remote_entry(tmp_path: Path):
     assert all("/" in ref for ref in remote_branches(clone))
 
 
+def test_remote_branches_ignores_orphan_ref_without_remote(tmp_path: Path):
+    _src, clone = _clone_with_feature(tmp_path)
+    run(clone, "update-ref", "refs/remotes/pr/72", "refs/remotes/origin/feature")
+    refs = remote_branches(clone)
+    assert "pr/72" not in refs
+    assert "origin/feature" in refs
+
+
+def test_remote_branches_ignores_refspec_sourced_outside_heads(tmp_path: Path):
+    src, clone = _clone_with_feature(tmp_path)
+    feature = run(src, "rev-parse", "feature").stdout.strip()
+    run(src, "update-ref", "refs/pull/72/head", feature)
+    run(
+        clone,
+        "config",
+        "--add",
+        "remote.origin.fetch",
+        "+refs/pull/*/head:refs/remotes/origin/pr/*",
+    )
+    run(clone, "fetch", "origin")
+    run(clone, "rev-parse", "--verify", "refs/remotes/origin/pr/72")
+    refs = remote_branches(clone)
+    assert "origin/pr/72" not in refs
+    assert "origin/feature" in refs
+
+
+def test_remote_branches_keeps_heads_branch_at_pull_like_path(tmp_path: Path):
+    src = make_repo(tmp_path / "src")
+    (src / "f.txt").write_text("a\n")
+    commit(src, "base")
+    run(src, "checkout", "-b", "pr/72")
+    (src / "p.txt").write_text("pr\n")
+    commit(src, "pr work")
+    run(src, "checkout", "main")
+    clone = clone_local(src, tmp_path / "clone")
+    run(clone, "fetch", "--all", "--prune")
+    run(clone, "update-ref", "refs/remotes/pr/72", "refs/remotes/origin/main")
+    refs = remote_branches(clone)
+    assert "origin/pr/72" in refs
+    assert "pr/72" not in refs
+
+
+def test_remote_branches_uses_every_fetch_refspec_on_one_remote(tmp_path: Path):
+    _src, clone = _clone_with_feature(tmp_path)
+    run(clone, "config", "--unset-all", "remote.origin.fetch")
+    run(clone, "update-ref", "-d", "refs/remotes/origin/main")
+    run(clone, "update-ref", "-d", "refs/remotes/origin/feature")
+    run(
+        clone,
+        "config",
+        "--add",
+        "remote.origin.fetch",
+        "+refs/heads/*:refs/remotes/origin/*",
+    )
+    run(
+        clone,
+        "config",
+        "--add",
+        "remote.origin.fetch",
+        "+refs/heads/feature:refs/remotes/origin/extra",
+    )
+    run(clone, "fetch", "origin")
+    refs = remote_branches(clone)
+    assert "origin/main" in refs
+    assert "origin/feature" in refs
+    assert "origin/extra" in refs
+
+
+def test_remote_branches_falls_back_to_default_refspec(tmp_path: Path):
+    _src, clone = _clone_with_feature(tmp_path)
+    run(clone, "config", "--unset-all", "remote.origin.fetch")
+    refs = remote_branches(clone)
+    assert "origin/feature" in refs
+    assert "origin/main" in refs
+
+
+def test_remote_branches_lists_branches_from_each_remote(tmp_path: Path):
+    src, clone = _clone_with_feature(tmp_path)
+    run(clone, "remote", "add", "fork", src.resolve().as_uri())
+    run(clone, "fetch", "fork")
+    refs = remote_branches(clone)
+    assert "origin/feature" in refs
+    assert "fork/feature" in refs
+
+
+def test_remote_branches_handles_remote_name_with_slash(tmp_path: Path):
+    _src, clone = _clone_with_feature(tmp_path)
+    run(clone, "remote", "rename", "origin", "team/fork")
+    refs = remote_branches(clone)
+    assert "team/fork/feature" in refs
+    assert "team/fork/main" in refs
+    assert "team/fork/HEAD" not in refs
+
+
 def test_commits_in_range_excludes_base_history(tmp_path: Path):
     # Only the commits the branch introduces, or every branch would match the
     # user, because their commits sit in the base branch's history.

@@ -15,10 +15,11 @@ from pathlib import Path
 from git_ferret.analysis.local import NO_BASE_REASON, branch_status_is_clean
 from git_ferret.analysis.merged import (
     MergeVerdict,
-    branch_name_from_ref,
     commits_in_range,
+    configured_remote_names,
     merge_verdict,
     remote_branches,
+    split_remote_ref,
 )
 from git_ferret.config import Config, identity_matches, split_identities
 from git_ferret.gitops import (
@@ -58,7 +59,12 @@ def local_branch_unpushed_map(repo: Path) -> dict[str, bool]:
     return {b.name: not branch_status_is_clean(b) for b in list_branches(repo)}
 
 
-def _candidate_refs(repo: Path, config: Config, base_ref: str | None) -> list[str]:
+def _candidate_refs(
+    repo: Path,
+    config: Config,
+    base_ref: str | None,
+    remote_names: list[str],
+) -> list[str]:
     """Remote branch refs worth analysing.
 
     Excludes the base ref itself and ``main``/``master`` **on the base's own
@@ -66,11 +72,10 @@ def _candidate_refs(repo: Path, config: Config, base_ref: str | None) -> list[st
     trunk and exactly the kind of divergence worth reporting, so it must not be
     dropped just because its short name is "main".
     """
-    base_remote = base_ref.split("/")[0] if base_ref and "/" in base_ref else None
+    base_remote = split_remote_ref(base_ref, remote_names)[0] if base_ref else None
     candidates: list[str] = []
-    for ref in remote_branches(repo):
-        name = branch_name_from_ref(ref)
-        remote = ref.split("/")[0] if "/" in ref else None
+    for ref in remote_branches(repo, remote_names):
+        remote, name = split_remote_ref(ref, remote_names)
         if base_ref is not None and ref == base_ref:
             continue
         if name in ("main", "master") and remote == base_remote:
@@ -139,7 +144,8 @@ def analyse_remote(
     if base_ref is None:
         return report
 
-    for ref in _candidate_refs(repo, config, base_ref):
+    remote_names = configured_remote_names(repo)
+    for ref in _candidate_refs(repo, config, base_ref, remote_names):
         if not _passes_filters(repo, ref, base_ref, identities, branch_filter):
             continue
         report.findings.append(
@@ -172,13 +178,14 @@ def analyse_merged_candidates(
         return report
 
     unpushed = local_branch_unpushed_map(repo)
+    remote_names = configured_remote_names(repo)
 
-    for ref in _candidate_refs(repo, config, base_ref):
+    for ref in _candidate_refs(repo, config, base_ref, remote_names):
         if not _passes_filters(repo, ref, base_ref, identities, branch_filter):
             continue
 
         verdict = merge_verdict(repo, base_ref, ref)
-        name = branch_name_from_ref(ref)
+        _remote, name = split_remote_ref(ref, remote_names)
 
         if verdict is not MergeVerdict.MERGED:
             report.findings.append(

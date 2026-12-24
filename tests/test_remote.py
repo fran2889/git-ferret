@@ -82,6 +82,39 @@ def test_remote_never_lists_the_base_ref(tmp_path: Path):
     assert "origin/main" not in _names(rep)
 
 
+def test_remote_ignores_orphan_tracking_ref(tmp_path: Path):
+    clone = _repo_with_branches(tmp_path, [("feature", FRAN)])
+    run(clone, "update-ref", "refs/remotes/pr/72", "refs/remotes/origin/feature")
+    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), [], None)
+    assert "pr/72" not in _names(rep)
+    assert "origin/feature" in _names(rep)
+
+
+def test_remote_ignores_refs_fetched_from_pull_refspec(tmp_path: Path):
+    src = make_repo(tmp_path / "src")
+    (src / "f.txt").write_text("a\n")
+    commit(src, "base")
+    run(src, "checkout", "-b", "feature")
+    (src / "f.txt").write_text("a\nFEATURE\n")
+    commit(src, "feature work")
+    run(src, "checkout", "main")
+    feature = run(src, "rev-parse", "feature").stdout.strip()
+    run(src, "update-ref", "refs/pull/72/head", feature)
+    clone = clone_local(src, tmp_path / "clone")
+    run(
+        clone,
+        "config",
+        "--add",
+        "remote.origin.fetch",
+        "+refs/pull/*/head:refs/remotes/origin/pr/*",
+    )
+    run(clone, "fetch", "origin")
+    run(clone, "rev-parse", "--verify", "refs/remotes/origin/pr/72")
+    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), [], None)
+    assert "origin/pr/72" not in _names(rep)
+    assert "origin/feature" in _names(rep)
+
+
 def test_empty_identities_lists_all_remote_branches(tmp_path: Path):
     clone = _repo_with_branches(tmp_path, [("someone-elses", OTHER)])
     rep = analyse_remote(clone, Config(), resolve_base_ref(clone), [], None)
@@ -130,6 +163,41 @@ def test_merged_branch_marked_unsafe_when_local_unpushed(tmp_path: Path):
 def test_unpushed_map_has_no_entry_for_an_absent_branch(tmp_path: Path):
     clone = _merged_repo(tmp_path)
     assert "no-such-branch" not in local_branch_unpushed_map(clone)
+
+
+def test_merged_never_recommends_orphan_tracking_ref(tmp_path: Path):
+    clone = _merged_repo(tmp_path)
+    run(clone, "update-ref", "refs/remotes/pr/72", "refs/remotes/origin/done")
+    rep = analyse_merged_candidates(clone, Config(), resolve_base_ref(clone), [], None)
+    assert "pr/72" not in _names(rep)
+    assert "origin/done" in _names(rep)
+
+
+def test_merged_never_recommends_refs_fetched_from_pull_refspec(tmp_path: Path):
+    src = make_repo(tmp_path / "src")
+    (src / "f.txt").write_text("a\nb\n")
+    commit(src, "base")
+    run(src, "checkout", "-b", "done")
+    (src / "f.txt").write_text("a\nDONE\n")
+    commit(src, "work")
+    run(src, "checkout", "main")
+    run(src, "merge", "--squash", "done")
+    commit(src, "merge done")
+    done = run(src, "rev-parse", "done").stdout.strip()
+    run(src, "update-ref", "refs/pull/72/head", done)
+    clone = clone_local(src, tmp_path / "clone")
+    run(
+        clone,
+        "config",
+        "--add",
+        "remote.origin.fetch",
+        "+refs/pull/*/head:refs/remotes/origin/pr/*",
+    )
+    run(clone, "fetch", "origin")
+    run(clone, "rev-parse", "--verify", "refs/remotes/origin/pr/72")
+    rep = analyse_merged_candidates(clone, Config(), resolve_base_ref(clone), [], None)
+    assert "origin/pr/72" not in _names(rep)
+    assert "origin/done" in _names(rep)
 
 
 def test_local_branch_with_no_upstream_counts_as_unpushed(tmp_path: Path):
@@ -262,6 +330,40 @@ def test_the_base_remotes_own_trunk_is_never_a_candidate(tmp_path: Path):
     assert "origin/master" not in names
     assert "origin/main" not in names
     assert "origin/feature" in names
+
+
+def test_the_base_remote_with_slash_keeps_its_own_trunk_out(tmp_path: Path):
+    clone = _clone_with_both_trunks(tmp_path)
+    run(clone, "remote", "rename", "origin", "team/fork")
+    run(clone, "fetch", "--all", "--prune")
+    rep = analyse_remote(clone, Config(), "team/fork/main", [], None)
+    names = _names(rep)
+    assert "team/fork/main" not in names
+    assert "team/fork/master" not in names
+    assert "team/fork/feature" in names
+
+
+def test_merged_uses_local_branch_name_with_slash_remote(tmp_path: Path):
+    src = make_repo(tmp_path / "src")
+    (src / "f.txt").write_text("a\nb\n")
+    commit(src, "base")
+    run(src, "checkout", "-b", "done")
+    (src / "f.txt").write_text("a\nDONE\n")
+    commit(src, "work")
+    run(src, "checkout", "main")
+    run(src, "merge", "--squash", "done")
+    commit(src, "merge done")
+    clone = clone_local(src, tmp_path / "clone")
+    run(clone, "remote", "rename", "origin", "team/fork")
+    run(clone, "fetch", "--all", "--prune")
+    run(clone, "branch", "--no-track", "done", "team/fork/done")
+    run(clone, "checkout", "done")
+    (clone / "local-only.txt").write_text("mine\n")
+    commit(clone, "local only")
+    rep = analyse_merged_candidates(clone, Config(), "team/fork/main", [], None)
+    finding = next(x for x in rep.findings if x.branch == "team/fork/done")
+    assert finding.status is Status.UNSAFE_TO_DELETE
+    assert "local 'done'" in finding.detail
 
 
 @pytest.fixture
