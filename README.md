@@ -319,9 +319,10 @@ mislead you, so every repository carries the time of its last successful fetch:
 fetched 2026-10-16 09:41:02 · base: origin/main
 ```
 
-A local-only repository shows `never fetched` if it has neither a fetch record
-nor remote-tracking refs. If you remove a remote after fetching, later scans
-still show the recorded fetch time.
+A repository shows `never fetched` if it has neither a fetch record nor loose
+remote-tracking refs; packed refs are ignored so a repack cannot look like a
+fetch. If you remove a remote after fetching, later scans still show the
+recorded fetch time.
 
 When any repository was read without a successful fetch this run, one warning
 appears at the end of the report. Repositories are fetched as their analysis

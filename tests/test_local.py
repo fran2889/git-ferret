@@ -222,6 +222,7 @@ def test_analysis_stamps_the_age_of_the_refs(tmp_path: Path):
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
     clone = clone_local(src, tmp_path / "clone")
+    run(clone, "update-ref", "refs/remotes/origin/side", "main")
 
     # The analysis reports on state already in .git and stamps when that state
     # was last refreshed. Whether a fetch was attempted this run, and whether it
