@@ -22,12 +22,26 @@ user can judge it.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
 from enum import StrEnum
 from pathlib import Path
 
 from git_ferret.gitcmd import run_git, run_git_text
 from git_ferret.gitops import tree_hash
 from git_ferret.models import CONFLICT_EXIT, MERGED_EXIT
+
+REMOTE_REF_FIELDS = 5
+
+
+@dataclass(frozen=True)
+class RemoteBranchInfo:
+    """A remote-tracking branch and its tip commit metadata."""
+
+    ref: str
+    last_commit_rel: str = ""
+    last_commit_author: str = ""
+    last_commit_date: date | None = None
 
 
 class MergeVerdict(StrEnum):
@@ -117,14 +131,20 @@ def _fetch_destinations(
     return destinations
 
 
-def remote_branches(repo: Path, remote_names: Iterable[str] | None = None) -> list[str]:
-    """Every remote-tracking branch ref mapped from a remote's fetch refspecs.
+def remote_branch_infos(
+    repo: Path, remote_names: Iterable[str] | None = None
+) -> list[RemoteBranchInfo]:
+    """Every remote-tracking branch ref with its tip commit metadata.
 
     Only refs under a fetch destination whose source is in ``refs/heads/`` are
     listed. Orphan refs with no owning remote, and refs fetched from namespaces
     such as ``refs/pull/``, are tracking refs rather than remote branches and
     must not be reported as deletable branches. A ref that any configured
     refspec maps from a non-head namespace is excluded as ambiguous.
+
+    One ``for-each-ref`` pass supplies the ref names and the age, author, and
+    committer date together, so adding metadata or the ``--since`` filter does
+    not add a git call per branch.
 
     *remote_names* overrides the configured remotes read from *repo*, so a
     caller that already resolved them does not query them twice.
@@ -138,10 +158,22 @@ def remote_branches(repo: Path, remote_names: Iterable[str] | None = None) -> li
     """
     names = remote_names if remote_names is not None else configured_remote_names(repo)
     destinations = _fetch_destinations(repo, names)
-    output = run_git_text(repo, "for-each-ref", "--format=%(refname)", "refs/remotes/")
-    refs: list[str] = []
+    output = run_git_text(
+        repo,
+        "for-each-ref",
+        (
+            "--format=%(refname)%00%(committerdate:relative)"
+            "%00%(authorname)%00%(authoremail)%00%(committerdate:unix)"
+        ),
+        "refs/remotes/",
+    )
+    infos: list[RemoteBranchInfo] = []
     for line in output.splitlines():
-        ref = line.strip()
+        fields = line.split("\0")
+        if len(fields) != REMOTE_REF_FIELDS:
+            continue
+        ref, age, author_name, author_email, stamp = fields
+        ref = ref.strip()
         if not ref or ref.endswith("/HEAD"):
             continue
         matches = [
@@ -151,8 +183,38 @@ def remote_branches(repo: Path, remote_names: Iterable[str] | None = None) -> li
         ]
         if not matches or not all(matches):
             continue
-        refs.append(ref.removeprefix("refs/remotes/"))
-    return refs
+        infos.append(
+            RemoteBranchInfo(
+                ref=ref.removeprefix("refs/remotes/"),
+                last_commit_rel=age.strip(),
+                last_commit_author=_format_author(author_name, author_email),
+                last_commit_date=_parse_commit_date(stamp),
+            )
+        )
+    return infos
+
+
+def _format_author(name: str, email: str) -> str:
+    """``Name <email>`` from for-each-ref author fields."""
+    return f"{name.strip()} {email.strip()}".strip()
+
+
+def _parse_commit_date(stamp: str) -> date | None:
+    """Committer date in local wall time from a unix timestamp, or ``None``."""
+    try:
+        timestamp = int(stamp)
+    except ValueError:
+        return None
+    return datetime.fromtimestamp(timestamp, tz=UTC).astimezone().date()
+
+
+def remote_branches(repo: Path, remote_names: Iterable[str] | None = None) -> list[str]:
+    """Every remote-tracking branch ref mapped from a remote's fetch refspecs.
+
+    Same refspec filtering and ``HEAD`` exclusion as
+    :func:`remote_branch_infos`, which carries the commit metadata as well.
+    """
+    return [info.ref for info in remote_branch_infos(repo, remote_names)]
 
 
 def commits_in_range(repo: Path, base_ref: str, branch_ref: str) -> list[str]:
