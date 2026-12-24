@@ -34,6 +34,16 @@ def test_whitelist_is_case_sensitive():
     assert c.is_whitelisted("release/1") is False
 
 
+def test_whitelist_matches_the_second_of_multiple_patterns():
+    c = Config(whitelist=["release/*", "hotfix/*"])
+    assert c.is_whitelisted("hotfix/1") is True
+
+
+def test_whitelist_rejects_a_branch_matching_no_pattern():
+    c = Config(whitelist=["release/*", "hotfix/*"])
+    assert c.is_whitelisted("feature/1") is False
+
+
 def test_empty_whitelist_excludes_nothing():
     c = Config(whitelist=[])
     assert c.is_whitelisted("anything") is False
@@ -118,10 +128,12 @@ def test_identity_matching_is_case_insensitive():
 def test_load_reads_list_form(tmp_path: Path):
     path = tmp_path / "c.toml"
     path.write_text(
-        'author = ["a@x.com", "b@y.com"]\n\n[whitelist]\npatterns = ["release/*"]\n'
+        'author = ["a@x.com", "b@y.com"]\n\n'
+        '[whitelist]\npatterns = ["release/*", "hotfix-?"]\n'
     )
     c = Config.load(path)
     assert c.author == ["a@x.com", "b@y.com"]
+    assert c.whitelist == ["release/*", "hotfix-?"]
     assert c.is_whitelisted("release/9") is True
 
 
