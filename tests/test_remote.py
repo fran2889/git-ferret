@@ -9,7 +9,9 @@ import pytest
 from typer.testing import CliRunner
 
 from git_ferret import config
+from git_ferret.analysis.merged import MergeVerdict
 from git_ferret.analysis.remote import (
+    _STATUS_FOR_VERDICT,  # pyright: ignore[reportPrivateUsage]
     analyse_merged_candidates,
     analyse_remote,
     local_branch_unpushed_map,
@@ -42,6 +44,12 @@ def _repo_with_branches(tmp_path: Path, branches: list[tuple[str, str]]) -> Path
 
 def _names(rep: RepoReport) -> set[str]:
     return {f.branch for f in rep.findings}
+
+
+def test_status_for_verdict_covers_every_non_merged_verdict():
+    # The mapping is looked up for every non-merged verdict, so a new
+    # verdict without a status would only fail at runtime on that branch.
+    assert set(_STATUS_FOR_VERDICT) == set(MergeVerdict) - {MergeVerdict.MERGED}
 
 
 def test_remote_filters_by_branch_name(tmp_path: Path):

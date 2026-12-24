@@ -24,7 +24,7 @@ import typer
 
 from git_ferret import __version__, cli
 from git_ferret.config import Config
-from git_ferret.gitcmd import GitUnavailableError
+from git_ferret.gitcmd import GitError, GitUnavailableError
 from tests.helpers import commit, make_repo
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -225,7 +225,7 @@ def test_one_unreadable_repository_does_not_stop_the_run(
 
     def refuse(repo: Path, config: Config, base_ref: str | None):
         if repo == broken:
-            raise subprocess.SubprocessError("git said no")
+            raise GitError(["status"], 128, "git said no")
         return real(repo, config, base_ref)
 
     monkeypatch.setattr(cli, "analyse_local", refuse)
@@ -265,7 +265,7 @@ def test_the_good_repository_is_still_reported(
 
     def refuse(repo: Path, config: Config, base_ref: str | None):
         if repo != healthy:
-            raise subprocess.SubprocessError("git said no")
+            raise GitError(["status"], 128, "git said no")
         return real(repo, config, base_ref)
 
     broken = make_repo(tmp_path / "broken")
@@ -284,7 +284,7 @@ def test_one_unreadable_repository_does_not_stop_a_remote_run(
     make_repo(tmp_path / "r")
 
     def refuse(*args: object, **kwargs: object) -> None:
-        raise subprocess.SubprocessError("git said no")
+        raise GitError(["status"], 128, "git said no")
 
     monkeypatch.setattr(cli, "ANALYSES", {"remote": refuse, "merged": refuse})
     assert _main(["remote", str(tmp_path)]) == 0

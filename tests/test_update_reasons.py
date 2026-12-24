@@ -13,6 +13,8 @@ where they are asserted.
 
 from pathlib import Path
 
+import pytest
+
 from git_ferret.analysis.local import analyse_local
 from git_ferret.cli import fast_forward_branches
 from git_ferret.config import Config
@@ -106,22 +108,30 @@ def test_unchecked_out_diverged_branch_is_reported_as_diverged(tmp_path: Path):
     assert "cannot fast-forward" in finding.detail
 
 
-def test_unchecked_out_ahead_branch_is_not_moved(tmp_path: Path):
+@pytest.mark.parametrize(
+    ("commits", "expected"),
+    [(1, "1 commit ahead"), (2, "2 commits ahead")],
+    ids=["one-commit", "two-commits"],
+)
+def test_unchecked_out_ahead_branch_is_not_moved(
+    tmp_path: Path, commits: int, expected: str
+):
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
     run(src, "branch", "feat")
     clone = clone_local(src, tmp_path / "clone")
     run(clone, "checkout", "-b", "feat", "origin/feat")
-    (clone / "local.txt").write_text("local\n")
-    commit(clone, "local work")
+    for index in range(commits):
+        (clone / "local.txt").write_text(f"local {index}\n")
+        commit(clone, f"local work {index}")
     run(clone, "checkout", "main")
     before = run(clone, "rev-parse", "feat").stdout.strip()
 
     assert fast_forward_branches(clone) == []
     assert run(clone, "rev-parse", "feat").stdout.strip() == before
     finding = _finding(clone, Status.NOT_PUSHED)
-    assert "1 commits ahead" in finding.detail
+    assert expected in finding.detail
 
 
 def test_unchecked_out_branch_with_no_upstream_is_not_moved(tmp_path: Path):
