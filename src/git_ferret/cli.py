@@ -16,7 +16,6 @@ for.
 from __future__ import annotations
 
 import functools
-import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -190,7 +189,7 @@ def local(
         base_ref = resolve_base_ref(repo)
         try:
             report = analyse_local(repo, config, base_ref)
-        except (GitError, OSError, subprocess.SubprocessError) as exc:
+        except (GitError, OSError) as exc:
             _warn(f"error analysing {repo}: {exc}")
             continue
         _stamp_fetch(report, fetch)
@@ -368,7 +367,7 @@ def _run(analysis: Analysis, options: RunOptions) -> None:
         identities = resolve_identities(options.author or [], config, repo)
         try:
             report = analysis(repo, config, base_ref, identities, options.branch_filter)
-        except (GitError, OSError, subprocess.SubprocessError) as exc:
+        except (GitError, OSError) as exc:
             _warn(f"error analysing {repo}: {exc}")
             continue
         _stamp_fetch(report, fetch)
@@ -593,7 +592,8 @@ def _configure_output() -> None:
             continue
         try:
             reconfigure(encoding="utf-8", errors="replace")
-        except OSError, ValueError:
+        # Keep the tuple parentheses; PEP 758 would remove them.
+        except (OSError, ValueError):  # fmt: skip
             # Detached or already-closed stream: nothing to configure.
             continue
 

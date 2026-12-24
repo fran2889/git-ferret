@@ -118,7 +118,7 @@ $ git-ferret local ~/src
 ## api-server
 fetched 2026-10-16 09:41:02 · base: origin/main
 
-- ⏫ `feat/new-auth` [NOT PUSHED] 1 commits ahead · last commit 4 months ago
+- ⏫ `feat/new-auth` [NOT PUSHED] 1 commit ahead · last commit 4 months ago
 - 🟢 `feature/done` [OK] last commit 2 weeks ago
 - 🔌 `api-server` [UNREACHABLE] fetch failed for origin
 - 📦 `api-server` [STASH] stash@{0}: On main: refactor storage layer
