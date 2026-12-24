@@ -110,8 +110,13 @@ def test_heading_does_not_claim_a_fetch_that_did_not_happen(
     run(repo, "remote", "add", "origin", src.resolve().as_uri())
     run_command("local", RunOptions(path=Path(tmp_path / "r"), no_fetch=True))
     out = capsys.readouterr().out
-    # Under --no-fetch the heading must not read as a fresh fetch.
-    assert "fetched 202" not in out or "stale" in out.lower()
+    lines = out.strip().splitlines()
+    # The fetch stamp is the line under the repository heading.
+    assert lines[0].startswith("## ")
+    heading = lines[1]
+    assert "never fetched" in heading or "fetch failed" in heading
+    assert "fetched 202" not in heading
+    assert "1 of 1 repositories analysed from stale local state" in lines[-1]
 
 
 def test_successful_fetch_is_not_reported_stale(

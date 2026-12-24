@@ -48,16 +48,16 @@ def _has_fetch_target(repo: Path) -> bool:
     return any(not skipped.get(name, False) for name in remotes)
 
 
-def fetch_all(repo: Path) -> tuple[bool, datetime | None]:
+def fetch_all(repo: Path) -> tuple[bool, datetime | None] | None:
     """``git fetch --all --prune``, returning a failed fetch rather than raising.
 
     ``--all`` rather than a bare fetch because analyses read remote branches
     across every configured remote; fetching only ``origin`` would leave the
     others permanently stale while the tool reported confident verdicts about
-    them. Returns ``(success, timestamp)``, where *timestamp* is when this
-    run's fetch was recorded. ``None`` means this run wrote no fetch timestamp:
-    there was no remote to fetch, or the fetch failed. The caller keeps the
-    timestamp the analysis found.
+    them. Returns ``None`` when there are no remotes or all are skipped.
+    Otherwise returns ``(success, timestamp)``, where *timestamp* is when this
+    run's fetch was recorded. If the fetch failed or its timestamp is unavailable,
+    the caller keeps the timestamp the analysis found.
 
     A fetch that runs past the timeout is a failed fetch like any other: the run
     carries on and the repository is reported as stale. A git that cannot be
@@ -67,7 +67,7 @@ def fetch_all(repo: Path) -> tuple[bool, datetime | None]:
     try:
         # Without a fetch target, Git can truncate FETCH_HEAD while fetching nothing.
         if not _has_fetch_target(repo):
-            return True, None
+            return None
         proc = run_git(repo, "fetch", "--all", "--prune")
     except GitError:
         # A missing git raises GitUnavailableError and must reach the run boundary.
@@ -191,7 +191,7 @@ def _merge_ref(repo: Path, branch: str) -> str | None:
     directly. The base branch is the best remaining yardstick: commits on this
     branch that the base does not have are the ones at risk.
     """
-    for candidate in ("origin/main", "origin/master", "main", "master"):
+    for candidate in BASE_CANDIDATES:
         if candidate != branch and _ref_exists(repo, candidate):
             return candidate
     return None
