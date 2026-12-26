@@ -215,24 +215,6 @@ def _merge_ref(repo: Path, branch: str) -> str | None:
     return None
 
 
-def configured_upstream(repo: Path, branch: str) -> tuple[str | None, str | None]:
-    """``(remote, upstream_ref)`` configured for *branch*, ignoring existence.
-
-    ``%(upstream:short)`` is empty for a deleted upstream, so the configured
-    pair has to come from git config directly. A branch whose upstream was
-    deleted still *has* an upstream, which is a different finding from having
-    none, and conflating them hides the very thing this tool reports.
-    """
-    remote = run_git(repo, "config", "--get", f"branch.{branch}.remote")
-    merge = run_git(repo, "config", "--get", f"branch.{branch}.merge")
-    remote_name = remote.stdout.strip() or None
-    merge_ref = merge.stdout.strip() or None
-    if not remote_name or not merge_ref:
-        return None, None
-    short = merge_ref.removeprefix("refs/heads/")
-    return remote_name, f"{remote_name}/{short}"
-
-
 def _ahead_behind(
     repo: Path,
     branch: str,
