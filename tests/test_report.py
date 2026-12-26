@@ -4,12 +4,17 @@
 """Tests for markdown report rendering."""
 
 import io
+import os
 import re
 import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import pytest
+from typer.testing import CliRunner
+
+from git_ferret.cli import build_parser
 from git_ferret.models import Finding, RepoReport, Status
 from git_ferret.report import (
     WARNING_EMOJI,
@@ -18,6 +23,7 @@ from git_ferret.report import (
     render_report,
     render_stale_warning,
 )
+from tests.helpers import commit, make_repo
 
 
 def _repo(**kwargs: Any) -> RepoReport:
@@ -148,6 +154,59 @@ def test_every_finding_separates_the_emoji_from_the_branch():
 def test_render_shows_base_ref():
     out = render_report([_repo()], stale_count=0)
     assert "origin/main" in out
+
+
+@pytest.mark.parametrize(
+    ("branch", "rendered"),
+    [
+        ("feat`<x>", "``feat`<x>``"),
+        ("`edge`", "`` `edge` ``"),
+    ],
+    ids=["embedded-backtick-and-angle-brackets", "edge-backticks"],
+)
+def test_branch_names_are_escaped_as_safe_code_spans(branch: str, rendered: str):
+    rep = _repo()
+    rep.findings.append(Finding(branch=branch, status=Status.OK))
+    out = render_report([rep], stale_count=0)
+    assert f"- {Status.OK.emoji} {rendered} [OK]\n" in out
+
+
+def test_finding_detail_control_characters_stay_on_one_line():
+    rep = _repo()
+    rep.findings.append(
+        Finding(
+            branch="b",
+            status=Status.SHELF,
+            detail='IntelliJ shelf "bad\n\x1b[31m", modified unknown',
+        )
+    )
+    out = render_report([rep], stale_count=0)
+    assert "\x1b" not in out
+    findings = [line for line in out.splitlines() if line.startswith("- ")]
+    assert len(findings) == 1
+    assert "\\n" in findings[0]
+    assert "\\x1b" in findings[0]
+
+
+@pytest.mark.skipif(
+    os.name != "posix", reason="POSIX allows newline and escape in directory names"
+)
+def test_repository_path_controls_are_escaped_in_the_heading(tmp_path: Path):
+    name = "repo\nwith-\x1b[31m-control"
+    repo = make_repo(tmp_path / name)
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+
+    res = CliRunner().invoke(build_parser(), ["local", str(tmp_path), "--no-fetch"])
+
+    assert res.exit_code == 0, res.output
+    assert "\x1b" not in res.stdout
+    heading = res.stdout.splitlines()[0]
+    assert heading.startswith("## ")
+    assert "repo" in heading
+    assert "control" in heading
+    assert "\\n" in heading
+    assert "\\x1b" in heading
 
 
 def test_render_shows_skipped_reason():

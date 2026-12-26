@@ -19,6 +19,7 @@ from the next.
 from __future__ import annotations
 
 import sys
+import unicodedata
 from pathlib import Path
 from typing import TextIO
 
@@ -26,6 +27,59 @@ from git_ferret.models import Finding, RepoReport
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
 WARNING_EMOJI = "❗"
+_MARKDOWN_SPECIAL = frozenset("\\`*_[]<>&|~#")
+_LINE_SEPARATORS = frozenset(("\u2028", "\u2029"))
+
+
+def escape_markdown_text(text: str) -> str:
+    """Escape dynamic *text* for literal display in a markdown heading or line.
+
+    Control characters become visible escapes, so a name cannot inject ANSI
+    escapes or break the one-line markdown structure. Markdown punctuation is
+    backslash-escaped only where it could start a construct.
+    """
+    escaped: list[str] = []
+    for char in text:
+        if char in _MARKDOWN_SPECIAL:
+            escaped.append(f"\\{char}")
+        elif char in _LINE_SEPARATORS or unicodedata.category(char) == "Cc":
+            escaped.append(_control_escape(char))
+        else:
+            escaped.append(char)
+    return "".join(escaped)
+
+
+def markdown_code(text: str) -> str:
+    """Render dynamic *text* as a markdown inline code span.
+
+    The fence is one backtick longer than the longest run of backticks in the
+    text, so a name containing a backtick cannot close the span early. Padding
+    is added when the content touches a backtick or space at either edge, as the
+    code-span rules would otherwise trim it. Control characters become visible
+    escapes so a path cannot inject ANSI escapes or a line break.
+    """
+    safe = "".join(
+        _control_escape(char)
+        if char in _LINE_SEPARATORS or unicodedata.category(char) == "Cc"
+        else char
+        for char in text
+    )
+    longest = 0
+    current = 0
+    for char in safe:
+        if char == "`":
+            current += 1
+            longest = max(longest, current)
+        else:
+            current = 0
+    fence = "`" * (longest + 1)
+    needs_padding = safe and (safe.startswith(("`", " ")) or safe.endswith(("`", " ")))
+    padding = " " if needs_padding and safe.strip(" ") else ""
+    return f"{fence}{padding}{safe}{padding}{fence}"
+
+
+def _control_escape(char: str) -> str:
+    return char.encode("unicode_escape").decode("ascii")
 
 
 def _line_for(finding: Finding) -> str:
@@ -48,9 +102,9 @@ def _line_for(finding: Finding) -> str:
     glyph paints over the space after it.
     """
     emoji = finding.emoji or finding.status.emoji
-    parts = [f"{emoji} `{finding.branch}` {finding.status.marker}"]
+    parts = [f"{emoji} {markdown_code(finding.branch)} {finding.status.marker}"]
     if finding.detail:
-        parts.append(finding.detail)
+        parts.append(escape_markdown_text(finding.detail))
     return "- " + " ".join(parts)
 
 
@@ -123,7 +177,11 @@ def render_repo(report: RepoReport, root: Path | None = None) -> str:
     blocks are streamed one at a time, and a report then runs together exactly
     where the file does not.
     """
-    lines = [f"## {display_path(report.path, root)}", _header_line(report), ""]
+    lines = [
+        f"## {escape_markdown_text(display_path(report.path, root))}",
+        _header_line(report),
+        "",
+    ]
     lines.extend(_line_for(finding) for finding in report.findings)
     return _block(lines)
 

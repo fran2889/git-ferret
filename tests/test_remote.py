@@ -675,8 +675,8 @@ def test_since_filters_by_committer_date_and_includes_the_boundary_date(
         for line in result.stdout.splitlines()
         if line.startswith("- ") and "`origin/" in line
     }
-    _assert_commit_metadata(lines["origin/boundary"], FRAN)
-    _assert_commit_metadata(lines["origin/newer"], OTHER)
+    _assert_commit_metadata(lines["origin/boundary"], r"Fran \<fran@z.com\>")
+    _assert_commit_metadata(lines["origin/newer"], r"Other \<o@x.com\>")
 
 
 @pytest.mark.parametrize("command", ["remote", "merged"])

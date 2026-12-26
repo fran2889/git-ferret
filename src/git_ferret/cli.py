@@ -7,10 +7,12 @@ Three subcommands, each independently runnable. All default to fetching and all
 accept ``--no-fetch``, so the intended rhythm is one fetching run followed by
 cheap repeat runs against local state.
 
-Report-only: the sole writes this tool performs are ``git merge --ff-only`` in a
-clean worktree and a compare-and-swap ``git update-ref`` for a clean branch that
-is not checked out, both behind ``local --update``, which is off unless asked
-for.
+No branch, index, or worktree is modified unless ``local --update`` is passed.
+The only writes that modify them are ``git merge --ff-only`` in a clean worktree
+and a compare-and-swap ``git update-ref`` for a clean branch that is not checked
+out. Other git commands write repository state too: every run's ``git fetch``
+updates remote-tracking refs, and the merge test's ``merge-tree --write-tree``
+writes unreachable tree objects.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ import functools
 import re
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from pathlib import Path
 
@@ -38,6 +40,7 @@ from git_ferret.analysis.remote import (
 from git_ferret.config import Config, ConfigError, resolve_identities
 from git_ferret.discovery import discover_repos, list_worktrees
 from git_ferret.gitcmd import (
+    CompletedProcess,
     GitError,
     GitUnavailableError,
     require_git,
@@ -49,11 +52,18 @@ from git_ferret.models import RepoReport
 from git_ferret.report import (
     display_path,
     emit,
+    escape_markdown_text,
+    markdown_code,
     render_repo,
     render_stale_warning,
 )
 
-app = typer.Typer(help="Audit many local git repositories at once. Reports only.")
+app = typer.Typer(
+    help=(
+        "Audit many local git repositories at once without modifying branches, "
+        "the index, or worktrees unless local --update is passed."
+    )
+)
 
 Analysis = Callable[[Path, Config, str | None, BranchFilters], RepoReport]
 
@@ -68,7 +78,7 @@ SINCE_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 @dataclass(frozen=True)
 class RunOptions:
-    """The shared options for one read-only analysis run."""
+    """The shared options for one analysis run."""
 
     path: Path
     no_fetch: bool
@@ -77,6 +87,22 @@ class RunOptions:
     since: date | None = None
     quiet: bool = False
     hide_unmerged: bool = False
+
+
+@dataclass(frozen=True)
+class FastForwardFailure:
+    """A branch that ``--update`` tried to fast-forward but could not."""
+
+    branch: str
+    reason: str
+
+
+@dataclass
+class FastForwardResult:
+    """Outcome of one repository's fast-forward pass."""
+
+    updated: list[str] = field(default_factory=list[str])
+    failures: list[FastForwardFailure] = field(default_factory=list[FastForwardFailure])
 
 
 def _show_version(value: bool) -> None:
@@ -100,7 +126,11 @@ def _toplevel(
         help="Show the installed version and exit.",
     ),
 ) -> None:
-    """Audit many local git repositories at once, reporting only."""
+    """Audit many local git repositories at once without modifying branches.
+
+    The index and worktrees are left alone too unless ``local --update`` is
+    used.
+    """
 
 
 def _aborts_on_interrupt(func: Callable[..., None]) -> Callable[..., None]:
@@ -167,7 +197,8 @@ def local(
         "--update",
         help=(
             "Fast-forward clean worktrees and unchecked-out branches. "
-            "This is the only write this tool performs."
+            "This is the only path that modifies branches, the index, or "
+            "worktrees."
         ),
     ),
     quiet: bool = typer.Option(
@@ -182,6 +213,7 @@ def local(
     root = _resolve_root(path)
     require_git()
     updated: list[tuple[Path, str]] = []
+    failures: list[tuple[Path, FastForwardFailure]] = []
 
     repos = discover_repos(root, warn=_warn)
     stale = analysed = 0
@@ -201,10 +233,14 @@ def local(
         if report.is_stale:
             stale += 1
         if update:
-            updated.extend((repo, branch) for branch in fast_forward_branches(repo))
+            result = fast_forward_branches(repo)
+            updated.extend((repo, branch) for branch in result.updated)
+            for failure in result.failures:
+                _warn(f"error updating {repo}: {failure.branch}: {failure.reason}")
+                failures.append((repo, failure))
         _emit_repo(report, root, quiet)
 
-    _emit_summary(updated, root)
+    _emit_summary(updated, failures, root)
     _emit_footer(stale, analysed)
 
 
@@ -425,22 +461,41 @@ def run_command(command: str, options: RunOptions) -> None:
     _run(ANALYSES[command], replace(options, hide_unmerged=command == "merged"))
 
 
-def _emit_summary(updated: list[tuple[Path, str]], root: Path) -> None:
-    """Record what this run wrote, one line per fast-forward.
+def _emit_summary(
+    updated: list[tuple[Path, str]],
+    failures: list[tuple[Path, FastForwardFailure]],
+    root: Path,
+) -> None:
+    """Record what this run fast-forwarded and what it failed to update.
 
-    No marker on these lines: the section says what they are, and a status
-    marker here would be a judgement about work that was simply done as asked.
-    The block ends with the blank line the report uses between sections, so a
-    footer appended after it does not sit on the last fast-forward line.
+    Successful lines carry no status marker: the section says what they are,
+    and a marker here would be a judgement about work that was simply done as
+    asked. Failures get their own block with a ``[FAILED]`` marker so a clean
+    worktree that could not be updated never looks like a no-op; the same
+    failure is also written to stderr. The blocks end with the blank line the
+    report uses between sections, so a footer appended after them does not sit
+    on the last line.
     """
-    if not updated:
-        return
-    lines = ["## fast-forwarded", ""]
-    lines += [
-        f"- {display_path(repo, root)}: `{branch}` fast-forwarded"
-        for repo, branch in updated
-    ]
-    emit("\n".join(lines) + "\n\n")
+    blocks: list[str] = []
+    if updated:
+        lines = ["## fast-forwarded", ""]
+        lines += [
+            f"- {escape_markdown_text(display_path(repo, root))}: "
+            f"{markdown_code(branch)} fast-forwarded"
+            for repo, branch in updated
+        ]
+        blocks.append("\n".join(lines))
+    if failures:
+        lines = ["## update failed", ""]
+        lines += [
+            f"- {escape_markdown_text(display_path(repo, root))}: "
+            f"{markdown_code(failure.branch)} [FAILED] "
+            f"{escape_markdown_text(failure.reason)}"
+            for repo, failure in failures
+        ]
+        blocks.append("\n".join(lines))
+    if blocks:
+        emit("\n\n".join(blocks) + "\n\n")
 
 
 def _emit_footer(stale: int, analysed: int) -> None:
@@ -456,21 +511,23 @@ def _emit_footer(stale: int, analysed: int) -> None:
         emit(render_stale_warning(stale, analysed))
 
 
-def fast_forward_branches(repo: Path) -> list[str]:
-    """Return the branches fast-forwarded in *repo*, and nothing else.
+def fast_forward_branches(repo: Path) -> FastForwardResult:
+    """Return what was fast-forwarded in *repo* and what failed.
 
     The worktree pass runs first and owns every checked-out branch. The ref-only
     pass then moves branches no worktree has checked out. Only branches that
-    moved are returned. The report already covers the branches it has a finding
-    for; a write refused at the CAS boundary is silent.
+    moved are listed as updated. A failed merge in a clean worktree is recorded
+    as a failure rather than silently omitted. The report already covers the
+    branches it has a finding for; a write refused at the CAS boundary is
+    silent.
     """
     worktrees = list_worktrees(repo)
-    updated = _fast_forward_worktrees(worktrees)
+    result = _fast_forward_worktrees(worktrees)
     if _has_in_progress_operation(worktrees):
-        return updated
+        return result
     checked_out = {branch for _, branch in worktrees if branch is not None}
-    updated.extend(_fast_forward_refs(repo, checked_out))
-    return updated
+    result.updated.extend(_fast_forward_refs(repo, checked_out))
+    return result
 
 
 def _has_in_progress_operation(worktrees: list[tuple[Path, str | None]]) -> bool:
@@ -496,28 +553,44 @@ def _has_in_progress_operation(worktrees: list[tuple[Path, str | None]]) -> bool
     return False
 
 
-def _fast_forward_worktrees(worktrees: list[tuple[Path, str | None]]) -> list[str]:
-    """Return the checked-out branches fast-forwarded by the worktree pass.
+def _commit_count(output: str) -> int | None:
+    """Commit count from ``rev-list --count`` output, or ``None`` if unreadable."""
+    count = output.strip()
+    if not count.isascii() or not count.isdigit():
+        return None
+    return int(count)
+
+
+def _proc_failure_detail(proc: CompletedProcess, fallback: str) -> str:
+    """One-line git failure text from *proc*, falling back to *fallback*."""
+    detail = proc.stderr.strip() or proc.stdout.strip() or fallback
+    return " ".join(detail.split())
+
+
+def _fast_forward_worktrees(
+    worktrees: list[tuple[Path, str | None]],
+) -> FastForwardResult:
+    """Fast-forward checked-out branches and collect any failed update.
 
     ``git merge --ff-only`` in each clean, attached worktree that is behind its
     upstream. Git itself refuses a fast-forward that would overwrite a locally
     modified file, so the checks here are about *reporting* rather than about
-    safety, and the one check that cannot be read fails closed.
+    safety, and the checks that cannot be read fail closed.
 
-    Only the branches that moved are returned, because every other outcome is
-    already in the repository's own section: a detached HEAD, a dirty worktree,
-    a worktree whose status could not be read (``worktree_status`` reports that
-    as dirty, which is what it is for), a branch with no upstream, and a
-    diverged one each produce a finding there. Listing them again under a
-    heading that says "fast-forwarded" would put work that was deliberately not
-    done beside work that was.
+    The result lists the branches that moved and the updates that failed. Every
+    other outcome is already in the repository's own section: a detached HEAD, a
+    dirty worktree, a worktree whose status could not be read
+    (``worktree_status`` reports that as dirty, which is what it is for), a
+    branch with no upstream, and a diverged one each produce a finding there.
+    Listing them again under a heading that records work would put work that was
+    deliberately not done beside work that was.
 
     The one case no finding covers is a base branch (``main``, ``master``, the
     resolved base ref) with no upstream: base branches are excluded from branch
     findings by design, on the grounds that they are not findings. It is left
     unreported for that reason, not by oversight.
     """
-    updated: list[str] = []
+    result = FastForwardResult()
     for worktree, branch in worktrees:
         if branch is None:
             continue
@@ -533,12 +606,30 @@ def _fast_forward_worktrees(worktrees: list[tuple[Path, str | None]]) -> list[st
         if not has_upstream:
             continue
         behind = run_git(worktree, "rev-list", "--count", "HEAD..@{upstream}")
-        if behind.returncode == 0 and behind.stdout.strip() == "0":
+        count = _commit_count(behind.stdout) if behind.returncode == 0 else None
+        if count is None:
+            detail = _proc_failure_detail(behind, "unreadable output")
+            result.failures.append(
+                FastForwardFailure(
+                    branch,
+                    f"cannot count commits behind upstream: {detail}",
+                )
+            )
+            continue
+        if count == 0:
             continue
         proc = run_git(worktree, "merge", "--ff-only")
         if proc.returncode == 0:
-            updated.append(branch)
-    return updated
+            result.updated.append(branch)
+        else:
+            detail = _proc_failure_detail(proc, f"exit {proc.returncode}")
+            result.failures.append(
+                FastForwardFailure(
+                    branch,
+                    f"git merge --ff-only failed: {detail}",
+                )
+            )
+    return result
 
 
 def _fast_forward_refs(repo: Path, checked_out: set[str]) -> list[str]:
