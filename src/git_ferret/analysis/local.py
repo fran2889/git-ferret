@@ -37,37 +37,27 @@ def branch_finding(branch: BranchInfo) -> Finding:
     """
     age = _age_suffix(branch.last_commit_rel)
     if branch.upstream_gone:
-        extra = (
-            f"also {branch.ahead} commit{'s' if branch.ahead != 1 else ''} unpushed"
-            if branch.ahead
-            else None
-        )
-        detail = " · ".join(p for p in (extra, age) if p)
-        return _finding(
-            branch,
-            Status.UPSTREAM_DELETED,
-            f"upstream deleted on remote{' · ' + detail if detail else ''}",
-        )
+        return _deleted_upstream_finding(branch, age)
     if branch.ahead > 0 and branch.behind > 0:
         return _finding(
             branch,
             Status.DIVERGED,
-            f"{branch.ahead} ahead / {branch.behind} behind, cannot fast-forward"
-            + (f" · {age}" if age else ""),
+            _with_suffix(
+                f"{branch.ahead} ahead / {branch.behind} behind, cannot fast-forward",
+                age,
+            ),
         )
     if not branch.has_upstream:
         return _finding(
             branch,
             Status.NOT_PUSHED,
-            f"no upstream configured{' · ' + age if age else ''}",
+            _with_suffix("no upstream configured", age),
         )
     if branch.ahead > 0:
-        return _finding(
-            branch,
-            Status.NOT_PUSHED,
-            f"{branch.ahead} commit{'s' if branch.ahead != 1 else ''} ahead"
-            f"{' · ' + age if age else ''}",
-        )
+        detail = _commits(branch.ahead, "ahead")
+        if branch.upstream_is_local:
+            detail += f" of {_local_upstream_name(branch)}"
+        return _finding(branch, Status.NOT_PUSHED, _with_suffix(detail, age))
     # Nothing to say beyond the marker: this branch is not the problem, and a
     # "fully pushed" line spends a finding's worth of attention restating that.
     return _finding(branch, Status.OK, age)
@@ -77,6 +67,31 @@ def _age_suffix(last_commit_rel: str) -> str:
     if not last_commit_rel:
         return ""
     return f"last commit {last_commit_rel}"
+
+
+def _deleted_upstream_finding(branch: BranchInfo, age: str) -> Finding:
+    if branch.upstream_is_local:
+        message = f"local upstream {_local_upstream_name(branch)} deleted"
+        suffix = "not in base"
+    else:
+        message = "upstream deleted on remote"
+        suffix = "unpushed"
+    extra = f"also {_commits(branch.ahead, suffix)}" if branch.ahead else ""
+    detail = " · ".join(p for p in (extra, age) if p)
+    return _finding(branch, Status.UPSTREAM_DELETED, _with_suffix(message, detail))
+
+
+def _with_suffix(text: str, suffix: str) -> str:
+    return f"{text} · {suffix}" if suffix else text
+
+
+def _commits(count: int, suffix: str) -> str:
+    return f"{count} commit{'s' if count != 1 else ''} {suffix}"
+
+
+def _local_upstream_name(branch: BranchInfo) -> str:
+    upstream = branch.upstream or ""
+    return upstream.removeprefix("refs/heads/")
 
 
 def _finding(branch: BranchInfo, status: Status, detail: str) -> Finding:

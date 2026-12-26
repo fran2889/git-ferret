@@ -130,6 +130,11 @@ finding says the contents were not inspected. The reference is the worktree's
 checked-out branch, or the worktree path when HEAD is detached. Auto-generated
 `Uncommitted_changes_before_*` shelves are skipped.
 
+An upstream that is another local branch (`branch.<name>.remote = .`) is
+compared with that local ref. A branch ahead of it is still `[NOT PUSHED]`, but
+with local wording such as `2 commits ahead of main`; a deleted local upstream
+is `[UPSTREAM DELETED]` as `local upstream main deleted`.
+
 `--update` fast-forwards clean worktrees and clean unchecked-out branches that
 are behind their upstream, and reports only what it changed:
 
@@ -243,10 +248,10 @@ UTF-8 and the report is written as UTF-8, so redirecting it is lossless.
 | Marker               | Meaning                                                                        |
 | -------------------- | ------------------------------------------------------------------------------ |
 | `[OK]`               | Nothing to see, or clean                                                       |
-| `[NOT PUSHED]`       | Commits here that are not on the upstream                                      |
+| `[NOT PUSHED]`       | Commits here that are ahead of the configured upstream                         |
 | `[NOT MERGED]`       | Changes not yet in the base branch                                             |
-| `[DIVERGED]`         | Has both unpushed commits *and* missing upstream commits                       |
-| `[UPSTREAM DELETED]` | The upstream branch no longer exists on the remote                             |
+| `[DIVERGED]`         | Has both commits ahead of *and* commits missing from its upstream              |
+| `[UPSTREAM DELETED]` | The configured upstream branch no longer exists, locally or on the remote      |
 | `[CONFLICTS]`        | Cannot be applied to the base branch cleanly                                   |
 | `[UNKNOWN]`          | Cannot be determined: shallow clone, unrelated histories                       |
 | `[DIRTY]`            | Uncommitted changes in this worktree                                           |
