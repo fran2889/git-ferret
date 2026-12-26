@@ -45,6 +45,11 @@ _REPOSITORY_ENV_VARS = (
     "GIT_WORK_TREE",
 )
 
+# Git translates human-readable output such as ``%(upstream:track)``. Parsing
+# that output as data requires a fixed locale, so the inherited locale variables
+# are dropped and ``LC_ALL=C`` is set explicitly.
+_LOCALE_ENV_VARS = ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG")
+
 
 class GitError(Exception):
     """A git command ran and failed, or did not finish within the timeout.
@@ -147,13 +152,17 @@ def _git_env() -> dict[str, str]:
     """Return the environment for a git call, with repository redirections removed.
 
     Environment names are compared case-insensitively so a Windows hook that
-    exports ``git_dir`` is filtered like ``GIT_DIR``.
+    exports ``git_dir`` is filtered like ``GIT_DIR``. The locale is pinned to
+    ``C`` so translated git output never reaches a parser.
     """
-    return {
+    env = {
         key: value
         for key, value in os.environ.items()
         if key.upper() not in _REPOSITORY_ENV_VARS
+        and key.upper() not in _LOCALE_ENV_VARS
     }
+    env["LC_ALL"] = "C"
+    return env
 
 
 def run_git_text(repo: Path, *args: str) -> str:

@@ -184,6 +184,110 @@ def test_reports_upstream_deleted(tmp_path: Path, commits: int, expected: str):
     assert expected in f.detail
 
 
+def test_branch_with_identical_local_upstream_is_ok(tmp_path: Path):
+    repo = make_repo(tmp_path / "r")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "branch", "feat")
+    run(repo, "branch", "--set-upstream-to=main", "feat")
+    rep = _report(repo)
+    f = next(x for x in rep.findings if x.branch == "feat")
+    assert f.status is Status.OK
+    assert f.detail.startswith("last commit")
+
+
+@pytest.mark.parametrize(
+    ("commits", "expected"),
+    [(1, "1 commit ahead of main"), (2, "2 commits ahead of main")],
+    ids=["one-commit", "two-commits"],
+)
+def test_branch_ahead_of_local_upstream_uses_local_wording(
+    tmp_path: Path, commits: int, expected: str
+):
+    repo = make_repo(tmp_path / "r")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "checkout", "-b", "feat")
+    for index in range(commits):
+        (repo / f"local-{index}.txt").write_text(f"{index}\n")
+        commit(repo, f"local work {index}")
+    run(repo, "branch", "--set-upstream-to=main", "feat")
+    rep = _report(repo)
+    f = next(x for x in rep.findings if x.branch == "feat")
+    assert f.status is Status.NOT_PUSHED
+    assert expected in f.detail
+    assert "unpushed" not in f.detail.lower()
+    assert "on remote" not in f.detail.lower()
+    assert "last commit" in f.detail
+
+
+@pytest.mark.parametrize(
+    ("commits", "extra"),
+    [
+        (0, ""),
+        (1, "also 1 commit not in base"),
+        (2, "also 2 commits not in base"),
+    ],
+    ids=["no-extra-commits", "one-extra-commit", "two-extra-commits"],
+)
+def test_deleted_local_upstream_uses_local_wording(
+    tmp_path: Path, commits: int, extra: str
+):
+    repo = make_repo(tmp_path / "r")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "branch", "topic")
+    run(repo, "checkout", "-b", "feat")
+    for index in range(commits):
+        (repo / f"local-{index}.txt").write_text(f"{index}\n")
+        commit(repo, f"local work {index}")
+    run(repo, "branch", "--set-upstream-to=topic", "feat")
+    run(repo, "checkout", "main")
+    run(repo, "branch", "-D", "topic")
+    rep = _report(repo)
+    f = next(x for x in rep.findings if x.branch == "feat")
+    assert f.status is Status.UPSTREAM_DELETED
+    assert "local upstream topic deleted" in f.detail
+    if extra:
+        assert extra in f.detail
+    assert "unpushed" not in f.detail.lower()
+    assert "on remote" not in f.detail.lower()
+
+
+def test_branch_diverged_from_local_upstream_avoids_remote_wording(tmp_path: Path):
+    repo = make_repo(tmp_path / "r")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "checkout", "-b", "feat")
+    (repo / "feat.txt").write_text("feat\n")
+    commit(repo, "feat work")
+    run(repo, "checkout", "main")
+    (repo / "main.txt").write_text("main\n")
+    commit(repo, "main work")
+    run(repo, "branch", "--set-upstream-to=main", "feat")
+    rep = _report(repo)
+    f = next(x for x in rep.findings if x.branch == "feat")
+    assert f.status is Status.DIVERGED
+    assert "1 ahead / 1 behind" in f.detail
+    assert "unpushed" not in f.detail.lower()
+    assert "on remote" not in f.detail.lower()
+
+
+def test_branch_behind_local_upstream_is_not_upstream_deleted(tmp_path: Path):
+    repo = make_repo(tmp_path / "r")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "branch", "feat")
+    (repo / "main.txt").write_text("main\n")
+    commit(repo, "main work")
+    run(repo, "branch", "--set-upstream-to=main", "feat")
+    rep = _report(repo)
+    f = next(x for x in rep.findings if x.branch == "feat")
+    assert f.status is Status.OK
+    assert "unpushed" not in f.detail.lower()
+    assert "on remote" not in f.detail.lower()
+
+
 def test_reports_diverged_when_ahead_and_behind(tmp_path: Path):
     src = make_repo(tmp_path / "src")
     (src / "f.txt").write_text("a\n")

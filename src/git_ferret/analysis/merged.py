@@ -22,12 +22,33 @@ user can judge it.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
 from enum import StrEnum
 from pathlib import Path
 
 from git_ferret.gitcmd import run_git, run_git_text
 from git_ferret.gitops import tree_hash
 from git_ferret.models import CONFLICT_EXIT, MERGED_EXIT
+
+REMOTE_REF_FIELDS = 5
+# A leading NUL starts each record so splitting on NUL cannot be broken by line
+# separators in an author name. Git's newline after each record lands on the
+# numeric timestamp field, where ``int`` ignores it.
+REMOTE_REF_FORMAT = (
+    "%00%(refname)%00%(committerdate:relative)"
+    "%00%(authorname)%00%(authoremail)%00%(committerdate:unix)"
+)
+
+
+@dataclass(frozen=True)
+class RemoteBranchInfo:
+    """A remote-tracking branch and its tip commit metadata."""
+
+    ref: str
+    last_commit_rel: str = ""
+    last_commit_author: str = ""
+    last_commit_date: date | None = None
 
 
 class MergeVerdict(StrEnum):
@@ -127,14 +148,20 @@ def _fetch_destinations(
     return destinations
 
 
-def remote_branches(repo: Path, remote_names: Iterable[str] | None = None) -> list[str]:
-    """Every remote-tracking branch ref mapped from a remote's fetch refspecs.
+def remote_branch_infos(
+    repo: Path, remote_names: Iterable[str] | None = None
+) -> list[RemoteBranchInfo]:
+    """Every remote-tracking branch ref with its tip commit metadata.
 
     Only refs under a fetch destination whose source is in ``refs/heads/`` are
     listed. Orphan refs with no owning remote, and refs fetched from namespaces
     such as ``refs/pull/``, are tracking refs rather than remote branches and
     must not be reported as deletable branches. A ref that any configured
     refspec maps from a non-head namespace is excluded as ambiguous.
+
+    One ``for-each-ref`` pass supplies the ref names and the age, author, and
+    committer date together, so adding metadata or the ``--since`` filter does
+    not add a git call per branch.
 
     *remote_names* overrides the configured remotes read from *repo*, so a
     caller that already resolved them does not query them twice.
@@ -148,10 +175,17 @@ def remote_branches(repo: Path, remote_names: Iterable[str] | None = None) -> li
     """
     names = remote_names if remote_names is not None else configured_remote_names(repo)
     destinations = _fetch_destinations(repo, names)
-    output = run_git_text(repo, "for-each-ref", "--format=%(refname)", "refs/remotes/")
-    refs: list[str] = []
-    for line in output.splitlines():
-        ref = line.strip()
+    output = run_git_text(
+        repo,
+        "for-each-ref",
+        f"--format={REMOTE_REF_FORMAT}",
+        "refs/remotes/",
+    )
+    infos: list[RemoteBranchInfo] = []
+    for raw_ref, age, author_name, author_email, stamp in _parse_remote_ref_records(
+        output
+    ):
+        ref = raw_ref.strip()
         if not ref or ref.endswith("/HEAD"):
             continue
         matches = [
@@ -161,8 +195,60 @@ def remote_branches(repo: Path, remote_names: Iterable[str] | None = None) -> li
         ]
         if not matches or not all(matches):
             continue
-        refs.append(ref.removeprefix("refs/remotes/"))
-    return refs
+        infos.append(
+            RemoteBranchInfo(
+                ref=ref.removeprefix("refs/remotes/"),
+                last_commit_rel=age.strip(),
+                last_commit_author=_format_author(author_name, author_email),
+                last_commit_date=_parse_commit_date(stamp),
+            )
+        )
+    return infos
+
+
+def _parse_remote_ref_records(
+    output: str,
+) -> list[tuple[str, str, str, str, str]]:
+    """Split one ``for-each-ref`` output into NUL-delimited ref records.
+
+    Each record starts with a NUL, so line separators inside author metadata do
+    not shift field boundaries. Git's newline after a record stays on the final
+    timestamp field, which :func:`int` ignores.
+    """
+    tokens = output.removeprefix("\0").split("\0")
+    records: list[tuple[str, str, str, str, str]] = []
+    for index in range(0, len(tokens), REMOTE_REF_FIELDS):
+        fields = tokens[index : index + REMOTE_REF_FIELDS]
+        if len(fields) != REMOTE_REF_FIELDS:
+            break
+        ref, age, author_name, author_email, stamp = fields
+        records.append((ref, age, author_name, author_email, stamp))
+    return records
+
+
+def _format_author(name: str, email: str) -> str:
+    """``Name <email>`` from for-each-ref author fields on one line."""
+    clean_name = " ".join(name.split())
+    clean_email = " ".join(email.split())
+    return f"{clean_name} {clean_email}".strip()
+
+
+def _parse_commit_date(stamp: str) -> date | None:
+    """Committer date in local wall time from a unix timestamp, or ``None``."""
+    try:
+        timestamp = int(stamp)
+    except ValueError:
+        return None
+    return datetime.fromtimestamp(timestamp, tz=UTC).astimezone().date()
+
+
+def remote_branches(repo: Path, remote_names: Iterable[str] | None = None) -> list[str]:
+    """Every remote-tracking branch ref mapped from a remote's fetch refspecs.
+
+    Same refspec filtering and ``HEAD`` exclusion as
+    :func:`remote_branch_infos`, which carries the commit metadata as well.
+    """
+    return [info.ref for info in remote_branch_infos(repo, remote_names)]
 
 
 def commits_in_range(repo: Path, base_ref: str, branch_ref: str) -> list[str]:

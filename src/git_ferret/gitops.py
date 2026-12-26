@@ -21,6 +21,16 @@ from git_ferret.models import BranchInfo
 # `main` would report a live branch as safe to delete.
 BASE_CANDIDATES = ("origin/main", "origin/master", "main", "master")
 AHEAD_BEHIND_FIELDS = 2
+GONE_TRACK = "[gone]"
+BRANCH_REF_FIELD_COUNT = 6
+BRANCH_REF_FORMAT = (
+    "%(refname)%00%(upstream)%00%(upstream:remotename)"
+    "%00%(upstream:remoteref)%00%(upstream:track)%00%(committerdate:relative)"
+)
+BRANCH_REF_FORMAT_WITHOUT_DATE = (
+    "%(refname)%00%(upstream)%00%(upstream:remotename)"
+    "%00%(upstream:remoteref)%00%(upstream:track)%00"
+)
 
 
 def _has_fetch_target(repo: Path) -> bool:
@@ -205,22 +215,43 @@ def _merge_ref(repo: Path, branch: str) -> str | None:
     return None
 
 
-def configured_upstream(repo: Path, branch: str) -> tuple[str | None, str | None]:
-    """``(remote, upstream_ref)`` configured for *branch*, ignoring existence.
+def _ahead_behind(
+    repo: Path,
+    branch: str,
+    upstream: str | None,
+    *,
+    upstream_gone: bool,
+) -> tuple[int, int]:
+    """Return how many commits *branch* is ahead of and behind its upstream.
 
-    ``%(upstream:short)`` is empty for a deleted upstream, so the configured
-    pair has to come from git config directly. A branch whose upstream was
-    deleted still *has* an upstream, which is a different finding from having
-    none, and conflating them hides the very thing this tool reports.
+    Returns ``(0, 0)`` when there is no upstream, no usable comparison ref,
+    ``rev-list`` fails, or its output is malformed.
     """
-    remote = run_git(repo, "config", "--get", f"branch.{branch}.remote")
-    merge = run_git(repo, "config", "--get", f"branch.{branch}.merge")
-    remote_name = remote.stdout.strip() or None
-    merge_ref = merge.stdout.strip() or None
-    if not remote_name or not merge_ref:
-        return None, None
-    short = merge_ref.removeprefix("refs/heads/")
-    return remote_name, f"{remote_name}/{short}"
+    if not upstream:
+        return 0, 0
+    # Compare against the configured merge ref even when the remote tracking
+    # ref is gone: the commits ahead are exactly the work that exists only
+    # locally, which is the number a deleted-upstream finding needs to report.
+    comparison = upstream if not upstream_gone else _merge_ref(repo, branch)
+    if not comparison or not _ref_exists(repo, comparison):
+        return 0, 0
+    counts = run_git(
+        repo,
+        "rev-list",
+        "--left-right",
+        "--count",
+        f"refs/heads/{branch}...{comparison}",
+    )
+    if counts.returncode != 0:
+        return 0, 0
+    # Output is tab-separated: <ahead>\t<behind>.
+    fields = counts.stdout.split()
+    if len(fields) != AHEAD_BEHIND_FIELDS:
+        return 0, 0
+    try:
+        return int(fields[0]), int(fields[1])
+    except ValueError:
+        return 0, 0
 
 
 def list_branches(repo: Path) -> list[BranchInfo]:
@@ -230,32 +261,21 @@ def list_branches(repo: Path) -> list[BranchInfo]:
     is not "no upstream": it is a deleted upstream, which is a different finding
     and the reason pruning matters.
     """
-    refs = run_git_text(repo, "for-each-ref", "--format=%(refname)", "refs/heads/")
+    configured = _configured_upstreams(repo)
     branches: list[BranchInfo] = []
-    for ref in (r.strip() for r in refs.splitlines()):
-        if not ref:
-            continue
+    for record in _branch_records(repo):
+        ref, upstream_ref, remote_name, remote_merge, track, last_commit_rel = record
         name = ref.removeprefix("refs/heads/")
-        remote, upstream = configured_upstream(repo, name)
-        upstream_gone = upstream is not None and not _ref_exists(repo, upstream)
-
-        ahead = behind = 0
-        if upstream:
-            # Compare against the configured merge ref even when the remote
-            # tracking ref is gone: the commits ahead are exactly the work that
-            # exists only locally, which is the number a deleted-upstream
-            # finding needs to report.
-            comparison = upstream if not upstream_gone else _merge_ref(repo, name)
-            if comparison and _ref_exists(repo, comparison):
-                counts = run_git(
-                    repo, "rev-list", "--left-right", "--count", f"{ref}...{comparison}"
-                )
-                if counts.returncode == 0:
-                    # Output is tab-separated: <ahead>\t<behind>.
-                    fields = counts.stdout.split()
-                    if len(fields) == AHEAD_BEHIND_FIELDS:
-                        ahead, behind = int(fields[0]), int(fields[1])
-
+        remote, upstream, upstream_is_local = _recorded_upstream(
+            name, upstream_ref, remote_name, remote_merge, configured
+        )
+        upstream_gone = _upstream_gone(repo, upstream_ref, upstream, track)
+        if upstream is not None and (upstream_gone or not upstream_ref):
+            ahead, behind = _ahead_behind(
+                repo, name, upstream, upstream_gone=upstream_gone
+            )
+        else:
+            ahead, behind = _parse_track(track)
         branches.append(
             BranchInfo(
                 name=name,
@@ -264,10 +284,172 @@ def list_branches(repo: Path) -> list[BranchInfo]:
                 upstream_gone=upstream_gone,
                 ahead=ahead,
                 behind=behind,
-                last_commit_rel=_last_commit_relative(repo, ref),
+                last_commit_rel=last_commit_rel,
+                upstream_is_local=upstream_is_local,
             )
         )
     return branches
+
+
+def _configured_upstreams(repo: Path) -> dict[str, tuple[str, str]]:
+    """Return configured ``(remote, merge ref)`` pairs, in one bulk lookup."""
+    proc = run_git(
+        repo,
+        "config",
+        "--null",
+        "--get-regexp",
+        r"^branch\..*\.(remote|merge)$",
+    )
+    if proc.returncode != 0:
+        return {}
+    remotes: dict[str, str] = {}
+    merges: dict[str, str] = {}
+    for entry in proc.stdout.split("\0"):
+        if not entry:
+            continue
+        key, separator, value = entry.partition("\n")
+        if not separator:
+            continue
+        branch, field = _split_branch_config_key(key)
+        if branch is None:
+            continue
+        if field == "remote":
+            remotes[branch] = value
+        else:
+            merges[branch] = value
+    return {
+        branch: (remote, merges[branch])
+        for branch, remote in remotes.items()
+        if remote and branch in merges and merges[branch]
+    }
+
+
+def _split_branch_config_key(key: str) -> tuple[str | None, str]:
+    if not key.startswith("branch."):
+        return None, ""
+    branch, dot, field = key.removeprefix("branch.").rpartition(".")
+    field = field.lower()
+    if not dot or not branch or field not in ("remote", "merge"):
+        return None, ""
+    return branch, field
+
+
+def _branch_records(repo: Path) -> list[tuple[str, str, str, str, str, str]]:
+    """Return raw local branch fields from one ``for-each-ref`` pass.
+
+    Git fails when formatting a date atom for a ref whose commit object is
+    missing. In that case, repeat the pass without the date and resolve ages per
+    ref so the broken branch still lists and the others keep their age.
+    """
+    proc = run_git(
+        repo,
+        "for-each-ref",
+        f"--format={BRANCH_REF_FORMAT}",
+        "refs/heads/",
+    )
+    if proc.returncode == 0:
+        return _parse_ref_records(proc.stdout)
+    proc = run_git(
+        repo,
+        "for-each-ref",
+        f"--format={BRANCH_REF_FORMAT_WITHOUT_DATE}",
+        "refs/heads/",
+        check=True,
+    )
+    records = _parse_ref_records(proc.stdout)
+    return [
+        (
+            ref,
+            upstream_ref,
+            remote_name,
+            remote_merge,
+            track,
+            _last_commit_relative(repo, ref),
+        )
+        for ref, upstream_ref, remote_name, remote_merge, track, _ in records
+    ]
+
+
+def _parse_ref_records(stdout: str) -> list[tuple[str, str, str, str, str, str]]:
+    records: list[tuple[str, str, str, str, str, str]] = []
+    for line in stdout.splitlines():
+        if not line:
+            continue
+        fields = line.split("\0")
+        if len(fields) != BRANCH_REF_FIELD_COUNT:
+            continue
+        ref, upstream_ref, remote_name, remote_merge, track, last_commit_rel = fields
+        if not ref.startswith("refs/heads/"):
+            continue
+        records.append(
+            (
+                ref,
+                upstream_ref,
+                remote_name,
+                remote_merge,
+                track,
+                last_commit_rel,
+            )
+        )
+    return records
+
+
+def _recorded_upstream(
+    branch: str,
+    upstream_ref: str,
+    remote_name: str,
+    remote_merge: str,
+    configured: dict[str, tuple[str, str]],
+) -> tuple[str | None, str | None, bool]:
+    if upstream_ref and remote_name and remote_merge:
+        remote, merge_ref = remote_name, remote_merge
+    else:
+        remote, merge_ref = configured.get(branch, (None, None))
+        if not remote or not merge_ref:
+            return None, None, False
+    short = merge_ref.removeprefix("refs/heads/")
+    if remote == ".":
+        resolved = upstream_ref or f"refs/heads/{short}"
+        return remote, resolved, True
+    return remote, f"{remote}/{short}", False
+
+
+def _upstream_gone(
+    repo: Path,
+    upstream_ref: str,
+    upstream: str | None,
+    track: str,
+) -> bool:
+    if upstream is None:
+        return False
+    if track == GONE_TRACK:
+        return True
+    if upstream_ref:
+        return False
+    return not _ref_exists(repo, upstream)
+
+
+def _parse_track(track: str) -> tuple[int, int]:
+    """Parse ``%(upstream:track)`` into ``(ahead, behind)``, or ``(0, 0)``."""
+    if not track or track == GONE_TRACK:
+        return 0, 0
+    if not (track.startswith("[") and track.endswith("]")):
+        return 0, 0
+    counts = {"ahead": 0, "behind": 0}
+    seen: set[str] = set()
+    for part in track[1:-1].split(","):
+        label, separator, raw = part.strip().partition(" ")
+        if (
+            not separator
+            or label not in counts
+            or label in seen
+            or not raw.isascii()
+            or not raw.isdigit()
+        ):
+            return 0, 0
+        seen.add(label)
+        counts[label] = int(raw)
+    return counts["ahead"], counts["behind"]
 
 
 def _last_commit_relative(repo: Path, ref: str) -> str:

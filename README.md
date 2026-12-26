@@ -134,6 +134,11 @@ finding says the contents were not inspected. The reference is the worktree's
 checked-out branch, or the worktree path when HEAD is detached. Auto-generated
 `Uncommitted_changes_before_*` shelves are skipped.
 
+An upstream that is another local branch (`branch.<name>.remote = .`) is
+compared with that local ref. A branch ahead of it is still `[NOT PUSHED]`, but
+with local wording such as `2 commits ahead of main`; a deleted local upstream
+is `[UPSTREAM DELETED]` as `local upstream main deleted`.
+
 `--update` fast-forwards clean worktrees and clean unchecked-out branches that
 are behind their upstream, and reports what it changed or failed to change:
 
@@ -184,6 +189,10 @@ local timezone, and a commit that falls on the given date is included. `--since`
 combines with `--author` and `--branch` using AND. Relative forms such as `30d`
 are rejected as a usage error.
 
+Every `remote` branch line carries the tip commit's relative age and author, for
+example `last commit 2 weeks ago by Fran <fran@z.com>`, so a branch can be
+traced back to who to ask.
+
 ### `merged`: Which Remote Branches Are Already in Main?
 
 Remote branches whose changes are fully present in the base branch, marked as
@@ -197,13 +206,14 @@ $ git-ferret merged ~/src
 ## web-app
 fetched 2026-10-16 09:41:05 · base: origin/main
 
-- 🚧 `origin/feat/new-auth` [NOT MERGED] not merged
-- 🪣 `origin/fix/typo` [SAFE TO DELETE] merged into origin/main, no unpushed local changes
+- 🚧 `origin/feat/new-auth` [NOT MERGED] not merged · last commit 4 months ago by Fran <fran@z.com>
+- 🪣 `origin/fix/typo` [SAFE TO DELETE] merged into origin/main, no unpushed local changes · last commit 2 weeks ago by Fran <fran@z.com>
 ```
 
-`[SAFE TO DELETE]` is the answer this command exists to give, in the marker
-rather than in a line of prose you have to read. A branch that is merged but
-must be kept comes out as `[UNSAFE TO DELETE]`, never as `[OK]`.
+Every `merged` branch line, merged or not, shows the last commit's relative age
+and author to ask. `[SAFE TO DELETE]` is the answer this command exists to give,
+in the marker rather than in a line of prose you have to read. A branch that is
+merged but must be kept comes out as `[UNSAFE TO DELETE]`, never as `[OK]`.
 
 ### Options and Arguments
 
@@ -245,10 +255,10 @@ UTF-8 and the report is written as UTF-8, so redirecting it is lossless.
 | Marker               | Meaning                                                                        |
 | -------------------- | ------------------------------------------------------------------------------ |
 | `[OK]`               | Nothing to see, or clean                                                       |
-| `[NOT PUSHED]`       | Commits here that are not on the upstream                                      |
+| `[NOT PUSHED]`       | Commits here that are ahead of the configured upstream                         |
 | `[NOT MERGED]`       | Changes not yet in the base branch                                             |
-| `[DIVERGED]`         | Has both unpushed commits *and* missing upstream commits                       |
-| `[UPSTREAM DELETED]` | The upstream branch no longer exists on the remote                             |
+| `[DIVERGED]`         | Has both commits ahead of *and* commits missing from its upstream              |
+| `[UPSTREAM DELETED]` | The configured upstream branch no longer exists, locally or on the remote      |
 | `[CONFLICTS]`        | Cannot be applied to the base branch cleanly                                   |
 | `[UNKNOWN]`          | Cannot be determined: shallow clone, unrelated histories                       |
 | `[DIRTY]`            | Uncommitted changes in this worktree                                           |
@@ -308,7 +318,7 @@ fails it is reported as `[UNSAFE TO DELETE]` rather than quietly dropped or,
 worse, marked `[OK]`:
 
 ```markdown
-- 🚫 `origin/fix/typo` [UNSAFE TO DELETE] merged into origin/main, but local 'fix/typo' has unpushed changes
+- 🚫 `origin/fix/typo` [UNSAFE TO DELETE] merged into origin/main, but local 'fix/typo' has unpushed changes · last commit 2 weeks ago by Fran <fran@z.com>
 ```
 
 `local` reports the same branch as `[NOT PUSHED]`, so the problem is visible
