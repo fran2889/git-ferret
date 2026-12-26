@@ -229,7 +229,11 @@ def _ahead_behind(
     upstream: str | None,
     upstream_gone: bool,  # noqa: FBT001
 ) -> tuple[int, int]:
-    """Return how many commits *branch* is ahead of and behind its upstream."""
+    """Return how many commits *branch* is ahead of and behind its upstream.
+
+    Returns ``(0, 0)`` when there is no upstream, no usable comparison ref,
+    ``rev-list`` fails, or its output is malformed.
+    """
     if not upstream:
         return 0, 0
     # Compare against the configured merge ref even when the remote tracking
