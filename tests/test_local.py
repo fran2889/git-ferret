@@ -225,8 +225,8 @@ def test_branch_ahead_of_local_upstream_uses_local_wording(
     ("commits", "extra"),
     [
         (0, ""),
-        (1, "also 1 commit ahead"),
-        (2, "also 2 commits ahead"),
+        (1, "also 1 commit not in base"),
+        (2, "also 2 commits not in base"),
     ],
     ids=["no-extra-commits", "one-extra-commit", "two-extra-commits"],
 )

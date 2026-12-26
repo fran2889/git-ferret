@@ -40,7 +40,8 @@ def branch_finding(branch: BranchInfo) -> Finding:
         if branch.upstream_is_local:
             upstream = _local_upstream_name(branch)
             extra = (
-                f"also {branch.ahead} commit{'s' if branch.ahead != 1 else ''} ahead"
+                f"also {branch.ahead} commit{'s' if branch.ahead != 1 else ''} "
+                "not in base"
                 if branch.ahead
                 else None
             )
