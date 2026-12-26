@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable
+from itertools import pairwise
 from pathlib import Path
 
 from git_ferret.gitcmd import run_git_text
@@ -61,10 +62,9 @@ def is_submodule(path: Path) -> bool:
     # Path components, not a string containing "/.git/modules/": Windows
     # writes backslashes, and a directory merely named "modules" is not a
     # submodule's git directory.
-    parts = resolved.parts
     return any(
-        parts[index] == ".git" and parts[index + 1] == "modules"
-        for index in range(len(parts) - 1)
+        left == ".git" and right == "modules"
+        for left, right in pairwise(resolved.parts)
     )
 
 

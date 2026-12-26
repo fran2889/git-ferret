@@ -401,17 +401,15 @@ def _recorded_upstream(
     remote_merge: str,
     configured: dict[str, tuple[str, str]],
 ) -> tuple[str | None, str | None, bool]:
-    if upstream_ref and remote_name and remote_merge:
-        remote, merge_ref = remote_name, remote_merge
-    else:
-        remote, merge_ref = configured.get(branch, (None, None))
-        if not remote or not merge_ref:
-            return None, None, False
-    short = merge_ref.removeprefix("refs/heads/")
-    if remote == ".":
+    if not (upstream_ref and remote_name and remote_merge):
+        remote_name, remote_merge = configured.get(branch, ("", ""))
+    if not remote_name or not remote_merge:
+        return None, None, False
+    short = remote_merge.removeprefix("refs/heads/")
+    if remote_name == ".":
         resolved = upstream_ref or f"refs/heads/{short}"
-        return remote, resolved, True
-    return remote, f"{remote}/{short}", False
+        return remote_name, resolved, True
+    return remote_name, f"{remote_name}/{short}", False
 
 
 def _upstream_gone(

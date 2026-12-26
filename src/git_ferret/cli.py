@@ -166,22 +166,17 @@ def _emit_repo(
     branches whose verdict is not merged, keeping repository-level warnings such
     as ``[NO BASE]`` and ``[UNREACHABLE]`` visible.
     """
-    if not quiet:
-        emit(render_repo(report, root))
+    if quiet and hide_unmerged:
+        report = replace(
+            report,
+            findings=[
+                finding
+                for finding in report.findings
+                if finding.status not in UNMERGED_STATUSES
+            ],
+        )
+    if quiet and not report.findings:
         return
-    visible = (
-        [
-            finding
-            for finding in report.findings
-            if finding.status not in UNMERGED_STATUSES
-        ]
-        if hide_unmerged
-        else report.findings
-    )
-    if not visible:
-        return
-    if hide_unmerged:
-        report = replace(report, findings=visible)
     emit(render_repo(report, root))
 
 
@@ -413,10 +408,7 @@ def _stamp_fetch(
     if fetch is not None:
         ok, when = fetch
         report.fetch_failed = not ok
-        if when is not None and (
-            report.fetched_at is None
-            or when.timestamp() > report.fetched_at.timestamp()
-        ):
+        if when is not None and (report.fetched_at is None or when > report.fetched_at):
             report.fetched_at = when
 
 
