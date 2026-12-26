@@ -11,9 +11,11 @@ HEAD did not move, not merely that nothing was printed.
 import shutil
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from git_ferret.cli import (
+    _commit_count,  # pyright: ignore[reportPrivateUsage]
     _fast_forward_ref,  # pyright: ignore[reportPrivateUsage]
     _move_ref,  # pyright: ignore[reportPrivateUsage]
     build_parser,
@@ -119,6 +121,33 @@ def test_unreadable_commit_count_fails_closed(tmp_path: Path):
     assert failure.branch == "feat"
     assert "cannot count commits behind upstream" in failure.reason
     assert _head(clone) == before
+
+
+@pytest.mark.parametrize(
+    ("output", "expected"),
+    [
+        ("0\n", 0),
+        (" 12 \n", 12),
+        ("", None),
+        (" ", None),
+        ("1 2\n", None),
+        ("-1\n", None),
+        ("²\n", None),
+        ("١٢\n", None),
+    ],
+    ids=[
+        "zero",
+        "padded-digits",
+        "empty",
+        "spaces",
+        "two-values",
+        "negative",
+        "superscript",
+        "arabic-indic",
+    ],
+)
+def test_commit_count_parses_only_ascii_digits(output: str, expected: int | None):
+    assert _commit_count(output) == expected
 
 
 def test_failed_merge_is_recorded_as_an_update_failure(tmp_path: Path):

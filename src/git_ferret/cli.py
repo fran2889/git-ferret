@@ -553,6 +553,14 @@ def _has_in_progress_operation(worktrees: list[tuple[Path, str | None]]) -> bool
     return False
 
 
+def _commit_count(output: str) -> int | None:
+    """Commit count from ``rev-list --count`` output, or ``None`` if unreadable."""
+    count = output.strip()
+    if not count.isascii() or not count.isdigit():
+        return None
+    return int(count)
+
+
 def _proc_failure_detail(proc: CompletedProcess, fallback: str) -> str:
     """One-line git failure text from *proc*, falling back to *fallback*."""
     detail = proc.stderr.strip() or proc.stdout.strip() or fallback
@@ -598,8 +606,8 @@ def _fast_forward_worktrees(
         if not has_upstream:
             continue
         behind = run_git(worktree, "rev-list", "--count", "HEAD..@{upstream}")
-        count = behind.stdout.strip()
-        if behind.returncode != 0 or not count.isdigit():
+        count = _commit_count(behind.stdout) if behind.returncode == 0 else None
+        if count is None:
             detail = _proc_failure_detail(behind, "unreadable output")
             result.failures.append(
                 FastForwardFailure(
@@ -608,7 +616,7 @@ def _fast_forward_worktrees(
                 )
             )
             continue
-        if int(count) == 0:
+        if count == 0:
             continue
         proc = run_git(worktree, "merge", "--ff-only")
         if proc.returncode == 0:
