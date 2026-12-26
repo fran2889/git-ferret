@@ -77,18 +77,24 @@ def test_identity_falls_back_to_git_config(tmp_path: Path):
     assert resolve_identities([], Config(author=[]), repo) == ["Dev <dev@example.com>"]
 
 
-def test_identity_falls_back_to_the_email_when_there_is_no_name(tmp_path: Path):
+def test_identity_falls_back_to_the_email_when_there_is_no_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     # Plenty of checkouts have an email and no name; refusing to resolve would
     # report every branch as somebody else's.
     repo = _repo(tmp_path)
+    _isolate_git_config(tmp_path, monkeypatch)
     run(repo, "config", "--unset", "user.name")
     assert resolve_identities([], Config(author=[]), repo) == ["dev@example.com"]
 
 
-def test_identity_is_empty_when_git_config_has_neither(tmp_path: Path):
+def test_identity_is_empty_when_git_config_has_neither(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     # An empty identity must never reach git's --author: an empty pattern
     # matches every commit.
     repo = _repo(tmp_path)
+    _isolate_git_config(tmp_path, monkeypatch)
     run(repo, "config", "--unset", "user.name")
     run(repo, "config", "--unset", "user.email")
     assert resolve_identities([], Config(author=[]), repo) == []
@@ -197,3 +203,10 @@ def test_an_unreadable_config_names_the_file(tmp_path: Path):
 
 def _repo(tmp_path: Path):
     return make_repo(tmp_path / "r")
+
+
+def _isolate_git_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    empty = tmp_path / "empty.gitconfig"
+    empty.write_text("")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")

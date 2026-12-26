@@ -215,33 +215,18 @@ def _merge_ref(repo: Path, branch: str) -> str | None:
     return None
 
 
-def configured_upstream(repo: Path, branch: str) -> tuple[str | None, str | None]:
-    """``(remote, upstream_ref)`` configured for *branch*, ignoring existence.
-
-    ``%(upstream:short)`` is empty for a deleted upstream, so the configured
-    pair has to come from git config directly. A branch whose upstream was
-    deleted still *has* an upstream, which is a different finding from having
-    none, and conflating them hides the very thing this tool reports.
-    """
-    remote = run_git(repo, "config", "--get", f"branch.{branch}.remote")
-    merge = run_git(repo, "config", "--get", f"branch.{branch}.merge")
-    remote_name = remote.stdout.strip() or None
-    merge_ref = merge.stdout.strip() or None
-    if not remote_name or not merge_ref:
-        return None, None
-    short = merge_ref.removeprefix("refs/heads/")
-    if remote_name == ".":
-        return remote_name, f"refs/heads/{short}"
-    return remote_name, f"{remote_name}/{short}"
-
-
 def _ahead_behind(
     repo: Path,
     branch: str,
     upstream: str | None,
-    upstream_gone: bool,  # noqa: FBT001
+    *,
+    upstream_gone: bool,
 ) -> tuple[int, int]:
-    """Return how many commits *branch* is ahead of and behind its upstream."""
+    """Return how many commits *branch* is ahead of and behind its upstream.
+
+    Returns ``(0, 0)`` when there is no upstream, no usable comparison ref,
+    ``rev-list`` fails, or its output is malformed.
+    """
     if not upstream:
         return 0, 0
     # Compare against the configured merge ref even when the remote tracking
@@ -285,8 +270,10 @@ def list_branches(repo: Path) -> list[BranchInfo]:
             name, upstream_ref, remote_name, remote_merge, configured
         )
         upstream_gone = _upstream_gone(repo, upstream_ref, upstream, track)
-        if upstream_gone:
-            ahead, behind = _ahead_behind(repo, name, upstream, upstream_gone=True)
+        if upstream is not None and (upstream_gone or not upstream_ref):
+            ahead, behind = _ahead_behind(
+                repo, name, upstream, upstream_gone=upstream_gone
+            )
         else:
             ahead, behind = _parse_track(track)
         branches.append(
@@ -420,11 +407,10 @@ def _recorded_upstream(
         remote, merge_ref = configured.get(branch, (None, None))
         if not remote or not merge_ref:
             return None, None, False
+    short = merge_ref.removeprefix("refs/heads/")
     if remote == ".":
-        short = merge_ref.removeprefix("refs/heads/")
         resolved = upstream_ref or f"refs/heads/{short}"
         return remote, resolved, True
-    short = merge_ref.removeprefix("refs/heads/")
     return remote, f"{remote}/{short}", False
 
 
