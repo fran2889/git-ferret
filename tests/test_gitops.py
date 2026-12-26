@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from git_ferret.gitcmd import GitUnavailableError
+from git_ferret import gitops
+from git_ferret.gitcmd import CompletedProcess, GitUnavailableError
 from git_ferret.gitops import (
     _has_fetch_target,  # pyright: ignore[reportPrivateUsage]
     base_ref_is_remote,
@@ -225,6 +226,85 @@ def test_list_branches_reports_behind_when_remote_moved(tmp_path: Path):
     branches = {b.name: b for b in list_branches(clone)}
     assert branches["feat"].behind == 1
     assert branches["feat"].ahead == 0
+
+
+def test_list_branches_counts_multiple_commits_ahead_and_behind(tmp_path: Path):
+    src = make_repo(tmp_path / "src")
+    (src / "f.txt").write_text("a\n")
+    commit(src, "base")
+    run(src, "branch", "feat")
+    clone = clone_local(src, tmp_path / "clone")
+    run(clone, "checkout", "-b", "feat", "origin/feat")
+    for index in range(3):
+        (clone / f"local-{index}.txt").write_text(f"{index}\n")
+        commit(clone, f"local {index}")
+    run(src, "checkout", "feat")
+    for index in range(2):
+        (src / f"remote-{index}.txt").write_text(f"{index}\n")
+        commit(src, f"remote {index}")
+    run(src, "checkout", "main")
+    fetch_all(clone)
+    branch = {b.name: b for b in list_branches(clone)}["feat"]
+    assert branch.ahead == 3
+    assert branch.behind == 2
+
+
+def test_branch_with_unreadable_history_has_no_ahead_behind(tmp_path: Path):
+    repo = make_repo(tmp_path / "r")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "update-ref", "refs/remotes/origin/main", "main")
+    run(repo, "config", "branch.ghost.remote", "origin")
+    run(repo, "config", "branch.ghost.merge", "refs/heads/main")
+    add_branch_with_missing_commit(repo, "ghost")
+    branch = {b.name: b for b in list_branches(repo)}["ghost"]
+    assert branch.upstream_gone is False
+    assert branch.ahead == 0
+    assert branch.behind == 0
+
+
+def test_deleted_upstream_without_a_base_ref_has_no_ahead_behind(tmp_path: Path):
+    repo = make_repo(tmp_path / "r")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "branch", "-m", "main", "trunk")
+    run(repo, "branch", "feat")
+    run(repo, "config", "branch.feat.remote", "origin")
+    run(repo, "config", "branch.feat.merge", "refs/heads/feat")
+    branch = {b.name: b for b in list_branches(repo)}["feat"]
+    assert branch.upstream_gone is True
+    assert branch.ahead == 0
+    assert branch.behind == 0
+
+
+@pytest.mark.parametrize(
+    "stdout",
+    ["1\n", "1 2 3\n", "one two\n"],
+    ids=["one-field", "three-fields", "non-numeric"],
+)
+def test_list_branches_treats_malformed_rev_list_output_as_zero_counts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stdout: str
+):
+    # Git always prints two integer counts for a valid range, so replace the
+    # output of the real command to exercise the parser guard.
+    repo = make_repo(tmp_path / "r")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "update-ref", "refs/remotes/origin/main", "main")
+    run(repo, "config", "branch.main.remote", "origin")
+    run(repo, "config", "branch.main.merge", "refs/heads/main")
+    real_run_git = gitops.run_git
+
+    def malformed(repo_arg: Path, *args: str, check: bool = False) -> CompletedProcess:
+        proc = real_run_git(repo_arg, *args, check=check)
+        if args[:1] == ("rev-list",):
+            proc.stdout = stdout
+        return proc
+
+    monkeypatch.setattr(gitops, "run_git", malformed)
+    branch = {b.name: b for b in list_branches(repo)}["main"]
+    assert branch.ahead == 0
+    assert branch.behind == 0
 
 
 def test_list_branches_names_a_branch_that_shares_a_tag_name(tmp_path: Path):
