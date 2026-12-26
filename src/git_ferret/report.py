@@ -42,7 +42,7 @@ def escape_markdown_text(text: str) -> str:
     for char in text:
         if char in _MARKDOWN_SPECIAL:
             escaped.append(f"\\{char}")
-        elif char in _LINE_SEPARATORS or unicodedata.category(char) == "Cc":
+        elif _is_control(char):
             escaped.append(_control_escape(char))
         else:
             escaped.append(char)
@@ -59,10 +59,7 @@ def markdown_code(text: str) -> str:
     escapes so a path cannot inject ANSI escapes or a line break.
     """
     safe = "".join(
-        _control_escape(char)
-        if char in _LINE_SEPARATORS or unicodedata.category(char) == "Cc"
-        else char
-        for char in text
+        _control_escape(char) if _is_control(char) else char for char in text
     )
     longest = 0
     current = 0
@@ -76,6 +73,10 @@ def markdown_code(text: str) -> str:
     needs_padding = safe and (safe.startswith(("`", " ")) or safe.endswith(("`", " ")))
     padding = " " if needs_padding and safe.strip(" ") else ""
     return f"{fence}{padding}{safe}{padding}{fence}"
+
+
+def _is_control(char: str) -> bool:
+    return char in _LINE_SEPARATORS or unicodedata.category(char) == "Cc"
 
 
 def _control_escape(char: str) -> str:
@@ -257,7 +258,7 @@ def emit(text: str, stream: TextIO | None = None) -> None:
     as-is rather than degrading characters the stream cannot encode.
     """
     out = stream if stream is not None else sys.stdout
-    if not getattr(out, "isatty", lambda: False)():
+    if not out.isatty():
         out.write(text)
         return
 
