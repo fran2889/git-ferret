@@ -228,9 +228,7 @@ def _parse_remote_ref_records(
 
 def _format_author(name: str, email: str) -> str:
     """``Name <email>`` from for-each-ref author fields on one line."""
-    clean_name = " ".join(name.split())
-    clean_email = " ".join(email.split())
-    return f"{clean_name} {clean_email}".strip()
+    return " ".join(f"{name} {email}".split())
 
 
 def _parse_commit_date(stamp: str) -> date | None:
