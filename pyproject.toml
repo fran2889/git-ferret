@@ -37,7 +37,7 @@ classifiers = [
 # vendored its own at 0.26.0 -- and main()'s handler cannot cover both without
 # probing the installed version at runtime, which leaves 0.26.x-0.27.1 raising
 # a traceback for a typo.
-dependencies = ["typer>=0.27.2", "rich>=13", "click>=8.1"]
+dependencies = ["typer>=0.29.5", "rich>=13", "click>=8.1"]
 
 [project.optional-dependencies]
 # Split by tool so a CI job installs only what it runs. There is no `dev`
@@ -50,7 +50,7 @@ lint = [
   "mdformat~=1.0",
   "mdformat-frontmatter~=2.2",
   "mdformat-gfm~=1.0",
-  "ruff~=0.17.7",
+  "ruff~=0.17.8",
   # Taplo has no Linux arm64 wheel; its sdist builds Rust.
   "taplo~=0.9.3; sys_platform != 'linux' or platform_machine == 'x86_64' or platform_machine == 'i686'",
   "yamllint~=1.38",
