@@ -227,7 +227,8 @@ def _ahead_behind(
     repo: Path,
     branch: str,
     upstream: str | None,
-    upstream_gone: bool,  # noqa: FBT001
+    *,
+    upstream_gone: bool,
 ) -> tuple[int, int]:
     """Return how many commits *branch* is ahead of and behind its upstream.
 
@@ -276,7 +277,7 @@ def list_branches(repo: Path) -> list[BranchInfo]:
         name = ref.removeprefix("refs/heads/")
         remote, upstream = configured_upstream(repo, name)
         upstream_gone = upstream is not None and not _ref_exists(repo, upstream)
-        ahead, behind = _ahead_behind(repo, name, upstream, upstream_gone)
+        ahead, behind = _ahead_behind(repo, name, upstream, upstream_gone=upstream_gone)
         branches.append(
             BranchInfo(
                 name=name,
