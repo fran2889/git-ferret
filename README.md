@@ -177,6 +177,10 @@ local timezone, and a commit that falls on the given date is included. `--since`
 combines with `--author` and `--branch` using AND. Relative forms such as `30d`
 are rejected as a usage error.
 
+Every `remote` branch line carries the tip commit's relative age and author, for
+example `last commit 2 weeks ago by Fran <fran@z.com>`, so a branch can be
+traced back to who to ask.
+
 ### `merged`: Which Remote Branches Are Already in Main?
 
 Remote branches whose changes are fully present in the base branch, marked as
@@ -190,13 +194,14 @@ $ git-ferret merged ~/src
 ## web-app
 fetched 2026-10-16 09:41:05 · base: origin/main
 
-- 🚧 `origin/feat/new-auth` [NOT MERGED] not merged
-- 🪣 `origin/fix/typo` [SAFE TO DELETE] merged into origin/main, no unpushed local changes
+- 🚧 `origin/feat/new-auth` [NOT MERGED] not merged · last commit 4 months ago by Fran <fran@z.com>
+- 🪣 `origin/fix/typo` [SAFE TO DELETE] merged into origin/main, no unpushed local changes · last commit 2 weeks ago by Fran <fran@z.com>
 ```
 
-`[SAFE TO DELETE]` is the answer this command exists to give, in the marker
-rather than in a line of prose you have to read. A branch that is merged but
-must be kept comes out as `[UNSAFE TO DELETE]`, never as `[OK]`.
+Every `merged` branch line, merged or not, shows the last commit's relative age
+and author to ask. `[SAFE TO DELETE]` is the answer this command exists to give,
+in the marker rather than in a line of prose you have to read. A branch that is
+merged but must be kept comes out as `[UNSAFE TO DELETE]`, never as `[OK]`.
 
 ### Options and Arguments
 
@@ -300,7 +305,7 @@ fails it is reported as `[UNSAFE TO DELETE]` rather than quietly dropped or,
 worse, marked `[OK]`:
 
 ```markdown
-- 🚫 `origin/fix/typo` [UNSAFE TO DELETE] merged into origin/main, but local 'fix/typo' has unpushed changes
+- 🚫 `origin/fix/typo` [UNSAFE TO DELETE] merged into origin/main, but local 'fix/typo' has unpushed changes · last commit 2 weeks ago by Fran <fran@z.com>
 ```
 
 `local` reports the same branch as `[NOT PUSHED]`, so the problem is visible

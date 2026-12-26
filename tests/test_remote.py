@@ -10,10 +10,12 @@ import pytest
 from typer.testing import CliRunner
 
 from git_ferret import config
-from git_ferret.analysis.merged import MergeVerdict
+from git_ferret.analysis import merged as merged_module
+from git_ferret.analysis.merged import MergeVerdict, RemoteBranchInfo
 from git_ferret.analysis.remote import (
     _STATUS_FOR_VERDICT,  # pyright: ignore[reportPrivateUsage]
     BranchFilters,
+    _with_commit_info,  # pyright: ignore[reportPrivateUsage]
     analyse_merged_candidates,
     analyse_remote,
     local_branch_unpushed_map,
@@ -26,6 +28,7 @@ from tests.helpers import clone_local, commit, make_repo, run
 
 FRAN = "Fran <fran@z.com>"
 OTHER = "Other <o@x.com>"
+DEV = "Dev <dev@example.com>"
 runner = CliRunner()
 
 
@@ -48,6 +51,31 @@ def _names(rep: RepoReport) -> set[str]:
     return {f.branch for f in rep.findings}
 
 
+def _assert_commit_metadata(detail: str, author: str) -> None:
+    assert "last commit " in detail
+    assert " ago by " in detail
+    assert detail.endswith(f" by {author}")
+
+
+@pytest.mark.parametrize(
+    ("age", "author", "expected"),
+    [
+        (
+            "2 days ago",
+            "Fran <fran@z.com>",
+            "detail · last commit 2 days ago by Fran <fran@z.com>",
+        ),
+        ("2 days ago", "", "detail · last commit 2 days ago"),
+        ("", "Fran <fran@z.com>", "detail · last commit by Fran <fran@z.com>"),
+        ("", "", "detail"),
+    ],
+    ids=["age-and-author", "age-only", "author-only", "neither"],
+)
+def test_commit_info_tolerates_partial_metadata(age: str, author: str, expected: str):
+    branch = RemoteBranchInfo("origin/feature", age, author)
+    assert _with_commit_info("detail", branch) == expected
+
+
 def test_status_for_verdict_covers_every_non_merged_verdict():
     # The mapping is looked up for every non-merged verdict, so a new
     # verdict without a status would only fail at runtime on that branch.
@@ -63,6 +91,55 @@ def test_remote_filters_by_branch_name(tmp_path: Path):
     )
     assert "origin/ABC-123-add-thing" in _names(rep)
     assert "origin/ZZZ-other" not in _names(rep)
+
+
+def test_remote_shows_last_commit_age_and_author(tmp_path: Path):
+    clone = _repo_with_branches(tmp_path, [("feature", FRAN)])
+    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), BranchFilters())
+    finding = next(x for x in rep.findings if x.branch == "origin/feature")
+    assert finding.detail.startswith("remote branch · ")
+    _assert_commit_metadata(finding.detail, FRAN)
+
+
+@pytest.mark.parametrize(
+    "separator",
+    ["\u2028", "\r", "\x0b"],
+    ids=["unicode-line-separator", "carriage-return", "vertical-tab"],
+)
+def test_remote_keeps_branch_when_author_contains_a_line_separator(
+    tmp_path: Path, separator: str
+):
+    clone = _repo_with_branches(tmp_path, [("feature", f"A{separator}B <a@b.com>")])
+    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), BranchFilters())
+    finding = next(x for x in rep.findings if x.branch == "origin/feature")
+    assert len(finding.detail.splitlines()) == 1
+    _assert_commit_metadata(finding.detail, "A B <a@b.com>")
+
+
+def test_remote_metadata_uses_one_for_each_ref_pass(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    clone = _repo_with_branches(
+        tmp_path, [(f"feature-{index}", FRAN) for index in range(5)]
+    )
+    calls: list[tuple[str, ...]] = []
+    real = merged_module.run_git_text
+
+    def recording(repo: Path, *args: str) -> str:
+        calls.append(args)
+        return real(repo, *args)
+
+    monkeypatch.setattr(merged_module, "run_git_text", recording)
+    rep = analyse_remote(
+        clone,
+        Config(),
+        resolve_base_ref(clone),
+        BranchFilters(since=date(2000, 1, 1)),
+    )
+
+    assert len([f for f in rep.findings if f.branch.startswith("origin/feature-")]) == 5
+    assert len([args for args in calls if args[:1] == ("for-each-ref",)]) == 1
+    assert not [args for args in calls if args[:1] == ("log",)]
 
 
 def test_remote_filters_by_author(tmp_path: Path):
@@ -165,6 +242,7 @@ def test_merged_branch_marked_safe_when_no_local_unpushed(tmp_path: Path):
     )
     f = next(x for x in rep.findings if x.branch == "origin/done")
     assert f.status is Status.SAFE_TO_DELETE
+    _assert_commit_metadata(f.detail, DEV)
 
 
 def test_merged_branch_marked_unsafe_when_local_unpushed(tmp_path: Path):
@@ -182,6 +260,7 @@ def test_merged_branch_marked_unsafe_when_local_unpushed(tmp_path: Path):
     # Merged is not the claim being made here, so the marker must not be [OK].
     assert f.status is Status.UNSAFE_TO_DELETE
     assert "unpushed" in f.detail.lower()
+    _assert_commit_metadata(f.detail, DEV)
 
 
 def test_unpushed_map_has_no_entry_for_an_absent_branch(tmp_path: Path):
@@ -269,6 +348,7 @@ def test_merged_unmerged_branch_is_not_safe(tmp_path: Path):
     )
     f = next(x for x in rep.findings if x.branch == "origin/open-work")
     assert f.status is Status.NOT_MERGED
+    _assert_commit_metadata(f.detail, DEV)
 
 
 def test_merged_conflicting_branch_is_not_safe(tmp_path: Path):
@@ -288,6 +368,7 @@ def test_merged_conflicting_branch_is_not_safe(tmp_path: Path):
     )
     f = next(x for x in rep.findings if x.branch == "origin/conflict")
     assert f.status is Status.CONFLICTS
+    _assert_commit_metadata(f.detail, DEV)
 
 
 def test_merged_never_marks_unknown_as_safe(tmp_path: Path):
@@ -306,6 +387,7 @@ def test_merged_never_marks_unknown_as_safe(tmp_path: Path):
     )
     f = next(x for x in rep.findings if x.branch == "origin/orphan")
     assert f.status is Status.UNKNOWN
+    _assert_commit_metadata(f.detail, DEV)
 
 
 def test_safe_to_delete_against_a_local_base_ref_is_marked_weaker(tmp_path: Path):
@@ -332,6 +414,7 @@ def test_safe_to_delete_against_a_local_base_ref_is_marked_weaker(tmp_path: Path
     assert f.status is Status.SAFE_TO_DELETE
     assert f.emoji == Status.UNKNOWN.emoji
     assert "verify against the remote" in f.detail
+    _assert_commit_metadata(f.detail, DEV)
 
 
 def test_merged_respects_branch_filter(tmp_path: Path):
@@ -587,6 +670,13 @@ def test_since_filters_by_committer_date_and_includes_the_boundary_date(
     )
     assert result.exit_code == 0, result.output
     assert _reported_names(result.stdout) == {"origin/boundary", "origin/newer"}
+    lines = {
+        line.split("`")[1]: line
+        for line in result.stdout.splitlines()
+        if line.startswith("- ") and "`origin/" in line
+    }
+    _assert_commit_metadata(lines["origin/boundary"], FRAN)
+    _assert_commit_metadata(lines["origin/newer"], OTHER)
 
 
 @pytest.mark.parametrize("command", ["remote", "merged"])
