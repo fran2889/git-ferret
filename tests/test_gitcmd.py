@@ -90,6 +90,16 @@ def test_every_repository_environment_name_is_dropped(
     assert name not in _git_env()
 
 
+def test_git_output_locale_is_pinned_to_c(monkeypatch: pytest.MonkeyPatch):
+    # Git translates the labels in %(upstream:track); parsing them as data must
+    # not depend on the caller's locale.
+    monkeypatch.setenv("LC_ALL", "de_DE.UTF-8")
+    monkeypatch.setenv("LANGUAGE", "de")
+    env = _git_env()
+    assert env["LC_ALL"] == "C"
+    assert "LANGUAGE" not in env
+
+
 def test_a_missing_git_binary_is_git_unavailable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):

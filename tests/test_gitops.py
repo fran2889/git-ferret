@@ -249,6 +249,22 @@ def test_list_branches_counts_multiple_commits_ahead_and_behind(tmp_path: Path):
     assert branch.behind == 2
 
 
+def test_list_branches_counts_ahead_when_the_remote_section_is_missing(
+    tmp_path: Path,
+):
+    repo = make_repo(tmp_path / "r")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "update-ref", "refs/remotes/origin/main", "main")
+    (repo / "f.txt").write_text("a\nlocal\n")
+    commit(repo, "local work")
+    run(repo, "config", "branch.main.remote", "origin")
+    run(repo, "config", "branch.main.merge", "refs/heads/main")
+    branch = {b.name: b for b in list_branches(repo)}["main"]
+    assert branch.upstream_gone is False
+    assert branch.ahead == 1
+
+
 def test_branch_with_unreadable_history_has_no_ahead_behind(tmp_path: Path):
     repo = make_repo(tmp_path / "r")
     (repo / "f.txt").write_text("a\n")
@@ -290,15 +306,68 @@ def test_list_branches_treats_malformed_rev_list_output_as_zero_counts(
     repo = make_repo(tmp_path / "r")
     (repo / "f.txt").write_text("a\n")
     commit(repo, "base")
-    run(repo, "update-ref", "refs/remotes/origin/main", "main")
-    run(repo, "config", "branch.main.remote", "origin")
-    run(repo, "config", "branch.main.merge", "refs/heads/main")
+    run(repo, "branch", "gone-branch")
+    run(repo, "config", "branch.gone-branch.remote", "origin")
+    run(repo, "config", "branch.gone-branch.merge", "refs/heads/gone-branch")
     real_run_git = gitops.run_git
 
     def malformed(repo_arg: Path, *args: str, check: bool = False) -> CompletedProcess:
         proc = real_run_git(repo_arg, *args, check=check)
         if args[:1] == ("rev-list",):
             proc.stdout = stdout
+        return proc
+
+    monkeypatch.setattr(gitops, "run_git", malformed)
+    branch = {b.name: b for b in list_branches(repo)}["gone-branch"]
+    assert branch.upstream_gone is True
+    assert branch.ahead == 0
+    assert branch.behind == 0
+
+
+@pytest.mark.parametrize(
+    "track",
+    [
+        "garbage",
+        "[ahead]",
+        "[ahead one]",
+        "[ahead 1, behind]",
+        "[ahead 1, ahead 2]",
+        "[sideways 1]",
+    ],
+    ids=[
+        "no-brackets",
+        "missing-count",
+        "non-numeric",
+        "missing-behind-count",
+        "duplicate-label",
+        "unknown-label",
+    ],
+)
+def test_list_branches_treats_malformed_track_output_as_zero_counts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, track: str
+):
+    repo = make_repo(tmp_path / "r")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "update-ref", "refs/remotes/origin/main", "main")
+    run(repo, "remote", "add", "origin", "https://example.invalid/origin.git")
+    run(repo, "config", "branch.main.remote", "origin")
+    run(repo, "config", "branch.main.merge", "refs/heads/main")
+    real_run_git = gitops.run_git
+
+    def malformed(repo_arg: Path, *args: str, check: bool = False) -> CompletedProcess:
+        proc = real_run_git(repo_arg, *args, check=check)
+        if args[:1] == ("for-each-ref",) and proc.returncode == 0:
+            lines: list[str] = []
+            for raw_line in proc.stdout.splitlines():
+                fields = raw_line.split("\0")
+                if len(fields) == 6:
+                    fields[4] = track
+                    line = "\0".join(fields)
+                else:
+                    line = raw_line
+                lines.append(line)
+            proc.stdout = "\n".join(lines) + "\n"
         return proc
 
     monkeypatch.setattr(gitops, "run_git", malformed)
@@ -363,6 +432,53 @@ def test_list_branches_clean_branch_is_not_ahead(tmp_path: Path):
     run(repo, "branch", "clean")
     branches = {b.name: b for b in list_branches(repo)}
     assert branches["clean"].ahead == 0
+    assert branches["clean"].behind == 0
+
+
+def test_list_branches_enumerates_many_branches_without_per_branch_processes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    repo = make_repo(tmp_path / "r")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "update-ref", "refs/remotes/origin/main", "main")
+    run(repo, "remote", "add", "origin", "https://example.invalid/origin.git")
+    run(repo, "config", "branch.main.remote", "origin")
+    run(repo, "config", "branch.main.merge", "refs/heads/main")
+    for index in range(25):
+        name = f"feature-{index}"
+        run(repo, "branch", name, "main")
+        run(repo, "config", f"branch.{name}.remote", "origin")
+        run(repo, "config", f"branch.{name}.merge", "refs/heads/main")
+    calls: list[tuple[str, ...]] = []
+    real_run_git = gitops.run_git
+
+    def counting(repo_arg: Path, *args: str, check: bool = False) -> CompletedProcess:
+        calls.append(args)
+        return real_run_git(repo_arg, *args, check=check)
+
+    monkeypatch.setattr(gitops, "run_git", counting)
+    branches = list_branches(repo)
+    assert len(branches) == 26
+    commands = [args[0] for args in calls]
+    assert commands.count("for-each-ref") == 1
+    assert "rev-list" not in commands
+    assert "log" not in commands
+    assert sum(1 for command in commands if command == "config") <= 1
+    assert len(calls) <= 3
+
+
+def test_list_branches_tracks_a_local_upstream(tmp_path: Path):
+    repo = make_repo(tmp_path / "r")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "branch", "feat")
+    run(repo, "config", "branch.feat.remote", ".")
+    run(repo, "config", "branch.feat.merge", "refs/heads/main")
+    branch = {b.name: b for b in list_branches(repo)}["feat"]
+    assert branch.remote == "."
+    assert branch.upstream == "./main"
+    assert branch.upstream_gone is False
 
 
 def test_list_branches_carries_last_commit_age(tmp_path: Path):
@@ -402,3 +518,4 @@ def test_a_branch_whose_commit_is_gone_still_lists_without_an_age(tmp_path: Path
     branches = {b.name: b for b in list_branches(repo)}
     assert "ghost" in branches
     assert branches["ghost"].last_commit_rel == ""
+    assert "ago" in branches["main"].last_commit_rel
