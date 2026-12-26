@@ -18,10 +18,10 @@ git-ferret answers *what is lying around, and what is safe to remove?* and never
 removes anything itself. You delete; it reports and explains. An explicit
 `local --update` fast-forwards clean worktrees and clean unchecked-out branches
 that are behind their upstream. Even without that flag, git itself writes two
-kinds of state: every command runs `git fetch`, which updates remote-tracking
-refs, and `merged` runs `git merge-tree --write-tree`, which writes unreachable
-tree objects. No branch, index, or worktree is modified without
-`local --update`.
+kinds of state: by default each command runs `git fetch` (unless `--no-fetch` is
+passed or no remote has fetching enabled), which updates remote-tracking refs,
+and `merged` runs `git merge-tree --write-tree`, which writes unreachable tree
+objects. No branch, index, or worktree is modified without `local --update`.
 
 ```console
 $ git-ferret merged ~/src
@@ -206,8 +206,8 @@ $ git-ferret merged ~/src
 ## web-app
 fetched 2026-10-16 09:41:05 · base: origin/main
 
-- 🚧 `origin/feat/new-auth` [NOT MERGED] not merged · last commit 4 months ago by Fran <fran@z.com>
-- 🪣 `origin/fix/typo` [SAFE TO DELETE] merged into origin/main, no unpushed local changes · last commit 2 weeks ago by Fran <fran@z.com>
+- 🚧 `origin/feat/new-auth` [NOT MERGED] not merged · last commit 4 months ago by Fran \<fran@z.com\>
+- 🪣 `origin/fix/typo` [SAFE TO DELETE] merged into origin/main, no unpushed local changes · last commit 2 weeks ago by Fran \<fran@z.com\>
 ```
 
 Every `merged` branch line, merged or not, shows the last commit's relative age
@@ -318,7 +318,7 @@ fails it is reported as `[UNSAFE TO DELETE]` rather than quietly dropped or,
 worse, marked `[OK]`:
 
 ```markdown
-- 🚫 `origin/fix/typo` [UNSAFE TO DELETE] merged into origin/main, but local 'fix/typo' has unpushed changes · last commit 2 weeks ago by Fran <fran@z.com>
+- 🚫 `origin/fix/typo` [UNSAFE TO DELETE] merged into origin/main, but local 'fix/typo' has unpushed changes · last commit 2 weeks ago by Fran \<fran@z.com\>
 ```
 
 `local` reports the same branch as `[NOT PUSHED]`, so the problem is visible

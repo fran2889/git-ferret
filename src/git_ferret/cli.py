@@ -61,7 +61,7 @@ from git_ferret.report import (
 app = typer.Typer(
     help=(
         "Audit many local git repositories at once without modifying branches, "
-        "the index, or worktrees."
+        "the index, or worktrees unless local --update is passed."
     )
 )
 
