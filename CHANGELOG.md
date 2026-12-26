@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.2.0](https://github.com/fran2889/git-ferret/compare/v0.1.0...v0.2.0) (2026-12-26)
+
+
+### Features
+
+* add --since date filter to remote and merged ([#137](https://github.com/fran2889/git-ferret/issues/137)) ([13fdb06](https://github.com/fran2889/git-ferret/commit/13fdb065b002df1f0c896387c7e3876fd9c05d8b))
+* show branch age and author on remote and merged findings ([#140](https://github.com/fran2889/git-ferret/issues/140)) ([8c6a722](https://github.com/fran2889/git-ferret/commit/8c6a72212854ebc78bca998d605588d1c7580977))
+
+
+### Bug Fixes
+
+* close remaining hardening gaps ([#141](https://github.com/fran2889/git-ferret/issues/141)) ([f0e5c41](https://github.com/fran2889/git-ferret/commit/f0e5c41d9d82d3ed393902269f2d8f546fc08ddf))
+* correct small code and wording inconsistencies ([#135](https://github.com/fran2889/git-ferret/issues/135)) ([d06cc7c](https://github.com/fran2889/git-ferret/commit/d06cc7cbf430c3629426c09e8ddaecb99253aa61))
+* **gitcmd:** ignore git hook repository redirections ([#113](https://github.com/fran2889/git-ferret/issues/113)) ([9ae4a72](https://github.com/fran2889/git-ferret/commit/9ae4a72d45dbd261e1bad0860412b0ee60ce6a34))
+* **gitops:** count repositories with only skipped remotes as stale ([#121](https://github.com/fran2889/git-ferret/issues/121)) ([778db08](https://github.com/fran2889/git-ferret/commit/778db085b4769f098d52c07373cb0d74a086b7e3))
+* handle unreadable and symlinked directories in discovery ([#130](https://github.com/fran2889/git-ferret/issues/130)) ([8733901](https://github.com/fran2889/git-ferret/commit/8733901e147469095444353bab865d97f79067ff))
+* **makefile:** run targets in the uv environment ([#104](https://github.com/fran2889/git-ferret/issues/104)) ([bfddf60](https://github.com/fran2889/git-ferret/commit/bfddf60a85069ddeeec87a87066f8fcd80671c41))
+* report local upstreams honestly ([#142](https://github.com/fran2889/git-ferret/issues/142)) ([b7b24c2](https://github.com/fran2889/git-ferret/commit/b7b24c2d1038d5be6dd24b47a895090eabe28834))
+* **report:** preserve fetch history for local-only repositories ([#60](https://github.com/fran2889/git-ferret/issues/60)) ([171b0d9](https://github.com/fran2889/git-ferret/commit/171b0d9e157cac52d8600672d4ea070bdffdaa88))
+* stop listing refs that are not remote branches ([#131](https://github.com/fran2889/git-ferret/issues/131)) ([c30b4d9](https://github.com/fran2889/git-ferret/commit/c30b4d963e3602b9b05ac3989848c3f56f1e6b37))
+* stop reporting repacks as fetch time ([#136](https://github.com/fran2889/git-ferret/issues/136)) ([e279a60](https://github.com/fran2889/git-ferret/commit/e279a600d85fa4524a28ab4abd4f523a2e7ae087))
+
+
+### Performance Improvements
+
+* **gitops:** batch local branch state into one for-each-ref pass ([#139](https://github.com/fran2889/git-ferret/issues/139)) ([e3a7120](https://github.com/fran2889/git-ferret/commit/e3a7120fa77c3d0bb831ce6083174c7550dd3ccb))
+
+
+### Documentation
+
+* add branch slug and prefix rules ([#95](https://github.com/fran2889/git-ferret/issues/95)) ([f4a6f2d](https://github.com/fran2889/git-ferret/commit/f4a6f2da3e6cae812697cca0227d82015ab53a31))
+* add the comment rules to AGENTS ([#103](https://github.com/fran2889/git-ferret/issues/103)) ([e696c4f](https://github.com/fran2889/git-ferret/commit/e696c4fcb372d7f59864a1fc5237f09b28847736))
+* **contributing:** restructure contributor guide ([#80](https://github.com/fran2889/git-ferret/issues/80)) ([86f4122](https://github.com/fran2889/git-ferret/commit/86f4122979e9bac5e2d5abe3bbdd1b64c9650dbb))
+* describe local as reporting every local branch ([#124](https://github.com/fran2889/git-ferret/issues/124)) ([ad20847](https://github.com/fran2889/git-ferret/commit/ad208470b3bb85114ef203702939870813e3101b))
+* split agent and contributor guidance ([#110](https://github.com/fran2889/git-ferret/issues/110)) ([a9af690](https://github.com/fran2889/git-ferret/commit/a9af69054bce103cc18d39f389649330623c8b73))
+* state the issue title rule in CONTRIBUTING ([#109](https://github.com/fran2889/git-ferret/issues/109)) ([a545afc](https://github.com/fran2889/git-ferret/commit/a545afc1f3d8395f737a4b9b21912ff2871b137b))
+* tighten the readme ([#111](https://github.com/fran2889/git-ferret/issues/111)) ([f449247](https://github.com/fran2889/git-ferret/commit/f449247a5d0eb93ba7afa738d9c71bf48de9fdd2))
+
 ## 0.1.0 (2026-12-03)
 
 
