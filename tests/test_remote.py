@@ -101,6 +101,21 @@ def test_remote_shows_last_commit_age_and_author(tmp_path: Path):
     _assert_commit_metadata(finding.detail, FRAN)
 
 
+@pytest.mark.parametrize(
+    "separator",
+    ["\u2028", "\r", "\x0b"],
+    ids=["unicode-line-separator", "carriage-return", "vertical-tab"],
+)
+def test_remote_keeps_branch_when_author_contains_a_line_separator(
+    tmp_path: Path, separator: str
+):
+    clone = _repo_with_branches(tmp_path, [("feature", f"A{separator}B <a@b.com>")])
+    rep = analyse_remote(clone, Config(), resolve_base_ref(clone), BranchFilters())
+    finding = next(x for x in rep.findings if x.branch == "origin/feature")
+    assert len(finding.detail.splitlines()) == 1
+    _assert_commit_metadata(finding.detail, "A B <a@b.com>")
+
+
 def test_remote_metadata_uses_one_for_each_ref_pass(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):

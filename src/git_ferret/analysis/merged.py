@@ -32,6 +32,13 @@ from git_ferret.gitops import tree_hash
 from git_ferret.models import CONFLICT_EXIT, MERGED_EXIT
 
 REMOTE_REF_FIELDS = 5
+# A leading NUL starts each record so splitting on NUL cannot be broken by line
+# separators in an author name. Git's newline after each record lands on the
+# numeric timestamp field, where ``int`` ignores it.
+REMOTE_REF_FORMAT = (
+    "%00%(refname)%00%(committerdate:relative)"
+    "%00%(authorname)%00%(authoremail)%00%(committerdate:unix)"
+)
 
 
 @dataclass(frozen=True)
@@ -161,19 +168,14 @@ def remote_branch_infos(
     output = run_git_text(
         repo,
         "for-each-ref",
-        (
-            "--format=%(refname)%00%(committerdate:relative)"
-            "%00%(authorname)%00%(authoremail)%00%(committerdate:unix)"
-        ),
+        f"--format={REMOTE_REF_FORMAT}",
         "refs/remotes/",
     )
     infos: list[RemoteBranchInfo] = []
-    for line in output.splitlines():
-        fields = line.split("\0")
-        if len(fields) != REMOTE_REF_FIELDS:
-            continue
-        ref, age, author_name, author_email, stamp = fields
-        ref = ref.strip()
+    for raw_ref, age, author_name, author_email, stamp in _parse_remote_ref_records(
+        output
+    ):
+        ref = raw_ref.strip()
         if not ref or ref.endswith("/HEAD"):
             continue
         matches = [
@@ -194,9 +196,31 @@ def remote_branch_infos(
     return infos
 
 
+def _parse_remote_ref_records(
+    output: str,
+) -> list[tuple[str, str, str, str, str]]:
+    """Split one ``for-each-ref`` output into NUL-delimited ref records.
+
+    Each record starts with a NUL, so line separators inside author metadata do
+    not shift field boundaries. Git's newline after a record stays on the final
+    timestamp field, which :func:`int` ignores.
+    """
+    tokens = output.removeprefix("\0").split("\0")
+    records: list[tuple[str, str, str, str, str]] = []
+    for index in range(0, len(tokens), REMOTE_REF_FIELDS):
+        fields = tokens[index : index + REMOTE_REF_FIELDS]
+        if len(fields) != REMOTE_REF_FIELDS:
+            break
+        ref, age, author_name, author_email, stamp = fields
+        records.append((ref, age, author_name, author_email, stamp))
+    return records
+
+
 def _format_author(name: str, email: str) -> str:
-    """``Name <email>`` from for-each-ref author fields."""
-    return f"{name.strip()} {email.strip()}".strip()
+    """``Name <email>`` from for-each-ref author fields on one line."""
+    clean_name = " ".join(name.split())
+    clean_email = " ".join(email.split())
+    return f"{clean_name} {clean_email}".strip()
 
 
 def _parse_commit_date(stamp: str) -> date | None:
