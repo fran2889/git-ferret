@@ -288,8 +288,10 @@ def list_branches(repo: Path) -> list[BranchInfo]:
             name, upstream_ref, remote_name, remote_merge, configured
         )
         upstream_gone = _upstream_gone(repo, upstream_ref, upstream, track)
-        if upstream_gone:
-            ahead, behind = _ahead_behind(repo, name, upstream, upstream_gone=True)
+        if upstream is not None and (upstream_gone or not upstream_ref):
+            ahead, behind = _ahead_behind(
+                repo, name, upstream, upstream_gone=upstream_gone
+            )
         else:
             ahead, behind = _parse_track(track)
         branches.append(

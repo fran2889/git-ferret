@@ -249,6 +249,22 @@ def test_list_branches_counts_multiple_commits_ahead_and_behind(tmp_path: Path):
     assert branch.behind == 2
 
 
+def test_list_branches_counts_ahead_when_the_remote_section_is_missing(
+    tmp_path: Path,
+):
+    repo = make_repo(tmp_path / "r")
+    (repo / "f.txt").write_text("a\n")
+    commit(repo, "base")
+    run(repo, "update-ref", "refs/remotes/origin/main", "main")
+    (repo / "f.txt").write_text("a\nlocal\n")
+    commit(repo, "local work")
+    run(repo, "config", "branch.main.remote", "origin")
+    run(repo, "config", "branch.main.merge", "refs/heads/main")
+    branch = {b.name: b for b in list_branches(repo)}["main"]
+    assert branch.upstream_gone is False
+    assert branch.ahead == 1
+
+
 def test_branch_with_unreadable_history_has_no_ahead_behind(tmp_path: Path):
     repo = make_repo(tmp_path / "r")
     (repo / "f.txt").write_text("a\n")
