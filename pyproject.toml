@@ -41,7 +41,7 @@ dependencies = ["typer>=0.29.5", "rich>=13", "click>=8.1"]
 
 [project.optional-dependencies]
 # Split by tool so a CI job installs only what it runs. There is no `dev`
-# umbrella: a self-referential extra (`dev = ["git-ferrat[lint,test]"]`) does
+# umbrella: a self-referential extra (`dev = ["git-ferret[lint,test]"]`) does
 # not resolve for a package that is not on an index yet. `make install`
 # asks for all of these at once.
 lint = [
