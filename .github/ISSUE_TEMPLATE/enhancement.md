@@ -6,13 +6,18 @@ labels: enhancement
 
 <!--
 Shared title and body rules: CONTRIBUTING.md, Issue and PR titles and bodies.
+
 Say what is missing or wrong today, and why it matters. Do not restate the title.
-Name the affected command, flag, report output, or config file in the
-Description.
+Scope: name the affected command (`local`, `remote`, or `merged`) or report area
+(branch detection, filtering, fast-forward updates, report output, ...).
+Delete the section when none apply.
+
 Delete Open Questions when there are none.
 -->
 
 ## Description
+
+## Scope: command or report area
 
 ## Requirements
 
