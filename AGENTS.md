@@ -138,7 +138,7 @@ contributors are unlikely to reorder existing fields, while agents may.
   `src/git_ferret/`) enforce it. Private helpers, nested functions, and tests
   are out of scope.
 - The summary is one sentence. `make format` reflows docstrings with
-  docformatter: summaries at 88 columns, descriptions at 80.
+  docformatter: summaries and descriptions at 88 columns.
 - docformatter 1.7.8 can split a Sphinx inline literal or corrupt a two-sentence
   summary followed by a description, and it accepts the result. Review the diff
   and reword; do not lower the gate.

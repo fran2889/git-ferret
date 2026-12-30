@@ -3,10 +3,10 @@
 
 """The one seam between git-ferret and the git binary.
 
-Every git invocation in the project goes through this module, and no other
-module imports ``subprocess``. Concentrating the calls in a single file is what
-makes the tool's write surface auditable: every invocation that can modify a
-repository or its object database is the argv assembled by :func:`run_git`.
+Every git invocation in the project goes through this module, and no other module
+imports ``subprocess``. Concentrating the calls in a single file is what makes the
+tool's write surface auditable: every invocation that can modify a repository or its
+object database is the argv assembled by :func:`run_git`.
 """
 
 from __future__ import annotations
@@ -54,9 +54,9 @@ _LOCALE_ENV_VARS = ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG")
 class GitError(Exception):
     """A git command ran and failed, or did not finish within the timeout.
 
-    Carries the code and stderr for reporting. A git that could not be executed
-    at all is :class:`GitUnavailableError`, not this: that is an environment
-    failure, not a repository one.
+    Carries the code and stderr for reporting. A git that could not be executed at all
+    is :class:`GitUnavailableError`, not this: that is an environment failure, not a
+    repository one.
     """
 
     def __init__(self, args: list[str], returncode: int, stderr: str) -> None:
@@ -70,8 +70,8 @@ class GitUnavailableError(Exception):
     """git could not be executed, so no repository can be read.
 
     Deliberately not a :class:`GitError`: per-repository handlers skip a broken
-    repository, but a broken environment has to reach the run boundary and stop
-    the run instead of producing a report in which every repository is stale.
+    repository, but a broken environment has to reach the run boundary and stop the run
+    instead of producing a report in which every repository is stale.
     """
 
 
@@ -110,17 +110,17 @@ def require_git() -> str:
 def run_git(repo: Path, *args: str, check: bool = False) -> CompletedProcess:
     """Run ``git`` in *repo* with captured text output.
 
-    ``-C`` is always passed rather than setting ``cwd``, so no caller can
-    accidentally depend on this process's working directory. The environment is
-    stripped of git's repository redirections, so *repo* stays authoritative
-    even when git-ferret itself runs from a git hook. With the default
-    ``check=False`` a non-zero exit is returned rather than raised, which lets
-    callers ask git questions whose answer *is* the exit code.
+    ``-C`` is always passed rather than setting ``cwd``, so no caller can accidentally
+    depend on this process's working directory. The environment is stripped of git's
+    repository redirections, so *repo* stays authoritative even when git-ferret itself
+    runs from a git hook. With the default ``check=False`` a non-zero exit is returned
+    rather than raised, which lets callers ask git questions whose answer *is* the exit
+    code.
 
-    A git that cannot be executed at all raises :class:`GitUnavailableError`,
-    while a git that runs past the timeout raises :class:`GitError`. Keeping
-    those apart lets a per-repository handler skip a slow repository without
-    swallowing an environment failure that makes every repository unreadable.
+    A git that cannot be executed at all raises :class:`GitUnavailableError`, while a
+    git that runs past the timeout raises :class:`GitError`. Keeping those apart lets a
+    per-repository handler skip a slow repository without swallowing an environment
+    failure that makes every repository unreadable.
     """
     # UTF-8 explicitly, not the locale default: on Windows the default is the
     # console code page, which turns a branch name such as "café" into a
@@ -151,9 +151,9 @@ def run_git(repo: Path, *args: str, check: bool = False) -> CompletedProcess:
 def _git_env() -> dict[str, str]:
     """Return the environment for a git call, with repository redirections removed.
 
-    Environment names are compared case-insensitively so a Windows hook that
-    exports ``git_dir`` is filtered like ``GIT_DIR``. The locale is pinned to
-    ``C`` so translated git output never reaches a parser.
+    Environment names are compared case-insensitively so a Windows hook that exports
+    ``git_dir`` is filtered like ``GIT_DIR``. The locale is pinned to ``C`` so
+    translated git output never reaches a parser.
     """
     env = {
         key: value
