@@ -3,20 +3,20 @@
 
 """The merge test: whether a branch's changes are already in the base branch.
 
-This is deliberately *not* decided by commit history. Ancestry-based checks are
-wrong in both directions: a squash-merged or rebase-merged branch is not an
-ancestor of main and is reported "not merged" when it is fully merged, while a
-branch merged and later reverted stays an ancestor and is reported "merged".
+This is deliberately *not* decided by commit history. Ancestry-based checks are wrong in
+both directions: a squash-merged or rebase-merged branch is not an ancestor of main and
+is reported "not merged" when it is fully merged, while a branch merged and later
+reverted stays an ancestor and is reported "merged".
 
-The test instead asks the behavioural question directly, by performing a real
-three-way merge in memory and comparing the resulting tree to the base tree.
-``git merge-tree --write-tree`` does this without touching a worktree, an index,
-or a ref.
+The test instead asks the behavioural question directly, by performing a real three-way
+merge in memory and comparing the resulting tree to the base tree.
 
-Known limitation: a branch merged and then reverted still reports MERGED, since
-the revert does not remove ancestry and the merge genuinely is a no-op. This is
-accepted rather than worked around; the report states the reason inline so the
-user can judge it.
+The ``git merge-tree --write-tree`` command does this without touching a worktree, an
+index, or a ref.
+
+Known limitation: a branch merged and then reverted still reports MERGED, since the
+revert does not remove ancestry and the merge genuinely is a no-op. This is accepted
+rather than worked around; the report states the reason inline so the user can judge it.
 """
 
 from __future__ import annotations
@@ -211,9 +211,9 @@ def _parse_remote_ref_records(
 ) -> list[tuple[str, str, str, str, str]]:
     """Split one ``for-each-ref`` output into NUL-delimited ref records.
 
-    Each record starts with a NUL, so line separators inside author metadata do
-    not shift field boundaries. Git's newline after a record stays on the final
-    timestamp field, which :func:`int` ignores.
+    Each record starts with a NUL, so line separators inside author metadata do not
+    shift field boundaries. Git's newline after a record stays on the final timestamp
+    field, which :func:`int` ignores.
     """
     tokens = output.removeprefix("\0").split("\0")
     records: list[tuple[str, str, str, str, str]] = []
@@ -243,8 +243,8 @@ def _parse_commit_date(stamp: str) -> date | None:
 def remote_branches(repo: Path, remote_names: Iterable[str] | None = None) -> list[str]:
     """Every remote-tracking branch ref mapped from a remote's fetch refspecs.
 
-    Same refspec filtering and ``HEAD`` exclusion as
-    :func:`remote_branch_infos`, which carries the commit metadata as well.
+    Same refspec filtering and ``HEAD`` exclusion as :func:`remote_branch_infos`, which
+    carries the commit metadata as well.
     """
     return [info.ref for info in remote_branch_infos(repo, remote_names)]
 
@@ -252,9 +252,9 @@ def remote_branches(repo: Path, remote_names: Iterable[str] | None = None) -> li
 def commits_in_range(repo: Path, base_ref: str, branch_ref: str) -> list[str]:
     """``Name <email>`` for commits in ``base_ref..branch_ref``.
 
-    The range is essential. Scanning full reachability would match nearly every
-    branch in the repository, because the user's own commits live in the base
-    branch's history and are therefore reachable from all of them.
+    The range is essential. Scanning full reachability would match nearly every branch
+    in the repository, because the user's own commits live in the base branch's history
+    and are therefore reachable from all of them.
     """
     output = run_git_text(
         repo, "log", "--format=%an <%ae>", f"{base_ref}..{branch_ref}"
@@ -267,10 +267,10 @@ def split_remote_ref(
 ) -> tuple[str | None, str]:
     """Split a remote-tracking ref into its remote and branch parts.
 
-    When *remote_names* is given, the longest configured remote name that
-    prefixes *ref* wins, so a remote named ``team/origin`` is not split at the
-    first slash. Without a configured match the first path segment is assumed to
-    be the remote, which keeps display names working for unconfigured refs.
+    When *remote_names* is given, the longest configured remote name that prefixes *ref*
+    wins, so a remote named ``team/origin`` is not split at the first slash. Without a
+    configured match the first path segment is assumed to be the remote, which keeps
+    display names working for unconfigured refs.
     """
     configured = sorted((name for name in remote_names if name), key=len, reverse=True)
     for name in configured:

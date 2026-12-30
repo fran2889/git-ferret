@@ -3,8 +3,8 @@
 
 """Shared data shapes for analysis and reporting.
 
-Every analysis task produces these, and the report task renders them, so the
-names and fields here are the contract between the two halves of the program.
+Every analysis task produces these, and the report task renders them, so the names and
+fields here are the contract between the two halves of the program.
 """
 
 from __future__ import annotations
@@ -48,8 +48,8 @@ class Status(StrEnum):
     def marker(self) -> str:
         """The bracketed text that carries the meaning.
 
-        Emoji are decorative; this is the part that must survive a font-less
-        terminal, a pipe, and a copy-paste into a ticket.
+        Emoji are decorative; this is the part that must survive a font-less terminal, a
+        pipe, and a copy-paste into a ticket.
         """
         return f"[{self.value.replace('_', ' ')}]"
 
@@ -57,9 +57,9 @@ class Status(StrEnum):
     def emoji(self) -> str:
         """The glyph for this status, so a list can be scanned by shape.
 
-        One per status, rather than three shared across all of them: with ⚠️ on
-        seven different findings it distinguished nothing at a glance, which is
-        the only job an emoji has once the marker is there.
+        One per status, rather than three shared across all of them: with ⚠️ on seven
+        different findings it distinguished nothing at a glance, which is the only job
+        an emoji has once the marker is there.
         """
         return EMOJI_FOR[self]
 
@@ -94,9 +94,9 @@ class Finding:
     ``origin/x``-style ref for remote analysis.
 
     ``emoji`` is an override, not a requirement: left blank it falls back to the
-    status's own glyph when the line is rendered, so a caller cannot forget it
-    and produce a line with no shape to scan. It exists for the one case where a
-    status is not quite the verdict being reported.
+    status's own glyph when the line is rendered, so a caller cannot forget it and
+    produce a line with no shape to scan. It exists for the one case where a status is
+    not quite the verdict being reported.
     """
 
     branch: str

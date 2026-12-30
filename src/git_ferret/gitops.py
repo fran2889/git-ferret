@@ -3,8 +3,8 @@
 
 """Git operations that back the analyses: fetch, base refs, branch state.
 
-Nothing here decides anything about what to report; it only asks git questions
-and returns answers. The verdict logic lives in ``analysis/``.
+Nothing here decides anything about what to report; it only asks git questions and
+returns answers. The verdict logic lives in ``analysis/``.
 """
 
 from __future__ import annotations
@@ -107,8 +107,8 @@ def _fetch_head_time(git_dir: Path, *, fetched: bool = False) -> datetime | None
 def fetch_head_mtime(repo: Path) -> datetime | None:
     """Modification time of a recorded fetch, or None without a fetch entry.
 
-    An empty ``FETCH_HEAD`` counts as no entry: a fetch that runs with nothing
-    to fetch can leave one behind.
+    An empty ``FETCH_HEAD`` counts as no entry: a fetch that runs with nothing to fetch
+    can leave one behind.
     """
     return _fetch_head_time(_git_dir(repo))
 
@@ -133,14 +133,13 @@ def refs_updated_at(repo: Path) -> datetime | None:
     """When the last fetch or clone was recorded, or ``None``.
 
     ``FETCH_HEAD`` is the primary record, with loose remote-tracking refs as the
-    fallback for repositories without one. Symbolic aliases such as
-    ``origin/HEAD`` are ignored because they do not record when a ref was
-    updated.
+    fallback for repositories without one. Symbolic aliases such as ``origin/HEAD`` are
+    ignored because they do not record when a ref was updated.
 
-    ``packed-refs`` is ignored because ``git gc`` and ``git pack-refs`` rewrite
-    it without fetching, so a repack must not move the reported fetch time. A
-    fresh clone has no ``FETCH_HEAD`` and may have packed its remote-tracking
-    refs, so the clone timestamp in the reflog is the final fallback.
+    ``packed-refs`` is ignored because ``git gc`` and ``git pack-refs`` rewrite it
+    without fetching, so a repack must not move the reported fetch time. A fresh clone
+    has no ``FETCH_HEAD`` and may have packed its remote-tracking refs, so the clone
+    timestamp in the reflog is the final fallback.
     """
     git_dir = _git_dir(repo)
     recorded = _fetch_head_time(git_dir)
@@ -169,8 +168,8 @@ def refs_updated_at(repo: Path) -> datetime | None:
 def resolve_base_ref(repo: Path) -> str | None:
     """Return the ref to treat as the base branch, or ``None`` when there is none.
 
-    Never guesses ``develop`` or ``trunk``: absence means the repository is
-    skipped with a warning, not that a plausible guess is made.
+    Never guesses ``develop`` or ``trunk``: absence means the repository is skipped with
+    a warning, not that a plausible guess is made.
     """
     for candidate in BASE_CANDIDATES:
         proc = run_git(repo, "rev-parse", "--verify", "--quiet", candidate)
@@ -206,8 +205,8 @@ def _merge_ref(repo: Path, branch: str) -> str | None:
     """Return a comparison ref for a branch whose upstream ref has been deleted.
 
     The remote-tracking ref is gone, so there is nothing left to compare against
-    directly. The base branch is the best remaining yardstick: commits on this
-    branch that the base does not have are the ones at risk.
+    directly. The base branch is the best remaining yardstick: commits on this branch
+    that the base does not have are the ones at risk.
     """
     for candidate in BASE_CANDIDATES:
         if candidate != branch and _ref_exists(repo, candidate):
@@ -224,8 +223,8 @@ def _ahead_behind(
 ) -> tuple[int, int]:
     """Return how many commits *branch* is ahead of and behind its upstream.
 
-    Returns ``(0, 0)`` when there is no upstream, no usable comparison ref,
-    ``rev-list`` fails, or its output is malformed.
+    Returns ``(0, 0)`` when there is no upstream, no usable comparison ref, ``rev-list``
+    fails, or its output is malformed.
     """
     if not upstream:
         return 0, 0
@@ -257,9 +256,9 @@ def _ahead_behind(
 def list_branches(repo: Path) -> list[BranchInfo]:
     """Every local branch, with its upstream relationship.
 
-    A branch whose upstream ref is gone still has a configured upstream, so it
-    is not "no upstream": it is a deleted upstream, which is a different finding
-    and the reason pruning matters.
+    A branch whose upstream ref is gone still has a configured upstream, so it is not
+    "no upstream": it is a deleted upstream, which is a different finding and the reason
+    pruning matters.
     """
     configured = _configured_upstreams(repo)
     branches: list[BranchInfo] = []
@@ -337,9 +336,9 @@ def _split_branch_config_key(key: str) -> tuple[str | None, str]:
 def _branch_records(repo: Path) -> list[tuple[str, str, str, str, str, str]]:
     """Return raw local branch fields from one ``for-each-ref`` pass.
 
-    Git fails when formatting a date atom for a ref whose commit object is
-    missing. In that case, repeat the pass without the date and resolve ages per
-    ref so the broken branch still lists and the others keep their age.
+    Git fails when formatting a date atom for a ref whose commit object is missing. In
+    that case, repeat the pass without the date and resolve ages per ref so the broken
+    branch still lists and the others keep their age.
     """
     proc = run_git(
         repo,

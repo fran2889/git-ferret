@@ -3,16 +3,15 @@
 
 """The command line interface.
 
-Three subcommands, each independently runnable. All default to fetching and all
-accept ``--no-fetch``, so the intended rhythm is one fetching run followed by
-cheap repeat runs against local state.
+Three subcommands, each independently runnable. All default to fetching and all accept
+``--no-fetch``, so the intended rhythm is one fetching run followed by cheap repeat runs
+against local state.
 
-No branch, index, or worktree is modified unless ``local --update`` is passed.
-The only writes that modify them are ``git merge --ff-only`` in a clean worktree
-and a compare-and-swap ``git update-ref`` for a clean branch that is not checked
-out. Other git commands write repository state too: every run's ``git fetch``
-updates remote-tracking refs, and the merge test's ``merge-tree --write-tree``
-writes unreachable tree objects.
+No branch, index, or worktree is modified unless ``local --update`` is passed. The only
+writes that modify them are ``git merge --ff-only`` in a clean worktree and a compare-
+and-swap ``git update-ref`` for a clean branch that is not checked out. Other git
+commands write repository state too: every run's ``git fetch`` updates remote-tracking
+refs, and the merge test's ``merge-tree --write-tree`` writes unreachable tree objects.
 """
 
 from __future__ import annotations
@@ -108,8 +107,8 @@ class FastForwardResult:
 def _show_version(value: bool) -> None:
     """Print the version and stop, before typer asks for a subcommand.
 
-    A bug report that cannot name the version it was filed against is worth much
-    less, so this answers without a scan and without a repository.
+    A bug report that cannot name the version it was filed against is worth much less,
+    so this answers without a scan and without a repository.
     """
     if value:
         print(f"git-ferret {__version__}")
@@ -128,18 +127,17 @@ def _toplevel(
 ) -> None:
     """Audit many local git repositories at once without modifying branches.
 
-    The index and worktrees are left alone too unless ``local --update`` is
-    used.
+    The index and worktrees are left alone too unless ``local --update`` is used.
     """
 
 
 def _aborts_on_interrupt(func: Callable[..., None]) -> Callable[..., None]:
     """Turn Ctrl-C into the framework's own abort: one line, exit 1.
 
-    ``standalone_mode=False`` makes typer swallow ``KeyboardInterrupt`` instead
-    of letting it reach :func:`main`, so an interrupted scan exits 0 having
-    printed nothing. A report you script against has to tell an interrupted run
-    from a clean one, and silence is not a way to tell them apart.
+    ``standalone_mode=False`` makes typer swallow ``KeyboardInterrupt`` instead of
+    letting it reach :func:`main`, so an interrupted scan exits 0 having printed
+    nothing. A report you script against has to tell an interrupted run from a clean
+    one, and silence is not a way to tell them apart.
     """
 
     @functools.wraps(func)
@@ -157,14 +155,14 @@ def _emit_repo(
 ) -> None:
     """Print one repository's section, unless quiet hides it.
 
-    The filter lives here, after analysis and after the stale and analysed
-    counters have been updated, so a hidden repository still counts in the
-    footer even though its section is gone. Without ``hide_unmerged``, quiet
-    removes whole sections and never lines.
+    The filter lives here, after analysis and after the stale and analysed counters have
+    been updated, so a hidden repository still counts in the footer even though its
+    section is gone. Without ``hide_unmerged``, quiet removes whole sections and never
+    lines.
 
     ``hide_unmerged`` is the one command-specific rule: ``merged --quiet`` drops
-    branches whose verdict is not merged, keeping repository-level warnings such
-    as ``[NO BASE]`` and ``[UNREACHABLE]`` visible.
+    branches whose verdict is not merged, keeping repository-level warnings such as
+    ``[NO BASE]`` and ``[UNREACHABLE]`` visible.
     """
     if quiet and hide_unmerged:
         report = replace(
@@ -361,12 +359,12 @@ _USAGE_ERRORS: tuple[type[Exception], ...] = (
 def _resolve_root(path: Path) -> Path:
     """Return the scan root, or raise a usage error if it is not a directory.
 
-    A mistyped path must not produce an empty, exit-0 report: in a weekly cron
-    job that is indistinguishable from "everything is fine".
+    A mistyped path must not produce an empty, exit-0 report: in a weekly cron job that
+    is indistinguishable from "everything is fine".
 
     This raises ``UsageError`` rather than ``typer.Exit`` because typer's own
-    ``__call__`` swallows non-ClickException exceptions, so a deliberate exit
-    code raised inside a command never reaches the entry point.
+    ``__call__`` swallows non-ClickException exceptions, so a deliberate exit code
+    raised inside a command never reaches the entry point.
     """
     root = path.expanduser().resolve()
     if not root.is_dir():
@@ -377,9 +375,8 @@ def _resolve_root(path: Path) -> Path:
 def _parse_since(value: str | None) -> date | None:
     """Parse ``--since`` as an ISO ``YYYY-MM-DD`` date, or reject it.
 
-    Relative forms such as ``30d`` are deliberately not accepted: a typo that
-    silently matched everything would be indistinguishable from "no changes" in
-    a cron job.
+    Relative forms such as ``30d`` are deliberately not accepted: a typo that silently
+    matched everything would be indistinguishable from "no changes" in a cron job.
     """
     if value is None:
         return None
@@ -506,12 +503,11 @@ def _emit_footer(stale: int, analysed: int) -> None:
 def fast_forward_branches(repo: Path) -> FastForwardResult:
     """Return what was fast-forwarded in *repo* and what failed.
 
-    The worktree pass runs first and owns every checked-out branch. The ref-only
-    pass then moves branches no worktree has checked out. Only branches that
-    moved are listed as updated. A failed merge in a clean worktree is recorded
-    as a failure rather than silently omitted. The report already covers the
-    branches it has a finding for; a write refused at the CAS boundary is
-    silent.
+    The worktree pass runs first and owns every checked-out branch. The ref-only pass
+    then moves branches no worktree has checked out. Only branches that moved are listed
+    as updated. A failed merge in a clean worktree is recorded as a failure rather than
+    silently omitted. The report already covers the branches it has a finding for; a
+    write refused at the CAS boundary is silent.
     """
     worktrees = list_worktrees(repo)
     result = _fast_forward_worktrees(worktrees)
@@ -526,10 +522,10 @@ def _has_in_progress_operation(worktrees: list[tuple[Path, str | None]]) -> bool
     """Whether a worktree is mid-rebase, mid-am, or mid-bisect.
 
     All three detach HEAD, so the branch they are working on is absent from
-    ``list_worktrees`` and would look unchecked-out to the ref-only pass. Moving
-    that branch would fight the operation, so the ref-only pass is skipped for
-    the repository. A worktree whose git dir cannot be read fails closed,
-    because this gates a write.
+    ``list_worktrees`` and would look unchecked-out to the ref-only pass. Moving that
+    branch would fight the operation, so the ref-only pass is skipped for the
+    repository. A worktree whose git dir cannot be read fails closed, because this gates
+    a write.
     """
     for worktree, _ in worktrees:
         git_dir = run_git(worktree, "rev-parse", "--absolute-git-dir")
@@ -565,22 +561,21 @@ def _fast_forward_worktrees(
     """Fast-forward checked-out branches and collect any failed update.
 
     ``git merge --ff-only`` in each clean, attached worktree that is behind its
-    upstream. Git itself refuses a fast-forward that would overwrite a locally
-    modified file, so the checks here are about *reporting* rather than about
-    safety, and the checks that cannot be read fail closed.
+    upstream. Git itself refuses a fast-forward that would overwrite a locally modified
+    file, so the checks here are about *reporting* rather than about safety, and the
+    checks that cannot be read fail closed.
 
-    The result lists the branches that moved and the updates that failed. Every
-    other outcome is already in the repository's own section: a detached HEAD, a
-    dirty worktree, a worktree whose status could not be read
-    (``worktree_status`` reports that as dirty, which is what it is for), a
-    branch with no upstream, and a diverged one each produce a finding there.
-    Listing them again under a heading that records work would put work that was
-    deliberately not done beside work that was.
+    The result lists the branches that moved and the updates that failed. Every other
+    outcome is already in the repository's own section: a detached HEAD, a dirty
+    worktree, a worktree whose status could not be read (``worktree_status`` reports
+    that as dirty, which is what it is for), a branch with no upstream, and a diverged
+    one each produce a finding there. Listing them again under a heading that records
+    work would put work that was deliberately not done beside work that was.
 
-    The one case no finding covers is a base branch (``main``, ``master``, the
-    resolved base ref) with no upstream: base branches are excluded from branch
-    findings by design, on the grounds that they are not findings. It is left
-    unreported for that reason, not by oversight.
+    The one case no finding covers is a base branch (``main``, ``master``, the resolved
+    base ref) with no upstream: base branches are excluded from branch findings by
+    design, on the grounds that they are not findings. It is left unreported for that
+    reason, not by oversight.
     """
     result = FastForwardResult()
     for worktree, branch in worktrees:
@@ -684,13 +679,12 @@ def _fast_forward_ref(repo: Path, branch: str, upstream: str) -> bool:
 def _move_ref(repo: Path, branch: str, new: str, old: str) -> bool:
     """Compare-and-swap refs/heads/<branch> from *old* to *new*.
 
-    ``--no-deref`` keeps the write on the named ref even if it has become
-    symbolic since the caller checked it; without it, ``update-ref`` would
-    follow the symref and move its target instead. If the ref did become
-    symbolic, the expected-old OID cannot match the symref's target string, so
-    the write is refused. The expected-old value is mandatory: without it
-    ``update-ref`` would silently overwrite a branch that moved or was recreated
-    after it was read.
+    ``--no-deref`` keeps the write on the named ref even if it has become symbolic since
+    the caller checked it; without it, ``update-ref`` would follow the symref and move
+    its target instead. If the ref did become symbolic, the expected-old OID cannot
+    match the symref's target string, so the write is refused. The expected-old value is
+    mandatory: without it ``update-ref`` would silently overwrite a branch that moved or
+    was recreated after it was read.
     """
     proc = run_git(repo, "update-ref", "--no-deref", f"refs/heads/{branch}", new, old)
     return proc.returncode == 0
@@ -724,22 +718,21 @@ def _configure_output() -> None:
 def main() -> None:
     """Entry point.
 
-    Everything this tool considers a usage problem -- a bad flag, an unknown
-    command, a path that is not a directory, an unusable config file -- is one
-    line on stderr and exit 1. A failure that stops the run before it finishes
-    is one line and exit 2. A git that cannot be executed is one of those
-    failures rather than a finding, because the scan never produced a report
-    anyone could trust. Findings themselves never change the exit code.
+    Everything this tool considers a usage problem -- a bad flag, an unknown command, a
+    path that is not a directory, an unusable config file -- is one line on stderr and
+    exit 1. A failure that stops the run before it finishes is one line and exit 2. A
+    git that cannot be executed is one of those failures rather than a finding, because
+    the scan never produced a report anyone could trust. Findings themselves never
+    change the exit code.
 
-    ``standalone_mode=False`` is what makes that possible: it hands the
-    framework's errors over instead of letting it print and exit itself. Without
-    it a mistyped flag escapes as an unhandled exception, which means a
-    traceback for what is a typo, and an exit code that is 1 only because
-    unhandled exceptions happen to be.
+    ``standalone_mode=False`` is what makes that possible: it hands the framework's
+    errors over instead of letting it print and exit itself. Without it a mistyped flag
+    escapes as an unhandled exception, which means a traceback for what is a typo, and
+    an exit code that is 1 only because unhandled exceptions happen to be.
 
-    The same mode decides how an exit *code* comes back. Rather than raising,
-    typer returns it -- the command's own return value, or the code of any
-    ``typer.Exit`` it raised -- so the return value is what has to be read here.
+    The same mode decides how an exit *code* comes back. Rather than raising, typer
+    returns it -- the command's own return value, or the code of any ``typer.Exit`` it
+    raised -- so the return value is what has to be read here.
     """
     _configure_output()
     try:

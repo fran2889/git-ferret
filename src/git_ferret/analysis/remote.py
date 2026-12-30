@@ -3,9 +3,9 @@
 
 """Remote branch enumeration, filtering, and the safe-to-delete verdict.
 
-Two subcommands share this enumeration. ``remote`` answers "which remote
-branches match X" and does not judge deletion safety at all; ``merged`` adds the
-merge verdict and the gate that keeps a live branch out of the deletable set.
+Two subcommands share this enumeration. ``remote`` answers "which remote branches match
+X" and does not judge deletion safety at all; ``merged`` adds the merge verdict and the
+gate that keeps a live branch out of the deletable set.
 """
 
 from __future__ import annotations
@@ -79,10 +79,10 @@ def _candidate_refs(
 ) -> list[RemoteBranchInfo]:
     """Remote branches worth analysing, with their tip commit metadata.
 
-    Excludes the base ref itself and ``main``/``master`` **on the base's own
-    remote**. A second remote's ``main`` is a different branch, often a fork's
-    trunk and exactly the kind of divergence worth reporting, so it must not be
-    dropped just because its short name is "main".
+    Excludes the base ref itself and ``main``/``master`` **on the base's own remote**. A
+    second remote's ``main`` is a different branch, often a fork's trunk and exactly the
+    kind of divergence worth reporting, so it must not be dropped just because its short
+    name is "main".
     """
     base_remote = split_remote_ref(base_ref, remote_names)[0] if base_ref else None
     candidates: list[RemoteBranchInfo] = []
@@ -109,9 +109,9 @@ def _passes_filters(
 
     Branch patterns match case-insensitively, so ``--branch abc`` finds
     ``origin/ABC-123``. Author matching is case-insensitive too, in
-    :func:`git_ferret.config.identity_matches`. A branch whose last commit falls
-    on the ``--since`` date is included, and one that predates it is excluded;
-    the date is the tip commit's committer date in local wall time.
+    :func:`git_ferret.config.identity_matches`. A branch whose last commit falls on the
+    ``--since`` date is included, and one that predates it is excluded; the date is the
+    tip commit's committer date in local wall time.
     """
     patterns = split_identities(
         [filters.branch_filter]
@@ -184,11 +184,11 @@ def analyse_merged_candidates(
 ) -> RepoReport:
     """Remote branches, each marked a deletion candidate or not.
 
-    Merged-ness and deletability are separate claims, so they get separate
-    markers. A branch is a candidate when the merge is clean *and* no same-named
-    local branch holds unpushed work; the first is the merge test, the second is
-    the gate. Both merged outcomes are reported, because a branch that is merged
-    and must be kept is exactly the one a reader needs to see and not delete.
+    Merged-ness and deletability are separate claims, so they get separate markers. A
+    branch is a candidate when the merge is clean *and* no same-named local branch holds
+    unpushed work; the first is the merge test, the second is the gate. Both merged
+    outcomes are reported, because a branch that is merged and must be kept is exactly
+    the one a reader needs to see and not delete.
     """
     report = _new_report(repo, base_ref)
     if base_ref is None:
@@ -249,10 +249,10 @@ def analyse_merged_candidates(
 def _safe_detail(base_ref: str | None) -> str:
     """Why the branch is safe, flagging the lower-confidence local fallback.
 
-    Comparing against a local base ref is a weaker claim than comparing against
-    the remote's: the local copy may lag the server, and a branch the server
-    already has would then look unmerged. That fallback is called out rather
-    than presented with the same confidence as a remote comparison.
+    Comparing against a local base ref is a weaker claim than comparing against the
+    remote's: the local copy may lag the server, and a branch the server already has
+    would then look unmerged. That fallback is called out rather than presented with the
+    same confidence as a remote comparison.
     """
     if base_ref_is_remote(base_ref):
         return f"safe to delete: merged into {base_ref}, no unpushed local changes"

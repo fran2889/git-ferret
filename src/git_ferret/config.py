@@ -3,9 +3,9 @@
 
 """User configuration: identity resolution and the branch whitelist.
 
-Identity precedence is ``--author`` > ``~/.git-ferret.toml`` > git config, and
-it resolves *per repository* because a collection of repos may legitimately
-carry different local identities.
+Identity precedence is ``--author`` > ``~/.git-ferret.toml`` > git config, and it
+resolves *per repository* because a collection of repos may legitimately carry different
+local identities.
 """
 
 from __future__ import annotations
@@ -28,8 +28,8 @@ ALWAYS_EXCLUDED = ("main", "master")
 class ConfigError(Exception):
     """The config file exists but is not usable as git-ferret configuration.
 
-    A malformed file is the user's mistake, not a crash: the CLI turns this into
-    the same one-line usage error as a mistyped flag.
+    A malformed file is the user's mistake, not a crash: the CLI turns this into the
+    same one-line usage error as a mistyped flag.
     """
 
 
@@ -41,11 +41,11 @@ def _one_line(exc: BaseException) -> str:
 def _strings(value: object, *, allow_string: bool) -> list[str] | None:
     """*value* as a list of strings, or ``None`` when it is not one.
 
-    ``tomllib`` hands back ``Any``, which strict type checking treats as
-    unknown; doing the narrowing here keeps the validation in one place and the
-    rest of :meth:`Config.load` fully typed. ``author`` accepts a bare string
-    (one identity is the common case); ``whitelist.patterns`` does not, because
-    a list is what the documented shape says.
+    ``tomllib`` hands back ``Any``, which strict type checking treats as unknown; doing
+    the narrowing here keeps the validation in one place and the rest of
+    :meth:`Config.load` fully typed. ``author`` accepts a bare string (one identity is
+    the common case); ``whitelist.patterns`` does not, because a list is what the
+    documented shape says.
     """
     if isinstance(value, str):
         return [value] if allow_string else None
@@ -62,9 +62,9 @@ def _strings(value: object, *, allow_string: bool) -> list[str] | None:
 def is_always_excluded(branch: str, base_ref: str | None) -> bool:
     """Whether *branch* is ``main``, ``master``, or the resolved base ref.
 
-    The part of exclusion that does not depend on configuration. Callers that
-    treat whitelisted branches differently (``local`` keeps a whitelisted branch
-    when it has a real problem) add that on top rather than folding it in here.
+    The part of exclusion that does not depend on configuration. Callers that treat
+    whitelisted branches differently (``local`` keeps a whitelisted branch when it has a
+    real problem) add that on top rather than folding it in here.
     """
     if branch in ALWAYS_EXCLUDED:
         return True
@@ -94,8 +94,8 @@ def split_identities(values: Iterable[str]) -> list[str]:
 class Config:
     """Resolved user configuration.
 
-    ``author`` holds one or more identities; they combine with OR, because the
-    intent is "all of my addresses" rather than "a team".
+    ``author`` holds one or more identities; they combine with OR, because the intent is
+    "all of my addresses" rather than "a team".
     """
 
     author: list[str] = field(default_factory=list[str])
@@ -149,9 +149,9 @@ class Config:
 def resolve_identities(cli_author: list[str], config: Config, repo: Path) -> list[str]:
     """Resolve author identities, most specific source first.
 
-    Returns ``[]`` when nothing resolves. An empty result must never be passed
-    to git's ``--author``: an empty pattern matches *every* commit, which would
-    report every branch as the user's own.
+    Returns ``[]`` when nothing resolves. An empty result must never be passed to git's
+    ``--author``: an empty pattern matches *every* commit, which would report every
+    branch as the user's own.
     """
     if cli_author:
         return split_identities(cli_author)
@@ -172,13 +172,13 @@ def identity_matches(
 ) -> bool:
     """Whether any commit was authored by any of *identities*.
 
-    Substring, not equality: the user configures a fragment such as an email
-    address and it must match the full ``Name <email>`` git records.
+    Substring, not equality: the user configures a fragment such as an email address and
+    it must match the full ``Name <email>`` git records.
 
-    Matching is case-insensitive, so ``--author FRAN@Z.COM`` finds commits by
-    ``Fran <fran@z.com>``. Blank identities are ignored here as well as at
-    resolution, because the empty string is a substring of every author and
-    would otherwise report every branch in the repository as the user's own.
+    Matching is case-insensitive, so ``--author FRAN@Z.COM`` finds commits by the
+    identity ``Fran <fran@z.com>``. Blank identities are ignored here as well as at
+    resolution, because the empty string is a substring of every author and would
+    otherwise report every branch in the repository as the user's own.
     """
     usable = [
         identity.strip().casefold()
