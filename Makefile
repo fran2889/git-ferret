@@ -17,7 +17,7 @@ TAPLO ?= $(UV_RUN) taplo
 SOURCES := src/git_ferret tests
 DOCSTRING_SOURCES := src/git_ferret
 
-.PHONY: help install hooks format format-check lint lint-fix type-check check-repo audit audit-fix clean build smoke test test-coverage check check-full format-py format-py-check format-md format-md-check format-toml format-toml-check format-json format-json-check lint-py lint-yaml docstring-check
+.PHONY: help install hooks format format-check lint lint-fix type-check check-repo audit audit-fix clean build smoke test test-coverage check check-full format-py format-py-check format-md format-md-check format-toml format-toml-check lint-py lint-yaml docstring-check
 
 help: ## Show this help
 	@echo "Usage: make <target>"
@@ -30,9 +30,9 @@ install: ## Install the package and dev tools with uv
 hooks: ## Install the git hooks for this repository
 	$(PYTHON) -m pre_commit install
 
-format: format-py format-md format-toml format-json ## Format Python, Markdown, TOML, and JSON
+format: format-py format-md format-toml ## Format Python, Markdown, and TOML
 
-format-check: format-py-check format-md-check format-toml-check format-json-check ## Check Python, Markdown, TOML, and JSON formatting
+format-check: format-py-check format-md-check format-toml-check ## Check Python, Markdown, and TOML formatting
 
 lint: lint-py lint-yaml docstring-check ## Lint Python, YAML, and docstrings
 
@@ -113,30 +113,6 @@ format-toml: ## Format TOML with taplo
 
 format-toml-check: ## Check TOML formatting with taplo
 	git ls-files -z -- '*.toml' | xargs -0 $(TAPLO) fmt --check --no-auto-config
-
-format-json: ## Format JSON with Python's json.tool
-	@for file in $$(git ls-files -- '*.json'); do \
-		tmp=$$(mktemp) || exit 1; \
-		if $(PYTHON) -m json.tool --indent 4 --no-ensure-ascii "$$file" > "$$tmp"; then \
-			cat "$$tmp" > "$$file"; \
-		fi; \
-		rm -f "$$tmp"; \
-	done
-
-format-json-check: ## Check JSON formatting with Python's json.tool
-	@for file in $$(git ls-files -- '*.json'); do \
-		tmp=$$(mktemp) || exit 1; \
-		if ! $(PYTHON) -m json.tool --indent 4 --no-ensure-ascii "$$file" > "$$tmp"; then \
-			rm -f "$$tmp"; \
-			exit 1; \
-		fi; \
-		if ! cmp -s "$$tmp" "$$file"; then \
-			rm -f "$$tmp"; \
-			echo "$$file is not formatted; run 'make format-json'" >&2; \
-			exit 1; \
-		fi; \
-		rm -f "$$tmp"; \
-	done
 
 lint-py: ## Lint Python with ruff
 	$(PYTHON) -m ruff check $(SOURCES)

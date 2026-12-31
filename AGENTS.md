@@ -102,9 +102,8 @@ exists. Do not leave finished work unchecked or batch the updates at the end.
 - Line endings are LF: `.gitattributes` covers every text file, and the Ruff
   formatter covers Python.
 - Markdown is formatted by `mdformat` at 80 columns; YAML is linted by
-  `yamllint` at 120 columns; TOML is formatted by `taplo`; JSON is formatted by
-  `python -m json.tool` at 4-space indentation. `CHANGELOG.md` and `uv.lock` are
-  generated and excluded.
+  `yamllint` at 120 columns; TOML is formatted by `taplo`. `CHANGELOG.md` and
+  `uv.lock` are generated and excluded.
 - `RunOptions` carries the analysis run options. `local --update` keeps its own
   loop; do not move the update write path into `_run`.
 - Imports are sorted by Ruff (`I`), and `E402` keeps them above module code.
