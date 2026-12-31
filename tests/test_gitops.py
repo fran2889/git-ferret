@@ -383,7 +383,9 @@ def test_list_branches_names_a_branch_that_shares_a_tag_name(tmp_path: Path):
     (src / "f.txt").write_text("a\n")
     commit(src, "base")
     run(src, "branch", "feat")
-    run(src, "tag", "feat")
+    # A global tag.gpgsign=true would otherwise make this an annotated tag and
+    # fail without a message or editor.
+    run(src, "tag", "--no-sign", "feat")
     clone = clone_local(src, tmp_path / "clone")
     run(clone, "branch", "--track", "feat", "origin/feat")
     run(src, "checkout", "feat")
