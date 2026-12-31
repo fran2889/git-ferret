@@ -102,11 +102,11 @@ format-py-check: ## Check Python docstring and code formatting
 
 format-md: ## Format and reflow Markdown with mdformat
 	@test -z "$$(git ls-files -co --exclude-standard -- '*/.mdformat.toml')" || { echo "nested .mdformat.toml is not allowed" >&2; exit 1; }
-	git ls-files -z -- '*.md' ':!:CHANGELOG.md' ':!:docs/reviews/**' ':!:tests/fixtures/**' | xargs -0 $(PYTHON) -m mdformat
+	git ls-files -z -- '*.md' ':!:CHANGELOG.md' | xargs -0 $(PYTHON) -m mdformat
 
 format-md-check: ## Check Markdown formatting with mdformat
 	@test -z "$$(git ls-files -co --exclude-standard -- '*/.mdformat.toml')" || { echo "nested .mdformat.toml is not allowed" >&2; exit 1; }
-	git ls-files -z -- '*.md' ':!:CHANGELOG.md' ':!:docs/reviews/**' ':!:tests/fixtures/**' | xargs -0 $(PYTHON) -m mdformat --check
+	git ls-files -z -- '*.md' ':!:CHANGELOG.md' | xargs -0 $(PYTHON) -m mdformat --check
 
 format-toml: ## Format TOML with taplo
 	git ls-files -z -- '*.toml' | xargs -0 $(TAPLO) fmt --no-auto-config
