@@ -3,7 +3,7 @@
 
 """Tests for config loading, identity resolution, and whitelist globbing."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -15,6 +15,9 @@ from git_ferret.config import (
     resolve_identities,
 )
 from tests.helpers import make_repo, run
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_whitelist_supports_glob_star():

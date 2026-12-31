@@ -3,17 +3,20 @@
 
 """End-to-end coverage: all three subcommands over a realistic repository tree."""
 
-from datetime import datetime
-from pathlib import Path
-from typing import TextIO
+from typing import TYPE_CHECKING, TextIO
 
-import pytest
 from typer.testing import CliRunner
 
 from git_ferret import cli as cli_module
 from git_ferret.cli import build_parser
 from git_ferret.gitcmd import GitError
 from tests.helpers import clone_local, commit, make_repo, run
+
+if TYPE_CHECKING:
+    from datetime import datetime
+    from pathlib import Path
+
+    import pytest
 
 runner = CliRunner()
 
@@ -428,7 +431,7 @@ def test_quiet_does_not_hide_an_analysis_error(
 ):
     clone = _clean_clone(tmp_path, tmp_path / "clean")
 
-    def refuse(*args: object, **kwargs: object) -> None:
+    def refuse(*_args: object, **_kwargs: object) -> None:
         raise GitError(["status"], 128, "git said no")
 
     monkeypatch.setattr(cli_module, "analyse_local", refuse)

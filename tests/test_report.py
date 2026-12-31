@@ -9,7 +9,7 @@ import re
 import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import override
 
 import pytest
 from typer.testing import CliRunner
@@ -26,13 +26,23 @@ from git_ferret.report import (
 from tests.helpers import commit, make_repo
 
 
-def _repo(**kwargs: Any) -> RepoReport:
-    return RepoReport(path=Path("/tmp/api"), base_ref="origin/main", **kwargs)
+def _repo(
+    *,
+    fetched_at: datetime | None = None,
+    fetch_failed: bool = False,
+) -> RepoReport:
+    return RepoReport(
+        path=Path("/tmp/api"),
+        base_ref="origin/main",
+        fetched_at=fetched_at,
+        fetch_failed=fetch_failed,
+    )
 
 
 class _Terminal(io.StringIO):
     """A stream that claims to be a terminal, so ``emit`` takes the rich path."""
 
+    @override
     def isatty(self) -> bool:
         return True
 

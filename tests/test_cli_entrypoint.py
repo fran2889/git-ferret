@@ -15,17 +15,21 @@ import io
 import os
 import subprocess
 import sys
-from collections.abc import Callable
 from importlib.metadata import version
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 import typer
 
 from git_ferret import __version__, cli
-from git_ferret.config import Config
 from git_ferret.gitcmd import GitError, GitUnavailableError
 from tests.helpers import commit, make_repo
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from git_ferret.config import Config
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -113,7 +117,7 @@ def test_git_disappearing_mid_scan_stops_the_run_with_exit_two(
     # to stop the run rather than leave a partial report that looks complete.
     make_repo(tmp_path / "r")
 
-    def vanish(*args: object, **kwargs: object) -> None:
+    def vanish(*_args: object, **_kwargs: object) -> None:
         raise GitUnavailableError("cannot run git")
 
     monkeypatch.setattr(cli, "analyse_local", vanish)
@@ -169,6 +173,7 @@ def test_an_interrupt_is_reported_and_exits_one(
     def interrupted(
         root: Path, warn: Callable[[str], None] | None = None
     ) -> list[Path]:
+        del root, warn
         raise KeyboardInterrupt
 
     monkeypatch.setattr(cli, "discover_repos", interrupted)
@@ -182,6 +187,7 @@ def test_an_interrupt_in_a_remote_run_is_reported_too(
     def interrupted(
         root: Path, warn: Callable[[str], None] | None = None
     ) -> list[Path]:
+        del root, warn
         raise KeyboardInterrupt
 
     monkeypatch.setattr(cli, "discover_repos", interrupted)
@@ -283,7 +289,7 @@ def test_one_unreadable_repository_does_not_stop_a_remote_run(
     # both commands.
     make_repo(tmp_path / "r")
 
-    def refuse(*args: object, **kwargs: object) -> None:
+    def refuse(*_args: object, **_kwargs: object) -> None:
         raise GitError(["status"], 128, "git said no")
 
     monkeypatch.setattr(cli, "ANALYSES", {"remote": refuse, "merged": refuse})
@@ -314,6 +320,7 @@ def test_an_unexpected_failure_is_one_line_and_exits_two(
     # is the documented 2, so a script can tell "fix your command" from "come
     # back later" without parsing stderr.
     def boom(root: Path, warn: Callable[[str], None] | None = None) -> list[Path]:
+        del root, warn
         raise RuntimeError("disk on fire")
 
     monkeypatch.setattr(cli, "discover_repos", boom)

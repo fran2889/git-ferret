@@ -3,7 +3,7 @@
 
 """Tests for fetch, base ref resolution, and local branch listing."""
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -27,6 +27,9 @@ from tests.helpers import (
     make_repo,
     run,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_resolve_base_ref_falls_back_to_local(tmp_path: Path):
@@ -131,7 +134,7 @@ def test_fetch_all_does_not_swallow_a_missing_git(
     # A git that cannot run is an environment failure, not a failed fetch: it
     # has to reach the run boundary so the CLI exits 2 instead of claiming every
     # repository was merely stale.
-    def missing(*args: object, **kwargs: object) -> None:
+    def missing(*_args: object, **_kwargs: object) -> None:
         raise GitUnavailableError("cannot run git")
 
     monkeypatch.setattr("git_ferret.gitops.run_git", missing)

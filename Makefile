@@ -17,7 +17,7 @@ TAPLO ?= $(UV_RUN) taplo
 SOURCES := src/git_ferret tests
 DOCSTRING_SOURCES := src/git_ferret
 
-.PHONY: help install hooks format format-check format-py format-py-check format-md format-md-check format-toml format-toml-check lint lint-fix lint-yaml docstring-check type-check check-docs check-repo audit clean build smoke test test-coverage check check-full
+.PHONY: help install hooks format format-check lint lint-fix type-check check-repo audit audit-fix clean build smoke test test-coverage check check-full format-py format-py-check format-md format-md-check format-toml format-toml-check format-json format-json-check lint-py lint-yaml docstring-check
 
 help: ## Show this help
 	@echo "Usage: make <target>"
@@ -30,53 +30,17 @@ install: ## Install the package and dev tools with uv
 hooks: ## Install the git hooks for this repository
 	$(PYTHON) -m pre_commit install
 
-format: format-py format-md format-toml ## Format Python, Markdown, and TOML
+format: format-py format-md format-toml format-json ## Format Python, Markdown, TOML, and JSON
 
-format-check: format-py-check format-md-check format-toml-check ## Check Python, Markdown, and TOML formatting
+format-check: format-py-check format-md-check format-toml-check format-json-check ## Check Python, Markdown, TOML, and JSON formatting
 
-# docformatter exits 3 after rewriting a file; 1 and 2 are real failures.
-format-py: ## Format Python docstrings and code
-	$(PYTHON) -m docformatter --in-place $(DOCSTRING_SOURCES) || test $$? -eq 3
-	$(PYTHON) -m ruff format $(SOURCES)
+lint: lint-py lint-yaml docstring-check ## Lint Python, YAML, and docstrings
 
-format-py-check: ## Check Python docstring and code formatting
-	$(PYTHON) -m docformatter --check $(DOCSTRING_SOURCES)
-	$(PYTHON) -m ruff format --check $(SOURCES)
-
-format-md: ## Format and reflow Markdown with mdformat
-	@test -z "$$(git ls-files -co --exclude-standard -- '*/.mdformat.toml')" || { echo "nested .mdformat.toml is not allowed" >&2; exit 1; }
-	git ls-files -z -- '*.md' ':!:CHANGELOG.md' | xargs -0 $(PYTHON) -m mdformat
-
-format-md-check: ## Check Markdown formatting with mdformat
-	@test -z "$$(git ls-files -co --exclude-standard -- '*/.mdformat.toml')" || { echo "nested .mdformat.toml is not allowed" >&2; exit 1; }
-	git ls-files -z -- '*.md' ':!:CHANGELOG.md' | xargs -0 $(PYTHON) -m mdformat --check
-
-format-toml: ## Format TOML with taplo
-	git ls-files -z -- '*.toml' | xargs -0 $(TAPLO) fmt --no-auto-config
-
-format-toml-check: ## Check TOML formatting with taplo
-	git ls-files -z -- '*.toml' | xargs -0 $(TAPLO) fmt --check --no-auto-config
-
-lint: ## Lint with ruff
-	$(PYTHON) -m ruff check $(SOURCES)
-
-lint-fix: ## Lint and apply safe fixes
+lint-fix: ## Lint Python and apply safe fixes
 	$(PYTHON) -m ruff check --fix $(SOURCES)
-
-lint-yaml: ## Lint YAML with yamllint
-	git ls-files -z -- '*.yml' '*.yaml' | xargs -0 $(PYTHON) -m yamllint --strict -c .yamllint.yml
-
-# Repeat the floor so a config that is not discovered cannot fall back to
-# interrogate's 80 percent default.
-docstring-check: ## Check docstring coverage on the public surface
-	$(PYTHON) -m interrogate --fail-under 100 $(DOCSTRING_SOURCES)
 
 type-check: ## Type check with pyright (strict)
 	$(PYTHON) -m pyright --pythonpath "$(PYTHON_EXE)"
-
-# check-docs overlaps format-check on Markdown and TOML. It is a convenience
-# target for docs-only runs, and make builds each shared target once.
-check-docs: format-md-check format-toml-check lint-yaml ## Check docs and config files only
 
 # Install shellcheck to match CI's actionlint pass. CI always runs zizmor
 # online; pass a token to match it.
@@ -96,12 +60,18 @@ audit: ## Audit dependencies for known vulnerabilities
 	$(PYTHON) -m pip_audit . --skip-editable --strict --progress-spinner off
 	$(PYTHON) -m pip_audit --local --skip-editable --progress-spinner off
 
+# pip-audit --fix rewrites pyproject.toml with exact pins and can discard its
+# comments, so upgrade through uv, resync, and audit the environment instead.
+audit-fix: ## Upgrade locked dependencies, resync, and re-audit
+	uv lock --upgrade
+	uv sync --all-extras --locked
+	$(MAKE) audit
+
 clean: ## Remove build artifacts and caches
-	rm -rf dist .pytest_cache .ruff_cache htmlcov .coverage .coverage.* coverage.xml src/*.egg-info
+	rm -rf build dist .pytest_cache .ruff_cache htmlcov .coverage .coverage.* coverage.xml src/*.egg-info
 	find $(SOURCES) -name __pycache__ -type d -prune -exec rm -rf {} +
 
-build: ## Build the sdist and wheel
-	rm -rf build dist
+build: clean ## Build the sdist and wheel
 	$(PYTHON) -m build
 	$(PYTHON) -m twine check dist/*
 
@@ -117,6 +87,64 @@ test: ## Run the test suite
 test-coverage: ## Run tests with a coverage report
 	$(PYTHON) -m pytest $(PYTEST_ARGS) --cov --cov-report=term-missing --cov-report=xml --cov-report=html
 
-check: format-check lint lint-yaml docstring-check type-check test ## Run the fast local checks
+check: format-check lint type-check test ## Run the fast local checks
 
-check-full: format-check lint lint-yaml docstring-check type-check check-repo audit smoke test-coverage ## Run the full local CI gate
+check-full: format-check lint type-check check-repo audit build smoke test-coverage ## Run the full local CI gate
+
+# docformatter exits 3 after rewriting a file; 1 and 2 are real failures.
+format-py: ## Format Python docstrings and code
+	$(PYTHON) -m docformatter --in-place $(DOCSTRING_SOURCES) || test $$? -eq 3
+	$(PYTHON) -m ruff format $(SOURCES)
+
+format-py-check: ## Check Python docstring and code formatting
+	$(PYTHON) -m docformatter --check $(DOCSTRING_SOURCES)
+	$(PYTHON) -m ruff format --check $(SOURCES)
+
+format-md: ## Format and reflow Markdown with mdformat
+	@test -z "$$(git ls-files -co --exclude-standard -- '*/.mdformat.toml')" || { echo "nested .mdformat.toml is not allowed" >&2; exit 1; }
+	git ls-files -z -- '*.md' ':!:CHANGELOG.md' ':!:docs/reviews/**' ':!:tests/fixtures/**' | xargs -0 $(PYTHON) -m mdformat
+
+format-md-check: ## Check Markdown formatting with mdformat
+	@test -z "$$(git ls-files -co --exclude-standard -- '*/.mdformat.toml')" || { echo "nested .mdformat.toml is not allowed" >&2; exit 1; }
+	git ls-files -z -- '*.md' ':!:CHANGELOG.md' ':!:docs/reviews/**' ':!:tests/fixtures/**' | xargs -0 $(PYTHON) -m mdformat --check
+
+format-toml: ## Format TOML with taplo
+	git ls-files -z -- '*.toml' | xargs -0 $(TAPLO) fmt --no-auto-config
+
+format-toml-check: ## Check TOML formatting with taplo
+	git ls-files -z -- '*.toml' | xargs -0 $(TAPLO) fmt --check --no-auto-config
+
+format-json: ## Format JSON with Python's json.tool
+	@for file in $$(git ls-files -- '*.json'); do \
+		tmp=$$(mktemp) || exit 1; \
+		if $(PYTHON) -m json.tool --indent 4 --no-ensure-ascii "$$file" > "$$tmp"; then \
+			cat "$$tmp" > "$$file"; \
+		fi; \
+		rm -f "$$tmp"; \
+	done
+
+format-json-check: ## Check JSON formatting with Python's json.tool
+	@for file in $$(git ls-files -- '*.json'); do \
+		tmp=$$(mktemp) || exit 1; \
+		if ! $(PYTHON) -m json.tool --indent 4 --no-ensure-ascii "$$file" > "$$tmp"; then \
+			rm -f "$$tmp"; \
+			exit 1; \
+		fi; \
+		if ! cmp -s "$$tmp" "$$file"; then \
+			rm -f "$$tmp"; \
+			echo "$$file is not formatted; run 'make format-json'" >&2; \
+			exit 1; \
+		fi; \
+		rm -f "$$tmp"; \
+	done
+
+lint-py: ## Lint Python with ruff
+	$(PYTHON) -m ruff check $(SOURCES)
+
+lint-yaml: ## Lint YAML with yamllint
+	git ls-files -z -- '*.yml' '*.yaml' | xargs -0 $(PYTHON) -m yamllint --strict -c .yamllint.yml
+
+# Repeat the floor so a config that is not discovered cannot fall back to
+# interrogate's 80 percent default.
+docstring-check: ## Check docstring coverage on the public surface
+	$(PYTHON) -m interrogate --fail-under 100 $(DOCSTRING_SOURCES)

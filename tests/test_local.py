@@ -4,9 +4,9 @@
 """Tests for local branch and worktree analysis."""
 
 import os
-from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -21,6 +21,9 @@ from tests.helpers import (
     make_repo,
     run,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 
 def _report(repo: Path, config: Config | None = None) -> RepoReport:

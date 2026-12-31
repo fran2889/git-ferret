@@ -57,11 +57,10 @@ installs Python 3.14 for you when it is missing.
    ```bash
    make format-check
    make lint
-   make docstring-check
    make type-check
    ```
 
-   The SPDX header check is part of `make lint`.
+   `make lint` covers Ruff, YAML, docstring coverage, and the SPDX header.
 
    Apply fixes with:
 
@@ -81,8 +80,7 @@ installs Python 3.14 for you when it is missing.
 
 `make help` lists every target, and the `Makefile` is authoritative.
 `make check` runs the fast local checks while you iterate and must pass before
-you continue; `make check-repo` runs the workflow and link checks alone;
-`make check-docs` runs the Markdown, YAML, and TOML checks alone; and
+you continue; `make check-repo` runs the workflow and link checks alone; and
 `make check-full` is the full gate before you open or push a pull request.
 `make check-full` adds coverage, the build, the wheel smoke test, the dependency
 audit, workflow linting and security, and documentation links.
@@ -108,8 +106,7 @@ hooks declared in `.pre-commit-config.yaml`:
 - `pre-commit` runs `ruff check --fix` and `ruff format` on staged Python files,
   and `docformatter` on staged files under `src/git_ferret/`. A hook that
   rewrites a file aborts the commit; re-stage and commit again.
-- `pre-push` runs `make type-check test check-docs docstring-check`, so the
-  slower gates fail before CI sees them.
+- `pre-push` runs `make check`, so the fast gates fail before CI sees them.
 - `commit-msg` runs `gitlint` with the checked-in `.gitlint` configuration. See
   [Pull request process](#pull-request-process) for the commit rules.
 
