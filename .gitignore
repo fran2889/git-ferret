@@ -1,9 +1,5 @@
 # IDE settings
 .idea/
-.vscode/
-*.swp
-*.swo
-*~
 
 # OS metadata
 .DS_Store
@@ -11,50 +7,20 @@ Thumbs.db
 
 # Build
 .env
-.env.*
-!.env.example
 build/
 coverage/
 coverage.xml
 dist/
 htmlcov/
-lib/
-lib64/
-MANIFEST
 *.egg-info/
-*.egg
-.installed.cfg
-develop-eggs/
-downloads/
-eggs/
-.eggs/
-parts/
-sdist/
-var/
-wheels/
-pip-wheel-metadata/
 
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
 .venv/
-venv/
-env/
-ENV/
 .pytest_cache/
 .coverage
 .coverage.*
-.tox/
-.nox/
-.hypothesis/
-.mypy_cache/
-.dmypy.json
-dmypy.json
-.pyre/
-.pytype/
 .ruff_cache/
 
 # git-ferret local config. The shipped default documents the schema; this is
@@ -67,7 +33,3 @@ dmypy.json
 # Agent tooling
 .agents/
 skills-lock.json
-
-# NOTE: .git/ is deliberately NOT ignored. git-ferret analyses git
-# repositories, so treating it as ordinary build output would be wrong, and the
-# directory is already tracked implicitly as the repository itself.
