@@ -1,43 +1,55 @@
+# IDE settings
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Build
+.env
+.env.*
+!.env.example
+build/
+coverage/
+coverage.xml
+dist/
+htmlcov/
+lib/
+lib64/
+MANIFEST
+*.egg-info/
+*.egg
+.installed.cfg
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+
 # Python
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
-
-# Virtual environments
 .venv/
 venv/
 env/
 ENV/
-
-# Testing and coverage
 .pytest_cache/
 .coverage
 .coverage.*
-htmlcov/
-coverage.xml
 .tox/
 .nox/
 .hypothesis/
-
-# Type checking and linting caches
 .mypy_cache/
 .dmypy.json
 dmypy.json
@@ -45,28 +57,16 @@ dmypy.json
 .pytype/
 .ruff_cache/
 
-# Distribution / packaging
-pip-wheel-metadata/
-
-# Environments and local config
-.env
-.env.*
-!.env.example
-
 # git-ferret local config. The shipped default documents the schema; this is
 # the personal file and stays untracked.
 .git-ferret.toml
 
-# Editors and IDEs
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
-.DS_Store
-
 # Isolated workspaces
 .worktrees/
+
+# Agent tooling
+.agents/
+skills-lock.json
 
 # NOTE: .git/ is deliberately NOT ignored. git-ferret analyses git
 # repositories, so treating it as ordinary build output would be wrong, and the

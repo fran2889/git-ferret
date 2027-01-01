@@ -1,2 +1,2 @@
-# Normalize every text file to LF on checkout and commit.
+# Normalize text to LF in the working tree, regardless of core.autocrlf.
 * text=auto eol=lf
