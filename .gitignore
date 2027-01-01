@@ -6,9 +6,7 @@
 Thumbs.db
 
 # Build
-.env
 build/
-coverage/
 coverage.xml
 dist/
 htmlcov/
@@ -55,7 +53,6 @@ dmypy.json
 # the personal file and stays untracked.
 .git-ferret.toml
 
-.chromium-debug-profile/
 .worktrees/
 .agents/
 skills-lock.json
