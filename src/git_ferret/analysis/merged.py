@@ -21,15 +21,18 @@ rather than worked around; the report states the reason inline so the user can j
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from enum import StrEnum
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from git_ferret.gitcmd import run_git, run_git_text
 from git_ferret.gitops import tree_hash
 from git_ferret.models import CONFLICT_EXIT, MERGED_EXIT
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+    from pathlib import Path
 
 REMOTE_REF_FIELDS = 5
 # A leading NUL starts each record so splitting on NUL cannot be broken by line

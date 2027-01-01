@@ -17,7 +17,7 @@ TAPLO ?= $(UV_RUN) taplo
 SOURCES := src/git_ferret tests
 DOCSTRING_SOURCES := src/git_ferret
 
-.PHONY: help install hooks format format-check format-py format-py-check format-md format-md-check format-toml format-toml-check lint lint-fix lint-yaml docstring-check type-check check-docs check-repo audit clean build smoke test test-coverage check check-full
+.PHONY: help install hooks format format-check lint lint-fix type-check check-repo audit audit-fix clean build smoke test test-coverage check check-full format-py format-py-check format-md format-md-check format-toml format-toml-check lint-py lint-yaml docstring-check
 
 help: ## Show this help
 	@echo "Usage: make <target>"
@@ -33,6 +33,64 @@ hooks: ## Install the git hooks for this repository
 format: format-py format-md format-toml ## Format Python, Markdown, and TOML
 
 format-check: format-py-check format-md-check format-toml-check ## Check Python, Markdown, and TOML formatting
+
+lint: lint-py lint-yaml docstring-check ## Lint Python, YAML, and docstrings
+
+lint-fix: ## Lint Python and apply safe fixes
+	$(PYTHON) -m ruff check --fix $(SOURCES)
+
+type-check: ## Type check with pyright (strict)
+	$(PYTHON) -m pyright --pythonpath "$(PYTHON_EXE)"
+
+# Install shellcheck to match CI's actionlint pass. CI always runs zizmor
+# online; pass a token to match it.
+check-repo: ## Run the workflow and link checks
+	$(ACTIONLINT)
+	$(ZIZMOR) .
+	$(LYCHEE) --config .lychee.toml '*.md' docs .github
+
+# Two passes, because neither alone is enough. Given a project path, pip-audit
+# resolves `[project.dependencies]` only, so every tool installed from the extras
+# is invisible to it. `--local` audits what is actually installed, which in CI
+# is this job's own `.[audit]` extra. `--strict` is on the project pass alone: a
+# dependency that will not resolve there means the project metadata is broken and
+# that should fail, while `--local` legitimately skips anything already installed
+# from elsewhere.
+audit: ## Audit dependencies for known vulnerabilities
+	$(PYTHON) -m pip_audit . --skip-editable --strict --progress-spinner off
+	$(PYTHON) -m pip_audit --local --skip-editable --progress-spinner off
+
+# pip-audit --fix rewrites pyproject.toml with exact pins and can discard its
+# comments, so upgrade through uv, resync, and audit the environment instead.
+audit-fix: ## Upgrade locked dependencies, resync, and re-audit
+	uv lock --upgrade
+	uv sync --all-extras --locked
+	$(MAKE) audit
+
+clean: ## Remove build artifacts and caches
+	rm -rf build dist .pytest_cache .ruff_cache htmlcov .coverage .coverage.* coverage.xml src/*.egg-info
+	find $(SOURCES) -name __pycache__ -type d -prune -exec rm -rf {} +
+
+build: ## Build the sdist and wheel
+	rm -rf build dist
+	$(PYTHON) -m build
+	$(PYTHON) -m twine check dist/*
+
+# --no-project stops uv from syncing this checkout, so the smoke installs and
+# runs only the built wheel and its declared dependencies.
+smoke: build ## Run the built wheel's console script in a fresh environment
+	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --version
+	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --help
+
+test: ## Run the test suite
+	$(PYTHON) -m pytest $(PYTEST_ARGS)
+
+test-coverage: ## Run tests with a coverage report
+	$(PYTHON) -m pytest $(PYTEST_ARGS) --cov --cov-report=term-missing --cov-report=xml --cov-report=html
+
+check: format-check lint type-check test ## Run the fast local checks
+
+check-full: format-check lint type-check check-repo audit smoke test-coverage ## Run the full local CI gate
 
 # docformatter exits 3 after rewriting a file; 1 and 2 are real failures.
 format-py: ## Format Python docstrings and code
@@ -57,11 +115,8 @@ format-toml: ## Format TOML with taplo
 format-toml-check: ## Check TOML formatting with taplo
 	git ls-files -z -- '*.toml' | xargs -0 $(TAPLO) fmt --check --no-auto-config
 
-lint: ## Lint with ruff
+lint-py: ## Lint Python with ruff
 	$(PYTHON) -m ruff check $(SOURCES)
-
-lint-fix: ## Lint and apply safe fixes
-	$(PYTHON) -m ruff check --fix $(SOURCES)
 
 lint-yaml: ## Lint YAML with yamllint
 	git ls-files -z -- '*.yml' '*.yaml' | xargs -0 $(PYTHON) -m yamllint --strict -c .yamllint.yml
@@ -70,53 +125,3 @@ lint-yaml: ## Lint YAML with yamllint
 # interrogate's 80 percent default.
 docstring-check: ## Check docstring coverage on the public surface
 	$(PYTHON) -m interrogate --fail-under 100 $(DOCSTRING_SOURCES)
-
-type-check: ## Type check with pyright (strict)
-	$(PYTHON) -m pyright --pythonpath "$(PYTHON_EXE)"
-
-# check-docs overlaps format-check on Markdown and TOML. It is a convenience
-# target for docs-only runs, and make builds each shared target once.
-check-docs: format-md-check format-toml-check lint-yaml ## Check docs and config files only
-
-# Install shellcheck to match CI's actionlint pass. CI always runs zizmor
-# online; pass a token to match it.
-check-repo: ## Run the workflow and link checks
-	$(ACTIONLINT)
-	$(ZIZMOR) .
-	$(LYCHEE) --config .lychee.toml '*.md' docs .github
-
-# Two passes, because neither alone is enough. Given a project path, pip-audit
-# resolves `[project.dependencies]` only, so every tool installed from the extras
-# is invisible to it. `--local` audits what is actually installed, which in CI
-# is this job's own `.[audit]` extra. `--strict` is on the project pass alone: a
-# dependency that will not resolve there means the project metadata is broken and
-# that should fail, while `--local` legitimately skips anything already installed
-# from elsewhere.
-audit: ## Audit dependencies for known vulnerabilities
-	$(PYTHON) -m pip_audit . --skip-editable --strict --progress-spinner off
-	$(PYTHON) -m pip_audit --local --skip-editable --progress-spinner off
-
-clean: ## Remove build artifacts and caches
-	rm -rf dist .pytest_cache .ruff_cache htmlcov .coverage .coverage.* coverage.xml src/*.egg-info
-	find $(SOURCES) -name __pycache__ -type d -prune -exec rm -rf {} +
-
-build: ## Build the sdist and wheel
-	rm -rf build dist
-	$(PYTHON) -m build
-	$(PYTHON) -m twine check dist/*
-
-# --no-project stops uv from syncing this checkout, so the smoke installs and
-# runs only the built wheel and its declared dependencies.
-smoke: build ## Run the built wheel's console script in a fresh environment
-	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --version
-	uv run --no-project --python "$(PYTHON_EXE)" --with dist/*.whl git-ferret --help
-
-test: ## Run the test suite
-	$(PYTHON) -m pytest $(PYTEST_ARGS)
-
-test-coverage: ## Run tests with a coverage report
-	$(PYTHON) -m pytest $(PYTEST_ARGS) --cov --cov-report=term-missing --cov-report=xml --cov-report=html
-
-check: format-check lint lint-yaml docstring-check type-check test ## Run the fast local checks
-
-check-full: format-check lint lint-yaml docstring-check type-check check-repo audit smoke test-coverage ## Run the full local CI gate

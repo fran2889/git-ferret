@@ -105,7 +105,7 @@ def test_a_missing_git_binary_is_git_unavailable(
 ):
     # A missing binary is an environment failure, not a repository one: it must
     # not arrive as the GitError that per-repository handlers skip.
-    def missing(*args: object, **kwargs: object) -> None:
+    def missing(*_args: object, **_kwargs: object) -> None:
         raise FileNotFoundError(2, "No such file or directory", "git")
 
     monkeypatch.setattr("git_ferret.gitcmd.subprocess.run", missing)
@@ -118,7 +118,7 @@ def test_a_missing_git_binary_is_git_unavailable(
 def test_a_git_timeout_is_a_git_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     # A slow fetch is exactly the long operation, so the 120s timeout is
     # reachable; it has to be a reported failure, not a traceback.
-    def timed_out(*args: object, **kwargs: object) -> None:
+    def timed_out(*_args: object, **_kwargs: object) -> None:
         raise subprocess.TimeoutExpired(cmd="git", timeout=1)
 
     monkeypatch.setattr("git_ferret.gitcmd.subprocess.run", timed_out)
@@ -135,7 +135,7 @@ def test_require_git_reports_the_installed_version():
 def test_a_git_that_cannot_report_its_version_is_unavailable(
     monkeypatch: pytest.MonkeyPatch,
 ):
-    def broken(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+    def broken(*_args: object, **_kwargs: object) -> subprocess.CompletedProcess[str]:
         return subprocess.CompletedProcess(
             args=["git", "--version"], returncode=1, stdout="", stderr="boom"
         )
@@ -150,7 +150,7 @@ def test_a_probe_that_hangs_is_unavailable(monkeypatch: pytest.MonkeyPatch):
     # `git --version` is not a slow repository operation. A hang there is a
     # broken installation and must not keep the user waiting for the fetch
     # timeout.
-    def timed_out(*args: object, **kwargs: object) -> None:
+    def timed_out(*_args: object, **_kwargs: object) -> None:
         raise subprocess.TimeoutExpired(cmd="git", timeout=1)
 
     monkeypatch.setattr("git_ferret.gitcmd.subprocess.run", timed_out)

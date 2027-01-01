@@ -31,7 +31,7 @@ repos:
             stages: [commit-msg]
           - id: local-gates
             name: local gates
-            entry: make type-check test check-docs docstring-check
+            entry: make check
             language: unsupported
             stages: [pre-push]
             pass_filenames: false

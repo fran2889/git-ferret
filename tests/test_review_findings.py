@@ -7,9 +7,7 @@ Each case pins one failure: a marker that misleads, a feature that is missing
 from the report, or a correctness bug reachable in ordinary use.
 """
 
-from pathlib import Path
-
-import pytest
+from typing import TYPE_CHECKING
 
 import git_ferret.analysis.remote as remote_mod
 from git_ferret.analysis.health import report_remote_health
@@ -25,6 +23,11 @@ from git_ferret.config import Config, identity_matches, resolve_identities
 from git_ferret.gitops import resolve_base_ref
 from git_ferret.models import BranchInfo, RepoReport, Status
 from tests.helpers import clone_local, commit, make_repo, run
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    import pytest
 
 
 def _base(repo: Path) -> str | None:
@@ -192,7 +195,7 @@ def test_toml_list_author_is_split_too(tmp_path: Path):
     assert Config.load(path).author == ["a@x.com", "b@y.com"]
 
 
-def test_empty_author_string_never_matches(tmp_path: Path):
+def test_empty_author_string_never_matches():
     # `--author ""` resolves to [""], a non-empty list whose sole member is the
     # empty substring, which would match every commit.
     assert identity_matches(["Someone <x@y.com>"], [""]) is False

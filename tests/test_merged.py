@@ -7,7 +7,7 @@ These are the load-bearing tests of the whole tool: they decide whether a
 branch is recommended for deletion.
 """
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -20,6 +20,9 @@ from git_ferret.analysis.merged import (
     remote_branches,
 )
 from tests.helpers import clone_local, commit, make_repo, run
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _clone_with_feature(tmp_path: Path):
@@ -287,7 +290,7 @@ def test_an_unreadable_base_tree_is_not_claimed_as_merged(
     run(clone, "fetch", "--all", "--prune")
     assert merge_verdict(clone, "origin/main", "origin/feature") is MergeVerdict.MERGED
 
-    def unreadable_tree(repo: Path, ref: str) -> str | None:
+    def unreadable_tree(_repo: Path, _ref: str) -> str | None:
         return None
 
     monkeypatch.setattr(merged_module, "tree_hash", unreadable_tree)

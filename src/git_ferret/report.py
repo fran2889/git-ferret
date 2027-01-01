@@ -18,10 +18,12 @@ from __future__ import annotations
 
 import sys
 import unicodedata
-from pathlib import Path
-from typing import TextIO
+from typing import TYPE_CHECKING, TextIO
 
-from git_ferret.models import Finding, RepoReport
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from git_ferret.models import Finding, RepoReport
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
 WARNING_EMOJI = "❗"

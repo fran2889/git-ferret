@@ -13,11 +13,14 @@ are found without letting a link loop run forever.
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
 from itertools import pairwise
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from git_ferret.gitcmd import run_git_text
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 def is_git_dir(path: Path) -> bool:

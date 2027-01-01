@@ -137,6 +137,7 @@ select = [
   "SLF",
   "T10",
   "T20",
+  "TC",
   "TID",
   "TRY",
   "ANN",
@@ -165,9 +166,10 @@ known-first-party = ["git_ferret"]
 ban-relative-imports = "all"
 
 [tool.ruff.lint.flake8-copyright]
-# Require both SPDX lines as the first bytes, with a 20xx year and the exact
-# licence line. Ruff uses the Rust regex crate, where `\z` is end of text.
-notice-rgx = '''\A# SPDX-FileCopyrightText: 20[0-9]{2} Fran\n# SPDX-License-Identifier: GPL-3.0-only(?:\n|\z)'''
+# Require both SPDX lines as the first bytes, with a 20xx year (optionally a
+# range) and the exact licence line. Ruff uses the Rust regex crate, where `\z`
+# is end of text.
+notice-rgx = '''\A# SPDX-FileCopyrightText: 20[0-9]{2}(?:-20[0-9]{2})? Fran\n# SPDX-License-Identifier: GPL-3.0-only(?:\n|\z)'''
 
 [tool.ruff.lint.per-file-ignores]
 # Typer options are declared in parameter defaults by design; the entry point
@@ -180,8 +182,8 @@ notice-rgx = '''\A# SPDX-FileCopyrightText: 20[0-9]{2} Fran\n# SPDX-License-Iden
 "src/git_ferret/gitcmd.py" = ["S603", "S607"]
 # Tests assert, use display-only /tmp paths, and exercise the subprocess seam.
 "tests/**" = [
-  "ANN",
-  "ARG",
+  "ANN201",
+  "ANN202",
   "D",
   "FBT",
   "PLR2004",
@@ -211,6 +213,8 @@ pythonVersion = "3.14"
 reportMissingTypeStubs = false
 reportUnnecessaryTypeIgnoreComment = true
 enableTypeIgnoreComments = false
+reportImplicitOverride = true
+reportUnreachable = true
 
 [tool.coverage.run]
 source = ["git_ferret"]
