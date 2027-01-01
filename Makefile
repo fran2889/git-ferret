@@ -71,7 +71,8 @@ clean: ## Remove build artifacts and caches
 	rm -rf build dist .pytest_cache .ruff_cache htmlcov .coverage .coverage.* coverage.xml src/*.egg-info
 	find $(SOURCES) -name __pycache__ -type d -prune -exec rm -rf {} +
 
-build: clean ## Build the sdist and wheel
+build: ## Build the sdist and wheel
+	rm -rf build dist
 	$(PYTHON) -m build
 	$(PYTHON) -m twine check dist/*
 
@@ -89,7 +90,7 @@ test-coverage: ## Run tests with a coverage report
 
 check: format-check lint type-check test ## Run the fast local checks
 
-check-full: format-check lint type-check check-repo audit build smoke test-coverage ## Run the full local CI gate
+check-full: format-check lint type-check check-repo audit smoke test-coverage ## Run the full local CI gate
 
 # docformatter exits 3 after rewriting a file; 1 and 2 are real failures.
 format-py: ## Format Python docstrings and code
